@@ -560,3 +560,28 @@ function noodleHeap(parent, r, y0, h, seed, mat, n = 9, tube = .011) {
     put(parent, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 30, tube, 6), i % 3 ? mat : toon(NOODLE2), { shadow: false }); }
   for (let i = 0; i < 4; i++) { const a = R() * 6.28, rr = r * .6 * R(); put(parent, G.cyl(.012, .012, .01, 10), toon(i % 2 ? SCALLION : CARROT), { x: Math.cos(a) * rr, y: y0 + h * .8, z: Math.sin(a) * rr, rx: R() * 2, rz: R() * 2 }); }
 }
+register('noodle-box', {
+  tags: ['food', 'takeout', 'noodles', 'delivery', 'eats', 'rich-system'], aliases: ['takeout-box', 'noodles'],
+  desc: 'The food Ethan delivered: a white takeout noodle pail with the orange EATS band and badge (same mark as the delivery bag), flaps folded open, a heap of noodles with scallion and carrot bits, a pair of chopsticks stuck in it. Base centre at the origin, about 0.17 m across the top (it reads at phone size on a seated bean). Held: attach {cast, hand: \'L\'} with at [0, .03, 0]; it keeps itself level in the holder\'s frame (upright), so no rotation solving is needed.',
+  opts: { label: "badge text ('EATS')", sticks: 'true (default) = chopsticks stuck in it | false', food: 'false = empty box', flaps: 'flap fold-out angle in rad (.55), 0 = closed up', upright: 'true (default) = stays level in its holder\'s frame when attached to a hand', yaw: 'rad: turn it in that frame (so the badge faces the lens)', size: 'scale (1)' },
+  inkWidth: .006,
+  build: ({ label = 'EATS', sticks = true, food = true, flaps = .55, upright = true, yaw = 0, size = 1 } = {}) => {
+    const g = g0(), lv = group(g), { H } = noodleBoxShell(lv, size, label, flaps);
+    if (food) noodleHeap(lv, .065 * size, H * size * .82, .06 * size, 4, toon(NOODLE));
+    if (sticks) { const st = group(lv, { y: H * size * .7, x: .02 * size, rz: -.38, rx: .2 }); for (const d of [-.012, .012]) put(st, G.cyl(.0045, .0065, .26 * size, 8), toon(CHOP), { y: .1 * size, z: d * size, rx: d * 3 }); }
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    if (upright) g.userData.update = () => levelTo(lv, q); else lv.quaternion.copy(q);
+    return g;
+  },
+});
+register('chopsticks', {
+  tags: ['food', 'noodles', 'eating', 'rich-system'], aliases: ['chopsticks-noodles'],
+  desc: 'A pair of wooden chopsticks for a hand, with a bundle of noodles hanging from the tips (the bite on its way to her mouth). Origin at the grip; the sticks point along aim (character space) and the noodles always hang straight down. Held: attach {cast, hand: \'R\'} with at [0, 0, 0]; pose sit_eat brings them to the mouth.',
+  opts: { noodles: 'true (default) = a hanging bite of noodles', aim: 'direction the sticks point, in the holder\'s frame ([-.45, .8, .38]: up and in toward the mouth from the right hand)', len: 'stick length (.26)', drop: 'how far the noodles hang (.13)' },
+  inkWidth: .005,
+  build: ({ noodles = true, aim = [-.45, .8, .38], len = .26, drop = .13 } = {}) => {
+    const g = g0(), lv = group(g), sg = group(lv), dir = new THREE.Vector3(...aim).normalize();
+    sg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    for (const d of [-.009, .009]) put(sg, G.cyl(.0035, .006, len, 8), toon(CHOP), { y: len * .35, x: d, rz: -d * 2.2 });
+    if (noodles) { const tip = dir.clone().multiplyScalar(len * .83), m = flatC(NOODLE);
+      for (let i = 0; i < 5; i++) { const x0 = (i - 2) * .007, z0 = (i % 2 - .5) * .008; inkTube(lv, wavy([tip.x + x0, tip.y, tip.z + z0], [tip.x + x0 * 2.4, tip.y - drop * (.7 + .3 * ((i * 7) % 3) / 2), tip.z + z0 * 2], 1.5, .007, 30 + i, 10), .0055, m, .0035, 18); }
