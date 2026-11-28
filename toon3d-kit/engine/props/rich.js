@@ -535,3 +535,28 @@ function panelSparkles(card, w, h) {
   return (sec, a) => { for (const [p, m, s, ph, sp] of S) { const tw = Math.max(0, Math.sin(sec * sp + ph)); p.visible = a > .01; p.scale.setScalar(s * (.35 + .9 * tw)); p.rotation.z = sec * .5 + ph; m.opacity = a * (.25 + .75 * tw); } };
 }
 
+// ---------- the takeout noodle box (EATS orange, like the delivery bag) ----------
+function boxTex(label) {
+  return ctex(1024, 256, (x, w, h) => { const fw = w / 4; x.fillStyle = '#fbf7ef'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) { const x0 = i * fw; x.fillStyle = '#ef7d2a'; x.fillRect(x0, h * .06, fw, h * .1);   // the orange rim band
+      x.beginPath(); x.roundRect(x0 + fw * .1, h * .3, fw * .8, h * .44, 26); x.fill(); x.fillStyle = '#fff6e8'; x.font = '900 82px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, x0 + fw / 2, h * .53, fw * .7);
+      x.fillStyle = 'rgba(36,23,38,.1)'; x.fillRect(x0 + fw - 6, 0, 6, h); } }, { key: 'nbox' + label });
+}
+/** The box itself (no food): a white paper pail, square, wider at the top, the EATS band, four flaps folded out. Base at y 0. */
+function noodleBoxShell(parent, s = 1, label = 'EATS', flaps = .55) {
+  const b = group(parent, { s }), H = .15, rt = .17 / Math.SQRT2, rb = .125 / Math.SQRT2;
+  const side = new THREE.CylinderGeometry(rt, rb, H, 4, 1, true); side.rotateY(Math.PI / 4);
+  put(b, side, toon(0xffffff, { map: boxTex(label) }), { y: H / 2 });
+  const inner = new THREE.CylinderGeometry(rt * .97, rb * .97, H * .98, 4, 1, true); inner.rotateY(Math.PI / 4);
+  put(b, inner, toon(0xe9e2d4, { side: THREE.BackSide }), { y: H / 2, noInk: true });
+  put(b, G.box(.125, .006, .125), toon(0xe9e2d4), { y: .004, noInk: true });
+  if (flaps) for (let k = 0; k < 4; k++) { const fg = group(b, { y: H, ry: k * Math.PI / 2 }), hinge = group(fg, { z: .085, rx: flaps });
+    put(hinge, G.box(.15, .065, .005), toon(0xfbf7ef), { y: .03 }); put(hinge, G.box(.15, .012, .006), toon(0xef7d2a), { y: .058, noInk: true }); }
+  return { b, H, rt };
+}
+function noodleHeap(parent, r, y0, h, seed, mat, n = 9, tube = .011) {
+  const R = rng(seed);
+  for (let i = 0; i < n; i++) { const a = R() * 6.28, pts = []; for (let k = 0; k < 6; k++) { const aa = a + k * 1.1 + R() * .5, rr = r * (.25 + .7 * R()); pts.push([Math.cos(aa) * rr, y0 + h * (.25 + .75 * R()) * Math.sin(k / 5 * Math.PI), Math.sin(aa) * rr]); }
+    put(parent, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 30, tube, 6), i % 3 ? mat : toon(NOODLE2), { shadow: false }); }
+  for (let i = 0; i < 4; i++) { const a = R() * 6.28, rr = r * .6 * R(); put(parent, G.cyl(.012, .012, .01, 10), toon(i % 2 ? SCALLION : CARROT), { x: Math.cos(a) * rr, y: y0 + h * .8, z: Math.sin(a) * rr, rx: R() * 2, rz: R() * 2 }); }
+}
