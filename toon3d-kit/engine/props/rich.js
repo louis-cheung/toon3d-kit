@@ -513,3 +513,25 @@ function airbagParts(parent, r, at, pop, inflate = 1, sag = null) {
     const du = pop ? c01((sec - pop[0]) / (Math.max(.01, pop[1] - pop[0]) * 4)) : 1;   // a puff of white powder as it bursts, gone by 4x the pop time
     dust.forEach(([d, x, y], i) => { d.visible = pop != null && du > 0 && du < 1; d.position.set(x * (.4 + du), y * (.4 + du), r * (1 + du)); d.scale.setScalar(.5 + du * 1.6); dm[i].opacity = .7 * (1 - du); });
   };
+  set(0); return set;
+}
+register('airbag', {
+  kind: 'prop', tags: ['car', 'crash', 'airbag', 'wreck', 'rich-system'], aliases: ['air-bag'],
+  desc: 'A blown-up airbag: a fat white puffy pillow with a stitched seam, for the slapstick crash. Its origin is the mount (a wheel hub or a dash panel) and it blows out along +z. pop [t0, t1] scales it in from nothing with an overshoot and a puff of white powder, then it jiggles; sag [t0, t1] lets it half deflate. sports-car airbags: [t0, t1] already places two in Tyler\'s car.',
+  opts: { size: 'radius in metres (.27)', inflate: '0..1 (1)', pop: '[t0, t1] pops out over this span', sag: '[t0, t1] half deflates over this span' }, inkWidth: .01,
+  build: ({ size = .27, inflate = 1, pop = null, sag = null } = {}) => { const g = g0(), set = airbagParts(g, size, {}, pop, inflate, sag); g.userData.update = set; set(pop ? pop[1] + .5 : 0); return g; },
+});
+
+// ---------- the fairy twinkle on the SYSTEM panel ----------
+const starTex = () => ctex(128, 128, (x, W) => { const c = W / 2, gr = x.createRadialGradient(c, c, 0, c, c, c * .9); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.25, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, W);
+  x.fillStyle = '#fff'; x.beginPath(); x.moveTo(c, 6); x.quadraticCurveTo(c + 8, c - 8, W - 6, c); x.quadraticCurveTo(c + 8, c + 8, c, W - 6); x.quadraticCurveTo(c - 8, c + 8, 6, c); x.quadraticCurveTo(c - 8, c - 8, c, 6); x.fill(); }, { key: 'fairystar' });
+/** Six twinkling four-point stars on a panel card (w x h, centred, facing +z). Returns update(sec, opacity). */
+function panelSparkles(card, w, h) {
+  const S = [];   // [x, y, size, colour, phase, speed]: four on the corners, two just above the top edge, all off the text
+  for (const [x, y, s, c, ph, sp] of [[-.5, .5, .13, 0xffffff, 0, 2.6], [.5, .5, .1, 0xffe39a, 1.7, 3.1], [-.5, -.5, .1, 0xffc2e8, 3.1, 2.2], [.5, -.5, .13, 0xffffff, 4.4, 2.9], [-.2, .62, .07, 0xffc2e8, 2.2, 3.6], [.27, .6, .08, 0xffe39a, 5.1, 3.3]]) {
+    const m = new THREE.MeshBasicMaterial({ map: starTex(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const p = put(card, G.plane(1, 1), m, { x: x * w + Math.sign(x) * w * .01, y: y >= .5 ? (y - .5) * w + h / 2 : -h / 2 + (y + .5) * w, z: .004, noInk: true, shadow: false }); p.renderOrder = 12; S.push([p, m, s * w, ph, sp]);
+  }
+  return (sec, a) => { for (const [p, m, s, ph, sp] of S) { const tw = Math.max(0, Math.sin(sec * sp + ph)); p.visible = a > .01; p.scale.setScalar(s * (.35 + .9 * tw)); p.rotation.z = sec * .5 + ph; m.opacity = a * (.25 + .75 * tw); } };
+}
+
