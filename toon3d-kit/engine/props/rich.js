@@ -488,3 +488,28 @@ function inkTube(parent, pts, r, mat, w = .008, seg = 28) {
   const ends = [c.getPoint(0), c.getPoint(1)].map((p) => [put(parent, G.sph(r, 10, 8), mat, { x: p.x, y: p.y, z: p.z, noInk: true, shadow: false }), put(parent, G.sph(r + w, 10, 8), ink.material, { x: p.x, y: p.y, z: p.z, noInk: true, shadow: false })]);
   const n = geo.index.count;
   return { mesh: m, curve: c, grow: (k) => { const d = Math.max(0, Math.round(n * k / 6) * 6); geo.setDrawRange(0, d); ig.setDrawRange(0, d); const p = c.getPoint(Math.max(.001, k)); ends[1].forEach((e) => { e.position.copy(p); e.visible = k > .01; }); ends[0].forEach((e) => { e.visible = k > .01; }); } };
+}
+/** A wavy noodle strand: from a to b with `waves` wiggles of amplitude amp across the line. */
+function wavy(a, b, waves, amp, seed, n = 12) {
+  const r = rng(seed), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], side = [d[2], 0, -d[0]], sl = Math.hypot(...side) || 1, up = [0, 1, 0], ph = r() * 6;
+  return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = Math.sin(t * Math.PI * 2 * waves + ph) * amp, v = Math.cos(t * Math.PI * 2 * waves * .7 + ph) * amp * .5;
+    return [a[0] + d[0] * t + side[0] / sl * w + up[0] * v, a[1] + d[1] * t + v, a[2] + d[2] * t + side[2] / sl * w]; });
+}
+
+// ---------- airbag ----------
+/** Builds one airbag under parent at `at` (it blows out along its local +z); returns its update(sec). */
+function airbagParts(parent, r, at, pop, inflate = 1, sag = null) {
+  const pivot = group(parent, at), puff = group(pivot), m = toon(0xf7f5ef), seam = toon(0xd9d6e2);
+  put(puff, G.sph(r, 30, 22), m, { z: r * .85, s: [1, .86, .72] });
+  for (const [a, b, c, k] of [[.55, .32, .5, .5], [-.52, .3, .55, .46], [.05, -.48, .55, .48], [.48, -.34, .42, .4], [-.4, -.3, .42, .42]]) put(puff, G.sph(r * k, 16, 12), m, { x: r * a, y: r * b, z: r * (c + .55) });
+  put(puff, G.torus(r * .5, r * .035, 24), seam, { z: r * 1.45, noInk: true });   // the stitched seam on the face of the bag
+  const dust = [], dm = []; for (let i = 0; i < 6; i++) { const mm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false }); dm.push(mm);
+    dust.push([put(pivot, G.sph(r * .3, 10, 8), mm, { noInk: true, shadow: false }), Math.cos(i * 1.05) * r * 1.3, Math.sin(i * 1.05) * r * 1.1]); }
+  const set = (sec) => {
+    let k = inflate, u = 1;
+    if (pop) { u = (sec - pop[0]) / Math.max(.01, pop[1] - pop[0]); k = inflate * backOut(c01(u)); if (u > 1) k *= 1 + .04 * Math.sin((sec - pop[1]) * 22) * Math.exp(-(sec - pop[1]) * 5); }
+    if (sag) k *= 1 - .45 * sm((sec - sag[0]) / Math.max(.01, sag[1] - sag[0]));
+    pivot.visible = k > .01; puff.scale.set(Math.max(.01, k), Math.max(.01, k * (1 - .1 * (1 - c01(u)))), Math.max(.01, k));
+    const du = pop ? c01((sec - pop[0]) / (Math.max(.01, pop[1] - pop[0]) * 4)) : 1;   // a puff of white powder as it bursts, gone by 4x the pop time
+    dust.forEach(([d, x, y], i) => { d.visible = pop != null && du > 0 && du < 1; d.position.set(x * (.4 + du), y * (.4 + du), r * (1 + du)); d.scale.setScalar(.5 + du * 1.6); dm[i].opacity = .7 * (1 - du); });
+  };
