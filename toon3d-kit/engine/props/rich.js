@@ -463,3 +463,28 @@ register('delivery-bag', {
     return g;
   },
 });
+
+// =====================================================================================================
+// Ep 1 v3 (draft 5, 2026-11-13): the food in Tyler's car, the crash and the food gag, the fairy twinkle, Ethan's thumbs-up,
+// Mike's PA mic. Everything here is a pure function of time (update(sec)).
+// =====================================================================================================
+const backOut = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2);
+const INK3 = 0x241726, NOODLE = 0xf7d57c, NOODLE2 = 0xf0c04e, SAUCE = 0xc8582a, SCALLION = 0x5cbc48, CARROT = 0xf28a34, CHOP = 0xdcae72;
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+/** Keep obj level in its character's own frame, whatever the hand that holds it is doing: its world rotation becomes the character's
+ *  facing (times `local`, a quaternion in character space). Call it from update(sec). Off a character (placed in the world) it does nothing. */
+function levelTo(obj, local) {
+  let r = obj.parent; while (r && !r.userData.rig) r = r.parent; if (!r) return;
+  obj.parent.updateWorldMatrix(true, false); obj.parent.getWorldQuaternion(_qa); r.getWorldQuaternion(_qb);
+  obj.quaternion.copy(_qa.invert().multiply(_qb)); if (local) obj.quaternion.multiply(local);
+}
+/** A flat (unlit) colour, like the flat cast's hair and hats, with an optional tint multiplied in (match a character's tint). */
+function flatC(color, tint) { const c = new THREE.Color(color); if (tint != null) c.multiply(new THREE.Color(tint)); return new THREE.MeshBasicMaterial({ color: c, toneMapped: false }); }
+/** A tube along pts with its own ink hull, so it can grow along its length (grow(k) sets the draw range of both). */
+function inkTube(parent, pts, r, mat, w = .008, seg = 28) {
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), geo = new THREE.TubeGeometry(c, seg, r, 7), ig = new THREE.TubeGeometry(c, seg, r + w, 7);
+  const m = put(parent, geo, mat, { noInk: true, shadow: false }), ink = put(parent, ig, new THREE.MeshBasicMaterial({ color: INK3, side: THREE.BackSide }), { noInk: true, shadow: false });
+  // round the ends: a small ball at each end (ink and body)
+  const ends = [c.getPoint(0), c.getPoint(1)].map((p) => [put(parent, G.sph(r, 10, 8), mat, { x: p.x, y: p.y, z: p.z, noInk: true, shadow: false }), put(parent, G.sph(r + w, 10, 8), ink.material, { x: p.x, y: p.y, z: p.z, noInk: true, shadow: false })]);
+  const n = geo.index.count;
+  return { mesh: m, curve: c, grow: (k) => { const d = Math.max(0, Math.round(n * k / 6) * 6); geo.setDrawRange(0, d); ig.setDrawRange(0, d); const p = c.getPoint(Math.max(.001, k)); ends[1].forEach((e) => { e.position.copy(p); e.visible = k > .01; }); ends[0].forEach((e) => { e.visible = k > .01; }); } };
