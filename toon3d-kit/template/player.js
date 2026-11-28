@@ -1,7 +1,7 @@
 // Episode player: turns an episode file (a list of shots that name library assets) into frames.
 // Pure function of the frame number, so frames can render in any order, in parallel, or resume.
 import * as L from '../engine/index.js';
-import {resolveTiming, captionAt} from './timing.mjs';
+import {resolveTiming, captionAt, chunkAt} from './timing.mjs';
 import { drawPingOverlay, drawPingTag } from '../engine/props/n06-ping.js';   // N-06 (2026-11-18, off by default): shot.ping (the card overlay) and shot.pingTag (the compact tag on a world point)
 import { drawWrappedTurkeyIcon } from '../engine/props/turkey-screens.js';   // The Turkey rewrite (2026-11-22, off by default): texts[].icon 'wrapped-turkey'
 const { THREE } = L;

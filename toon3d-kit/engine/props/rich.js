@@ -413,3 +413,28 @@ register('bus-zone-sign', {
   },
 });
 
+register('apartment-entrance', {
+  tags: ['building', 'apartment', 'entrance', 'street', 'home', 'rich-system'], aliases: ['her-building'],
+  desc: 'Madison\'s apartment building front: a warm brick facade 7 m wide and 9 m tall, a green awning with the address, double glass doors with a lit lobby behind, two steps, planters, an intercom, rows of windows with curtains (some lit). Front faces +z, the door at x 0.',
+  opts: { name: "awning text ('THE WILLOWS')", number: "address ('220')", w: 'width (7)' }, inkWidth: .012,
+  build: ({ name = 'THE WILLOWS', number = '220', w = 7 } = {}) => {
+    const g = g0(), H = 9, brick = ctex(512, 512, (x, W, Hh) => { x.fillStyle = '#c4583e'; x.fillRect(0, 0, W, Hh); x.strokeStyle = '#e9b49a'; x.lineWidth = 4;
+      for (let r = 0; r < 16; r++) { const y = r * 32; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); for (let c = 0; c < 9; c++) { const xx = c * 64 + (r % 2) * 32; x.beginPath(); x.moveTo(xx, y); x.lineTo(xx, y + 32); x.stroke(); } }
+      x.fillStyle = 'rgba(120,40,30,.25)'; for (let i = 0; i < 30; i++) x.fillRect((i * 97) % W, (i * 61) % Hh, 60, 28); }, { key: 'brick', repeat: [3, 4] });
+    put(g, G.box(w, H, .4), toon(0xffffff, { map: brick }), { y: H / 2, z: -.2 });
+    put(g, G.box(w + .2, .35, .55), toon(0xe8dcc8), { y: H, z: -.15 }); put(g, G.box(w + .1, .25, .5), toon(0xe8dcc8), { y: 3.2, z: -.15 });   // cornice, belt course
+    // lobby doors: frame, two glass leaves, warm lobby light behind
+    put(g, G.box(2.0, 2.6, .1), toon(0x1f3a32), { y: 1.3 + .3, z: .02 });
+    put(g, G.plane(1.8, 2.4), glow(0xffffff, { map: ctex(360, 480, (x, W, Hh) => { const gr = x.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#ffe2a8'); gr.addColorStop(1, '#f0a868'); x.fillStyle = gr; x.fillRect(0, 0, W, Hh);
+      x.fillStyle = '#b0603a'; x.fillRect(0, Hh * .78, W, Hh * .22); x.fillStyle = '#7a4a8a'; x.fillRect(W * .15, Hh * .35, W * .25, Hh * .43); x.fillStyle = '#3f8a6a'; x.beginPath(); x.arc(W * .78, Hh * .55, 40, 0, 7); x.fill();
+      x.fillStyle = '#1f3a32'; x.fillRect(W / 2 - 6, 0, 12, Hh); x.fillStyle = '#e6c25a'; x.fillRect(W / 2 - 40, Hh * .5, 20, 60); x.fillRect(W / 2 + 20, Hh * .5, 20, 60); }, { key: 'lobby' }) }), { y: 1.5, z: .08, noInk: true });
+    for (let i = 0; i < 2; i++) put(g, G.box(2.6 - i * .3, .15, .5 - i * .2), toon(0xcfcbd8), { y: .075 + i * .15, z: .3 - i * .1 });   // steps
+    // awning with the name and the address
+    const aw = ctex(800, 200, (x, W, Hh) => { x.fillStyle = '#2f7a5a'; x.fillRect(0, 0, W, Hh); x.fillStyle = '#ffffff'; x.font = 'bold 88px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, W / 2, Hh * .42, W - 40);
+      x.font = 'bold 54px Helvetica'; x.fillText(number, W / 2, Hh * .82); }, { key: 'awn' + name + number });
+    put(g, G.box(2.6, .08, 1.1), toon(0x2f7a5a), { y: 3.0, z: .55 }); put(g, G.box(2.6, .55, .04), toon(0xffffff, { map: aw }), { y: 2.75, z: 1.1 });
+    for (const s of [-1, 1]) put(g, G.cyl(.025, .025, 3.0, 8), toon(0x2a2c38), { x: s * 1.25, y: 1.5, z: 1.08 });
+    for (const s of [-1, 1]) { const pl = group(g, { x: s * 1.75, z: .45 }); put(pl, G.box(.6, .5, .6), toon(0x3a3f5a), { y: .25 }); put(pl, G.sph(.38, 14, 10), toon(0x4f9a55), { y: .7, s: [1, .8, 1] }); put(pl, G.sph(.08, 8, 6), toon(0xf08aa0), { x: .15, y: .9, z: .2 }); }
+    put(g, G.box(.22, .34, .06), toon(0xd9dce6), { x: 1.15, y: 1.5, z: .06 }); for (let i = 0; i < 4; i++) put(g, G.box(.12, .04, .02), toon(0x2a2c38), { x: 1.15, y: 1.6 - i * .07, z: .1, noInk: true });   // intercom
+    // windows: three floors above the awning, curtains, some lit
+    const curtains = ['#f08aa0', '#7fb8e0', '#f0c060', '#b48ad8', '#8fd0a0'];

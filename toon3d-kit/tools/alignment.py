@@ -1,9 +1,11 @@
 """Measured caption timing and transcript validation. Never estimates missing words."""
 import re
 
+BLEEP = re.compile(r'\[bleep\]', re.I)   # RULES 13: `[bleep]word` marks a swear the mix bleeps; the word itself is still spoken
+
 def letters(text):
     # ASR punctuation and hyphenation may differ without changing what was said.
-    return re.sub('[^a-z0-9]', '', text.lower().replace('’', "'"))
+    return re.sub('[^a-z0-9]', '', BLEEP.sub('', text).lower().replace('’', "'"))
 
 def align_words(text, heard):
     expected = text.split()

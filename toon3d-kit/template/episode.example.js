@@ -11,7 +11,9 @@
 //   shake      true = small impact shake at the start
 //   cast       [{asset, at (spot name or [x,y,z]), ry, expression, expressionTo, exprAt, pose, poseTo, poseAt:[t0,t1], walkTo, walkAt, turn, hop, ...bean options}]
 //   props      [{asset, at, ry, scale, opts}]
-//   caption    narration line shown one word at a time (*word* = highlighted). words: [[word, sec], ...] for real voice timing
+//   caption    narration line (*word* = highlighted). words: [[word, sec], ...] for real voice timing
+//   META.captions 'chunks': captions in 2 to 4 word chunks that break with the voice (RULES 16). Keep it on for every new episode;
+//              without it the player draws one word at a time (episodes before 2026-11-28). A swear is `[bleep]word` (RULES 13, PLAYBOOK 10).
 //   dof        lens blur. META.dof: 'auto' blurs the background on close-ups; per shot: false, or {focus, to, at, blur, band} (STYLE.md 6b)
 //   fog        [color, near, far] to override the set's fog, false to turn it off
 //   META.mix   {} locks music and effects at fixed levels under the voice (STYLE.md 8); META.music = { file } from tools/score.py
@@ -20,7 +22,7 @@
 //   reaction   { face: 'shock_gasp' } (an ANIME_FACES name): a 1-2 s close-up reaction cut, the face's backdrop fills the screen, one
 //              cast entry (the reacting character), the line said in that emotion. RULES L14, STYLE.md section 2. No set needed.
 //   META.faces 'anime': every character gets the anime face (RULES L1). Keep it on for every new episode.
-export const META = { title: 'Demo: The Man Who Wanted Everything', fps: 30, dof: 'auto', faces: 'anime' };
+export const META = { title: 'Demo: The Man Who Wanted Everything', fps: 30, dof: 'auto', faces: 'anime', captions: 'chunks' };
 
 export const SHOTS = [
   {
