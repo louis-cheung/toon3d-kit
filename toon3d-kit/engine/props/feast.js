@@ -35,14 +35,16 @@ register('roast-turkey', { inkWidth: .006,
   tags: ['food', 'thanksgiving', 'turkey', 'feast', 'holiday', 'dinner', 'glossy', 'red-flag-tea'], aliases: ['turkey', 'thanksgiving-turkey', 'exact-roast-chicken'],
   desc: 'The whole roast turkey on a big oval platter with greens, little roast potatoes and lemon slices: glossy golden-brown glaze with a hard highlight, two drumsticks with white paper frills. About 0.6 m long. Origin on the table under the platter centre. steam: true adds two soft rising wisps.',
   opts: { steam: 'true = soft steam wisps (animated)', size: 'scale (1)' },
-  build: ({ steam = true, size = 1, frills = true } = {}) => {
+  build: ({ steam = true, size = 1, frills = true, plated = true, missingDrumstick = false } = {}) => {
     const g = g0(), s = group(g, { s: size }), glaze = toonGloss(0x9a4a1e, { cut: .965, gloss: .8 }), glazeL = toonGloss(0xc0702e, { cut: .965, gloss: .6 });
-    put(s, G.cyl(.32, .3, .02, 40), china(), { y: .01, s: [1.2, 1, .82] }); put(s, G.cyl(.27, .27, .004, 40), toonGloss(0xe8dfcf, { cut: .95 }), { y: .022, s: [1.2, 1, .82], noInk: true });
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; put(s, G.sph(.04, 8, 6), toon(i % 3 ? 0x5e9c55 : 0x7bbf5a), { x: Math.cos(a) * .3, y: .03, z: Math.sin(a) * .21, s: [1.2, .5, 1], noInk: true }); }
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + .3; put(s, G.sph(.032, 10, 8), toonGloss(0xd9a050, { cut: .92 }), { x: Math.cos(a) * .25, y: .045, z: Math.sin(a) * .17 }); }
+    if (plated) {
+      put(s, G.cyl(.32, .3, .02, 40), china(), { y: .01, s: [1.2, 1, .82] }); put(s, G.cyl(.27, .27, .004, 40), toonGloss(0xe8dfcf, { cut: .95 }), { y: .022, s: [1.2, 1, .82], noInk: true });
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; put(s, G.sph(.04, 8, 6), toon(i % 3 ? 0x5e9c55 : 0x7bbf5a), { x: Math.cos(a) * .3, y: .03, z: Math.sin(a) * .21, s: [1.2, .5, 1], noInk: true }); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + .3; put(s, G.sph(.032, 10, 8), toonGloss(0xd9a050, { cut: .92 }), { x: Math.cos(a) * .25, y: .045, z: Math.sin(a) * .17 }); }
+    }
     put(s, G.sph(.17, 24, 18), glaze, { y: .14, s: [1.25, .8, 1] });                                   // the body
     put(s, G.sph(.1, 18, 12), glazeL, { y: .2, z: .02, s: [1.3, .55, 1.1], noInk: true });              // lighter breast
-    for (const sx of [-1, 1]) { const leg = group(s, { x: sx * .14, y: .12, z: .1, ry: sx * .4 });
+    for (const sx of (missingDrumstick ? [-1] : [-1, 1])) { const leg = group(s, { x: sx * .14, y: .12, z: .1, ry: sx * .4 });
       put(leg, G.sph(.075, 16, 12), glaze, { s: [.9, .85, 1.35] }); put(leg, G.cyl(.016, .02, .08, 8), toon(0xf3ead8), { z: .12, rx: Math.PI / 2 });
       if (frills) put(leg, G.cyl(.03, .02, .04, 10), toon(0xffffff), { z: .17, rx: Math.PI / 2 }); }                 // paper frill
     for (const sx of [-1, 1]) put(s, G.sph(.06, 12, 8), glaze, { x: sx * .2, y: .14, z: -.06, s: [.7, .9, 1.3] });   // wings
