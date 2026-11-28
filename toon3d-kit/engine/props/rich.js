@@ -438,3 +438,28 @@ register('apartment-entrance', {
     put(g, G.box(.22, .34, .06), toon(0xd9dce6), { x: 1.15, y: 1.5, z: .06 }); for (let i = 0; i < 4; i++) put(g, G.box(.12, .04, .02), toon(0x2a2c38), { x: 1.15, y: 1.6 - i * .07, z: .1, noInk: true });   // intercom
     // windows: three floors above the awning, curtains, some lit
     const curtains = ['#f08aa0', '#7fb8e0', '#f0c060', '#b48ad8', '#8fd0a0'];
+    for (let fl = 0; fl < 3; fl++) for (let c = 0; c < 4; c++) { const x0 = -w / 2 + .9 + c * (w - 1.8) / 3, y0 = 4.3 + fl * 1.6, lit = (fl * 4 + c) % 3 === 1;
+      put(g, G.box(1.0, 1.15, .08), toon(0xe8dcc8), { x: x0, y: y0, z: .02 });
+      put(g, G.plane(.85, 1.0), glow(0xffffff, { map: ctex(170, 200, (x, W, Hh) => { x.fillStyle = lit ? '#ffe0a0' : '#3a4a7a'; x.fillRect(0, 0, W, Hh); x.fillStyle = curtains[(fl + c) % 5]; x.fillRect(0, 0, W * .3, Hh); x.fillRect(W * .7, 0, W * .3, Hh);
+        x.fillStyle = '#e8dcc8'; x.fillRect(W / 2 - 4, 0, 8, Hh); x.fillRect(0, Hh / 2 - 4, W, 8); }, { key: 'win' + lit + ((fl + c) % 5) }) }), { x: x0, y: y0, z: .07, noInk: true });
+      put(g, G.box(1.1, .08, .25), toon(0xe8dcc8), { x: x0, y: y0 - .6, z: .1 }); }
+    put(g, G.box(.5, .5, .04), toon(0xffffff, { map: ctex(200, 200, (x, W) => { x.fillStyle = '#1f3a32'; x.fillRect(0, 0, W, W); x.fillStyle = '#e6c25a'; x.font = 'bold 110px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(number, W / 2, W / 2 + 6, W - 20); }, { key: 'addr' + number }) }), { x: -1.4, y: 2.3, z: .04 });
+    return g;
+  },
+});
+
+register('delivery-bag', {
+  tags: ['delivery', 'food', 'bag', 'eats', 'rich-system'], aliases: ['eats-bag', 'food-bag'],
+  desc: 'Orange insulated food-delivery bag with a generic EATS mark, a zip line and two black carry straps. Origin at the strap grip (top centre), so it hangs from a hand: attach {cast, hand} with at [0, -.07, 0]. 0.36 x 0.3 x 0.26 m.',
+  opts: { color: 'orange', label: "mark text ('EATS')", open: 'true = top flap open, food boxes showing' }, inkWidth: .008,
+  build: ({ color = 0xef7d2a, label = 'EATS', open = false } = {}) => {
+    const g = g0(), dark = toon(0x2a2430), side = ctex(256, 220, (x, w, h) => { x.fillStyle = '#' + new THREE.Color(color).getHexString(); x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, h * .78, w, h * .22);
+      x.fillStyle = '#fff6e8'; x.beginPath(); x.roundRect(w * .12, h * .3, w * .76, h * .38, 18); x.fill(); x.fillStyle = '#ef7d2a'; x.font = '900 70px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, w / 2, h * .5 + 3, w * .7);
+      x.strokeStyle = '#2a2430'; x.lineWidth = 5; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(8, 14); x.lineTo(w - 8, 14); x.stroke(); }, { key: 'dbag' + color + label });
+    put(g, G.rbox(.36, .3, .26, .04), toon(color), { y: -.27 });
+    for (const sz of [1, -1]) put(g, G.plane(.32, .27), toon(0xffffff, { map: side }), { y: -.27, z: sz * .132, ry: sz > 0 ? 0 : Math.PI, noInk: true });   // the EATS mark, front and back
+    if (open) { put(g, G.box(.3, .08, .2), toon(0xf6f2ea), { y: -.1 }); put(g, G.rbox(.36, .03, .26, .01), toon(color), { y: -.08, z: -.2, rx: -1.2 }); }
+    for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([[s * .12, -.13, 0], [s * .08, -.02, 0], [0, .0, 0]].map((v) => new THREE.Vector3(...v))); put(g, new THREE.TubeGeometry(c, 10, .012, 6), dark); }
+    return g;
+  },
+});
