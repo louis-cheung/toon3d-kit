@@ -635,3 +635,28 @@ register('noodle-splash', {
       const a = R() * 6.28, s = spread * (.4 + .8 * R()); P.push([piece, Math.cos(a) * s + dir[0], up * (.6 + .7 * R()), Math.sin(a) * s + dir[1], R() * 6, 4 + R() * 8]); }
     g.userData.update = (sec) => { const t = sec - burst; for (const [p, vx, vy, vz, ph, spin] of P) { p.visible = t > 0 && t < dur + .6;
       const tt = Math.min(t, dur), y = Math.max(floor, vy * tt - 4.6 * tt * tt); p.position.set(vx * tt * .5, y, vz * tt * .5); p.rotation.set(ph + spin * tt, ph * 2 + spin * tt * .6, ph); } };
+    g.userData.update(burst + .3); return g;
+  },
+});
+
+// ---------- small things for the flat cast's ball hands ----------
+register('thumb-up', {
+  tags: ['hand', 'gesture', 'thumbs-up', 'reaction', 'rich-system'], aliases: ['thumbs-up'],
+  desc: 'A thumbs-up for a flat character\'s small dark ball hand: a fist a little bigger than the ball, a fat thumb standing straight up, and a light rim so it reads against dark glass. It always points up in the character\'s frame whatever the arm does. Attach {cast, hand: \'R\'} with at [0, 0, 0]; pose sit_thumb raises the hand beside the face.',
+  opts: { size: 'scale (1.4: cartoon-big so it reads at phone size)', up: 'sec the thumb pops up (0 = already up)', tilt: 'rad, leans the thumb out to the side (+ = screen right in his frame, .15)', rim: 'false = no light rim', tint: 'colour multiplied in (match the character)' },
+  build: ({ size = 1.4, up = 0, tilt = .15, rim = true, tint = null } = {}) => {
+    const g = g0(), lv = group(g), f = group(lv, { s: size }), hm = flatC(0x2a1b30, tint), rm = new THREE.MeshBasicMaterial({ color: 0xfbf3e6, side: THREE.BackSide, toneMapped: false });
+    put(f, G.sph(.058, 20, 14), hm, { s: [1.05, .92, 1], noInk: true, shadow: false }); if (rim) put(f, G.sph(.058 + .009, 20, 14), rm, { s: [1.05, .92, 1], noInk: true, shadow: false });
+    for (let i = 0; i < 3; i++) put(f, G.box(.05, .004, .004), flatC(0x4a3a52, tint), { x: -.006, y: .018 - i * .018, z: .057, noInk: true });   // finger creases on the front of the fist
+    const th = group(f, { x: .012, y: .03, rz: -tilt }); put(th, G.cap(.021, .055, 12), hm, { y: .045, noInk: true, shadow: false }); if (rim) put(th, G.cap(.021 + .009, .055, 12), rm, { y: .045, noInk: true, shadow: false });
+    g.userData.update = (sec) => { levelTo(lv); const k = up ? backOut(c01((sec - up) / .22)) : 1; th.scale.set(1, Math.max(.05, k), 1); th.visible = k > .05; };
+    g.userData.update(9); return g;
+  },
+});
+register('pa-mic', {
+  tags: ['bus', 'microphone', 'pa', 'driver', 'rich-system'], aliases: ['bus-mic', 'cb-mic'],
+  desc: 'The bus PA handset: a chunky black hand mic with a grey grille on the front, a side talk button and a coiled cord hanging from the bottom. Attach {cast, hand: \'R\'} with at [0, 0, 0]; it sits up out of the fist and keeps itself level, grille turned toward the mouth (yaw). Pose sit_pa holds it beside Big Mike\'s mouth.',
+  opts: { yaw: 'rad: which way the grille faces in the holder\'s frame (-1.1 = in toward the mouth from the right hand)', cord: 'false = no coiled cord' }, inkWidth: .007,
+  build: ({ yaw = -1.1, cord = true } = {}) => {
+    const g = g0(), lv = group(g), body = toon(0x2a2c38);
+    put(lv, G.rbox(.075, .13, .045, .02), body, { y: .07 });
