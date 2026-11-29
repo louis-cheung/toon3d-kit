@@ -40,3 +40,24 @@ def load(ep):
     try: return json.loads(p.read_text()) if p.exists() else {}
     except ValueError: return {}
 
+def stamp_clip(ep, state, frames=0, shots=()):
+    """Called by tools/review.py. state: 'pass', 'fail' or 'not-run'. Scores recorded for an older episode file are dropped."""
+    g = load(ep); h = sha(ep)
+    if g.get('sha') != h: g = {}
+    g.update(sha=h, clip=state, clipFrames=frames, clipShots=list(shots), clipAt=time.strftime('%Y-%m-%d %H:%M'))
+    path(ep).parent.mkdir(exist_ok=True); path(ep).write_text(json.dumps(g, indent=1)); return g
+
+def problems(ep):
+    """Why the gate is shut, as plain sentences. An empty list means the render may run."""
+    g = load(ep)
+    if not g: return ['No stills review on record. Run tools/stills.py, then tools/review.py.']
+    if g.get('sha') != sha(ep): return ['The episode file changed after its stills review. Re-run tools/stills.py and tools/review.py, then record new scores.']
+    out = []
+    if g.get('clip') == 'fail': out.append(f"Clipping in shots {g.get('clipShots')}. Fix it and re-run tools/review.py.")
+    elif g.get('clip') != 'pass': out.append('The clip check did not run. Re-run tools/review.py without --no-clip.')
+    s = g.get('scores')
+    if not s: out.append(f'No verifier scores recorded. Have {VERIFIERS} fresh agents read review/BRIEF.md, then run tools/gate.py with one --scores each.')
+    elif len(g.get('scoreSets') or []) < VERIFIERS: out.append(f"Only {len(g.get('scoreSets') or [])} verifier score set(s) on record; RULES 20 needs {VERIFIERS}. Re-run {VERIFIERS} fresh verifiers and record all of them.")
+    elif g.get('blocking'): out.append(f"{g['blocking']} fix(es) marked blocking by 2 or more verifiers. One fix round, new stills, new review.")
+    return out
+
