@@ -610,3 +610,28 @@ register('noodle-hat', {
       const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8, th = .45 + (th1 - .45) * t; pts.push(sp(.47 + .02 * Math.sin(t * 9 + i), th, az + .09 * Math.sin(t * 7 + i * 2))); }
       hang.push(inkTube(hat, pts, .017, i % 3 ? nm : nm2, .008, 30)); }
     for (const s of [-1, 1]) { const pts = []; for (let k = 0; k <= 5; k++) { const t = k / 5; pts.push(sp(.48, .32 + .32 * t, s * (.38 - .1 * t) + .06 * Math.sin(t * 8))); } hang.push(inkTube(hat, pts, .016, nm, .008, 20)); }
+    if (sauce) {   // splats on the heap and one drip down the screen-right side
+      for (let i = 0; i < 5; i++) { const p = sp(.5, .1 + .4 * R(), R() * 6.28); put(heap, G.sph(.055 - i * .006, 14, 10), sm2, { x: p[0], y: p[1], z: p[2], s: [1, .45, 1] }); }
+      hang.push(inkTube(hat, Array.from({ length: 7 }, (_, k) => sp(.465, .55 + k * .14, 1.5 + .04 * Math.sin(k * 2))), .022, sm2, .008, 20));
+      for (let i = 0; i < 4; i++) { const p = sp(.5, .25 + .3 * R(), R() * 6.28); put(heap, G.cyl(.016, .016, .012, 10), flatC(i % 2 ? SCALLION : CARROT, tint), { x: p[0], y: p[1] + .01, z: p[2], rx: R() * 2, rz: R() * 2 }); } }
+    if (box) { const bg = group(heap, { y: .62, x: .05, rz: Math.PI - .32, rx: .12 }); noodleBoxShell(bg, 1.35, 'EATS', 0); }
+    if (splat) g.userData.update = (sec) => { const u = (sec - splat[0]) / Math.max(.01, splat[1] - splat[0]), land = c01(u * 1.6), slide = c01((u - .55) / .45);
+      heap.position.y = .9 * (1 - land) ** 2; heap.scale.set(1 + .12 * Math.sin(Math.PI * c01((u * 1.6 - 1) / .5)) * (u * 1.6 > 1 ? 1 : 0), 1, 1); heap.visible = u > 0;
+      hang.forEach((h) => h.grow(u <= 0 ? 0 : .08 + .92 * sm(slide))); };
+    else hang.forEach((h) => h.grow(1));
+    if (splat) g.userData.update(splat[1] + 1); return g;
+  },
+});
+register('noodle-splash', {
+  kind: 'fx', tags: ['food', 'noodles', 'crash', 'splash', 'particles', 'rich-system'], aliases: ['food-splash'],
+  desc: 'The food flying in the crash: short curly noodle bits, orange sauce drops and green scallion bits bursting up and out from one point and falling. burst: sec it goes off; the pieces fly for dur seconds and land on y floor. Pure function of time.',
+  opts: { burst: 'sec (0)', dur: 'seconds of flight (1.1)', n: 'pieces (26)', spread: 'outward speed m/s (1.6)', up: 'upward speed m/s (2.4)', floor: 'y where pieces stop (-.2 below the origin)', dir: '[x, z] push (the crash sends it forward: [1.2, 0])', seed: '' }, inkWidth: .006,
+  build: ({ burst = 0, dur = 1.1, n = 26, spread = 1.6, up = 2.4, floor = -.2, dir = [1.2, 0], seed = 9 } = {}) => {
+    const g = g0(), R = rng(seed), P = [], nm = flatC(NOODLE), cm = flatC(SAUCE), gm = flatC(SCALLION);
+    for (let i = 0; i < n; i++) { const kind = i % 3, piece = group(g);
+      if (kind === 0) inkTube(piece, wavy([-.1, 0, 0], [.1, 0, 0], 1.2, .03, i, 8), .018, nm, .007, 14);
+      else if (kind === 1) put(piece, G.sph(.04, 10, 8), cm, { s: [1, .8, 1] });
+      else put(piece, G.cyl(.022, .022, .03, 8), gm, { rx: 1 });
+      const a = R() * 6.28, s = spread * (.4 + .8 * R()); P.push([piece, Math.cos(a) * s + dir[0], up * (.6 + .7 * R()), Math.sin(a) * s + dir[1], R() * 6, 4 + R() * 8]); }
+    g.userData.update = (sec) => { const t = sec - burst; for (const [p, vx, vy, vz, ph, spin] of P) { p.visible = t > 0 && t < dur + .6;
+      const tt = Math.min(t, dur), y = Math.max(floor, vy * tt - 4.6 * tt * tt); p.position.set(vx * tt * .5, y, vz * tt * .5); p.rotation.set(ph + spin * tt, ph * 2 + spin * tt * .6, ph); } };
