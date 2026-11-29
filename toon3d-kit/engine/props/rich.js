@@ -585,3 +585,28 @@ register('chopsticks', {
     for (const d of [-.009, .009]) put(sg, G.cyl(.0035, .006, len, 8), toon(CHOP), { y: len * .35, x: d, rz: -d * 2.2 });
     if (noodles) { const tip = dir.clone().multiplyScalar(len * .83), m = flatC(NOODLE);
       for (let i = 0; i < 5; i++) { const x0 = (i - 2) * .007, z0 = (i % 2 - .5) * .008; inkTube(lv, wavy([tip.x + x0, tip.y, tip.z + z0], [tip.x + x0 * 2.4, tip.y - drop * (.7 + .3 * ((i * 7) % 3) / 2), tip.z + z0 * 2], 1.5, .007, 30 + i, 10), .0055, m, .0035, 18); }
+      put(lv, G.sph(.012, 10, 8), flatC(SAUCE), { x: tip.x, y: tip.y - drop * .5, z: tip.z + .01, noInk: true }); }
+    g.userData.update = () => levelTo(lv);
+    return g;
+  },
+});
+
+// ---------- the food gag ----------
+register('noodle-hat', {
+  tags: ['food', 'noodles', 'crash', 'gag', 'head', 'rich-system'], aliases: ['noodles-on-head', 'food-hat'],
+  desc: 'The food gag after the crash: a heap of noodles on top of a head with strands draped down the sides and back, orange-brown sauce splats and one drip down the side, scallion and carrot bits, and (box: true) the empty EATS box upside down on top like a hat. Strands stay off the face. Built in head space for the flat cast: attach {cast, hand: \'headPt\'} with at [0, 0, 0] (lift raises it over tall hair). splat [t0, t1] drops it on from above and the strands slide down.',
+  opts: { box: 'true = the upside-down noodle box on top (default true)', lift: 'metres up, for tall hair (0; Tyler .1)', size: 'scale (1)', strands: 'number of hanging strands (9)', sauce: 'false = no sauce', splat: '[t0, t1]: lands over this span, strands slide down after', tint: 'colour multiplied in (match the character\'s tint)', seed: '' },
+  inkWidth: .007,
+  build: ({ box = true, lift = 0, size = 1, strands = 9, sauce = true, splat = null, tint = null, seed = 5 } = {}) => {
+    const g = g0(), hat = group(g, { y: lift, s: size }), R = rng(seed), nm = flatC(NOODLE, tint), nm2 = flatC(NOODLE2, tint), sm2 = flatC(SAUCE, tint);
+    const HS = [1, 1.04, .93], sp = (rho, th, az) => [rho * Math.sin(th) * Math.sin(az) * HS[0], rho * Math.cos(th) * HS[1], rho * Math.sin(th) * Math.cos(az) * HS[2]];
+    // the heap on the crown: loops of noodle lying on the top of the head
+    const heap = group(hat);
+    for (let i = 0; i < 11; i++) { const a = R() * 6.28, pts = []; for (let k = 0; k < 7; k++) { const az = a + k * .7, th = .12 + .42 * R(); const p = sp(.47 + .03 * Math.sin(k), th, az); p[1] += .03 * Math.sin(k / 6 * Math.PI); pts.push(p); }
+      inkTube(heap, pts, .02, i % 3 ? nm : nm2, .008, 36); }
+    // hanging strands: sides and back only (azimuth 0 is the face), plus two short ones on the forehead that stop above the brows
+    const hang = [];
+    for (let i = 0; i < strands; i++) { const sideA = (i % 2 ? 1 : -1) * (1.15 + .9 * (i / strands) + .25 * R()), back = i % 4 === 3, az = back ? Math.PI + (R() - .5) * 1.2 : sideA, th1 = 1.45 + .45 * R();
+      const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8, th = .45 + (th1 - .45) * t; pts.push(sp(.47 + .02 * Math.sin(t * 9 + i), th, az + .09 * Math.sin(t * 7 + i * 2))); }
+      hang.push(inkTube(hat, pts, .017, i % 3 ? nm : nm2, .008, 30)); }
+    for (const s of [-1, 1]) { const pts = []; for (let k = 0; k <= 5; k++) { const t = k / 5; pts.push(sp(.48, .32 + .32 * t, s * (.38 - .1 * t) + .06 * Math.sin(t * 8))); } hang.push(inkTube(hat, pts, .016, nm, .008, 20)); }
