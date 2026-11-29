@@ -660,3 +660,23 @@ register('pa-mic', {
   build: ({ yaw = -1.1, cord = true } = {}) => {
     const g = g0(), lv = group(g), body = toon(0x2a2c38);
     put(lv, G.rbox(.075, .13, .045, .02), body, { y: .07 });
+    put(lv, G.plane(.058, .07), glow(0xffffff, { map: ctex(120, 140, (x, w, h) => { x.fillStyle = '#7a7f90'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a3e4e'; for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) { x.beginPath(); x.arc(14 + i * 18.5, 12 + j * 19, 5, 0, 7); x.fill(); } }, { key: 'pagrille' }) }), { y: .085, z: .0235, noInk: true });
+    put(lv, G.box(.012, .045, .02), toon(0xd5322c), { x: .041, y: .08, noInk: true });
+    if (cord) { const pts = []; for (let i = 0; i <= 80; i++) { const t = i / 80, a = t * Math.PI * 2 * 9; pts.push(new THREE.Vector3(Math.cos(a) * .014 + t * .05, -.005 - t * .2, Math.sin(a) * .014 - t * .04)); }
+      put(lv, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 240, .004, 5), body, { noInk: true }); }
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    g.userData.update = () => levelTo(lv, q); lv.quaternion.copy(q); return g;
+  },
+});
+
+register('fist', {
+  tags: ['hand', 'gesture', 'fist', 'cheer', 'reaction', 'rich-system'], aliases: ['fist-up'],
+  desc: 'A big cartoon fist for a flat character\'s small dark ball hand, with a light rim and finger creases so it reads against dark backgrounds at phone size (the cheering version of thumb-up). Attach {cast, hand: \'L\' or \'R\'} with at [0, 0, 0]; it keeps itself level in the character\'s frame. Pose sit_whoop throws both up.',
+  opts: { size: 'scale (1.6)', rim: 'false = no light rim', tint: 'colour multiplied in' },
+  build: ({ size = 1.6, rim = true, tint = null } = {}) => {
+    const g = g0(), lv = group(g), f = group(lv, { s: size }), hm = flatC(0x2a1b30, tint), rm = new THREE.MeshBasicMaterial({ color: 0xfbf3e6, side: THREE.BackSide, toneMapped: false });
+    put(f, G.sph(.058, 20, 14), hm, { s: [1.05, 1, .95], noInk: true, shadow: false }); if (rim) put(f, G.sph(.058 + .01, 20, 14), rm, { s: [1.05, 1, .95], noInk: true, shadow: false });
+    for (let i = 0; i < 3; i++) put(f, G.box(.004, .05, .004), flatC(0x5a4a62, tint), { x: -.02 + i * .02, y: .005, z: .056, noInk: true });
+    g.userData.update = () => levelTo(lv); return g;
+  },
+});
