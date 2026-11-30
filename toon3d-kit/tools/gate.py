@@ -61,3 +61,23 @@ def problems(ep):
     elif g.get('blocking'): out.append(f"{g['blocking']} fix(es) marked blocking by 2 or more verifiers. One fix round, new stills, new review.")
     return out
 
+def parse_scores(text):
+    s = {k: int(v) for k, v in re.findall(r'([a-z]+)\s+(\d+)', text.lower())}
+    missing = [k for k in AREAS if k not in s]
+    if missing: raise SystemExit(f'--scores is missing: {", ".join(missing)}')
+    return {k: s[k] for k in AREAS}
+
+if __name__ == '__main__':
+    a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--scores', action='append'); a.add_argument('--blocking', type=int, default=0); A = a.parse_args()
+    if A.scores:
+        g = load(A.episode)
+        if g.get('sha') != sha(A.episode): raise SystemExit('Scores not recorded: tools/review.py has not run on this version of the episode file.')
+        if len(A.scores) < VERIFIERS: raise SystemExit(f'Scores not recorded: RULES 20 needs {VERIFIERS} fresh verifiers, one --scores each (got {len(A.scores)}).')
+        sets = [parse_scores(t) for t in A.scores]; med = {k: statistics.median_low([x[k] for x in sets]) for k in AREAS}
+        g.update(scores=med, scoreSets=sets, blocking=A.blocking, scoredAt=time.strftime('%Y-%m-%d %H:%M')); path(A.episode).write_text(json.dumps(g, indent=1))
+        print('median: ' + ' | '.join(f'{k} {med[k]}' for k in AREAS))
+        low = [f'{k} {med[k]}' for k in AREAS if med[k] < MIN]
+        if low: print(f"note: median under {MIN} ({', '.join(low)}); recorded, not blocking. Only blocking fixes shut the gate.")
+    why = problems(A.episode)
+    print('GATE OPEN: the render may run.' if not why else 'GATE SHUT:\n' + '\n'.join('  - ' + w for w in why))
+    sys.exit(1 if why else 0)
