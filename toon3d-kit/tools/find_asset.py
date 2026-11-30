@@ -20,3 +20,26 @@ KIT = Path(__file__).resolve().parent.parent
 CATALOG = KIT / "assets" / "catalog.json"
 ASSETS_MD = KIT / "ASSETS.md"
 
+# A few everyday words the catalog spells differently. Add a pair here when a search misses something that exists.
+SYNONYMS = {
+    "guy": ["man", "boy"], "girl": ["woman"], "woman": ["girl"], "man": ["guy"],
+    "restaurant": ["diner", "bistro", "cafe"], "cafe": ["coffee", "restaurant"], "bar": ["pub", "club"],
+    "apartment": ["home", "flat", "room"], "house": ["home"], "car": ["vehicle", "sedan"],
+    "phone": ["cell", "smartphone", "chat"], "text": ["chat", "message"], "money": ["cash", "bill", "dollar"],
+    "bill": ["check", "receipt"], "check": ["bill", "receipt"], "date": ["dating"], "gym": ["fitness"],
+    "office": ["work", "desk"], "school": ["class", "classroom"], "ring": ["engagement", "jewel"],
+}
+
+
+def stem(w):
+    w = w.lower()
+    for suf in ("ies", "es", "s"):
+        if len(w) > 3 and w.endswith(suf):
+            return w[: -len(suf)] + ("y" if suf == "ies" else "")
+    return w
+
+
+def words(text):
+    return [stem(w) for w in re.findall(r"[a-zA-Z0-9]+", text or "")]
+
+
