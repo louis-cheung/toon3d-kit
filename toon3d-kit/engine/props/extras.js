@@ -48,3 +48,28 @@ export function paintSpeedboat(x, w, h, sec = 0) {
   const hx = -70, hy = -60; rr(x, hx - 30, hy - 6, 60, 60, 24); inked(x, '#2f8f86', 6);
   const wave = Math.sin(sec * 9) * .45; limb(x, [[hx + 22, hy + 6], [hx + 52, hy - 30], [hx + 52 + Math.sin(wave) * 34, hy - 64 - Math.cos(wave) * 6]], 7); ell(x, hx + 52 + Math.sin(wave) * 34, hy - 66 - Math.cos(wave) * 6, 9, 9, INK, 0);
   limb(x, [[hx - 22, hy + 6], [hx - 30, hy + 36]], 7);
+  bean2D(x, hx, hy - 46, 34, { hair: 'short', hairColor: '#c9a25e', face: 'grin', shades: true });
+  x.restore();
+  x.restore();
+}
+// ---------- the sister's beach story photo (600 x 1080 logical, drawn once) ----------
+export function paintBeachAlone(x) {
+  const W = 600, H = 1080; const sky = x.createLinearGradient(0, 0, 0, H * .45); sky.addColorStop(0, '#ff9a6a'); sky.addColorStop(.6, '#ffc07a'); sky.addColorStop(1, '#ffe2a8'); x.fillStyle = sky; x.fillRect(0, 0, W, H * .45);
+  ell(x, W * .5, H * .42, 90, 90, '#fff2b0', 0); const sea = x.createLinearGradient(0, H * .42, 0, H * .6); sea.addColorStop(0, '#4a8fd0'); sea.addColorStop(1, '#2a6aaa'); x.fillStyle = sea; x.fillRect(0, H * .42, W, H * .18);
+  x.fillStyle = 'rgba(255,240,200,.6)'; for (let i = 0; i < 6; i++) x.fillRect(W * .5 - 70 + i * 6, H * .45 + i * 20, 140 - i * 12, 6);
+  x.fillStyle = '#f2d9a6'; x.fillRect(0, H * .6, W, H * .4); x.fillStyle = '#e8c88e'; for (let i = 0; i < 40; i++) x.fillRect((i * 97) % W, H * .62 + ((i * 53) % 380), 10, 4);
+  x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 6; x.beginPath(); x.moveTo(0, H * .6); for (let X = 0; X <= W; X += 40) x.quadraticCurveTo(X + 20, H * .6 + 10, X + 40, H * .6); x.stroke();
+  // a palm on the left
+  limb(x, [[60, H * .78], [90, H * .5], [120, H * .3]], 18, '#8a5a3a'); for (const a of [-2.6, -2, -1.2, -.5, .2]) { x.save(); x.translate(120, H * .3); x.rotate(a); ell(x, 70, 0, 80, 18, '#3f8a45', 4); x.restore(); }
+  // her: big, centre, sunglasses, one hand up showing the bare finger with a pale tan line where the ring was
+  const cx = 330, cy = 520, r = 120;
+  rr(x, cx - r * .72, cy + r * .82, r * 1.44, r * 1.6, r * .6); inked(x, '#ff5f9a', 8);
+  const hx = cx - r * 1.38, hy = cy + r * .05;   // her left hand up beside her face: a ball hand, the ring finger up, a pale tan line where the ring was
+  limb(x, [[cx - r * .55, cy + r * 1.1], [cx - r * 1.2, cy + r * .75], [hx, hy + r * .3]], 15);
+  limb(x, [[hx, hy], [hx, hy - r * .62]], r * .2); ell(x, hx, hy + r * .06, r * .3, r * .3, INK, 0);
+  rr(x, hx - r * .13, hy - r * .4, r * .26, r * .11, r * .05); x.fillStyle = '#f6e6cc'; x.fill();
+  x.strokeStyle = '#ffffff'; x.lineWidth = 6; for (const [a, b, c, d] of [[-.32, -.62, -.46, -.74], [.3, -.6, .46, -.7], [0, -.86, 0, -1.02]]) { x.beginPath(); x.moveTo(hx + a * r, hy + b * r); x.lineTo(hx + c * r, hy + d * r); x.stroke(); }   // little shine marks round the bare finger
+  bean2D(x, cx, cy, r, { hair: 'long', hairColor: '#3a2418', face: 'smug', shades: true });
+}
+// ---------- the retro diamond ad (poster style 'ad') ----------
+/** A 1980s-style print ad: cream halftone paper, sunset stripes, a huge sparkling diamond, a chunky serif headline. W x H canvas px. */
