@@ -73,3 +73,24 @@ export function paintBeachAlone(x) {
 }
 // ---------- the retro diamond ad (poster style 'ad') ----------
 /** A 1980s-style print ad: cream halftone paper, sunset stripes, a huge sparkling diamond, a chunky serif headline. W x H canvas px. */
+export function paintDiamondAd(x, W, H, o = {}) {
+  const title = o.title || "2 MONTHS'\nSALARY", sub = o.sub ?? 'THE RING SHE DESERVES', year = o.year ?? '1985';
+  x.fillStyle = '#f4e8cf'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(200,160,110,.18)'; for (let yy = 0; yy < H; yy += 14) for (let xx = (yy / 14 % 2) * 7; xx < W; xx += 14) { x.beginPath(); x.arc(xx, yy, 2.2, 0, 7); x.fill(); }   // halftone
+  const top = H * .07, bh = H * .46; ['#2b2060', '#7a2a86', '#d0407a', '#f07a5a', '#f5b04a'].forEach((c, i) => { x.fillStyle = c; x.fillRect(W * .07, top + i * bh / 5, W * .86, bh / 5 + 1); });   // sunset stripes
+  x.fillStyle = 'rgba(255,240,200,.95)'; x.beginPath(); x.arc(W / 2, top + bh * .78, W * .2, Math.PI, 0); x.fill();   // the sun on the horizon
+  x.lineWidth = 8; x.strokeStyle = INK; x.strokeRect(W * .07, top, W * .86, bh);
+  // the diamond
+  const cx = W / 2, cy = top + bh * .5, s = W * .26, P = (a, b) => [cx + a * s, cy + b * s];
+  const facet = (pts, c) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(...P(a, b)) : x.moveTo(...P(a, b)))); x.closePath(); x.fillStyle = c; x.fill(); x.lineWidth = 5; x.strokeStyle = INK; x.stroke(); };
+  facet([[-1, -.2], [-.55, -.65], [.55, -.65], [1, -.2], [0, .95]], '#a8dcf5'); facet([[-.55, -.65], [.55, -.65], [.3, -.2], [-.3, -.2]], '#ffffff');
+  facet([[-1, -.2], [-.55, -.65], [-.3, -.2]], '#d9f2ff'); facet([[1, -.2], [.55, -.65], [.3, -.2]], '#7cc0ea'); facet([[-.3, -.2], [.3, -.2], [0, .95]], '#c8ecff'); facet([[.3, -.2], [1, -.2], [0, .95]], '#6ab0e0');
+  x.fillStyle = '#ffffff'; for (const [a, b, z] of [[.75, -.85, .2], [-.9, -.75, .13], [.95, .25, .1]]) { const [px, py] = P(a, b), r = z * s; x.beginPath(); x.moveTo(px, py - r); x.quadraticCurveTo(px + r * .15, py - r * .15, px + r, py); x.quadraticCurveTo(px + r * .15, py + r * .15, px, py + r); x.quadraticCurveTo(px - r * .15, py + r * .15, px - r, py); x.quadraticCurveTo(px - r * .15, py - r * .15, px, py - r); x.fill(); x.lineWidth = 3; x.strokeStyle = INK; x.stroke(); }
+  // headline
+  const lines = String(title).split('\n'), px = Math.round(W * .17); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${px}px Georgia, 'Times New Roman', serif`;
+  lines.forEach((l, i) => { const yy = top + bh + H * .09 + i * px * 1.02; x.fillStyle = '#d0407a'; x.fillText(l, W / 2 + px * .06, yy + px * .06, W * .9); x.fillStyle = '#2b2060'; x.fillText(l, W / 2, yy, W * .9); });
+  if (sub) { x.font = `bold ${Math.round(W * .05)}px ${F}`; x.fillStyle = '#7a2a86'; x.fillText(sub, W / 2, top + bh + H * .09 + lines.length * px * 1.02 + W * .02, W * .86); }
+  x.fillStyle = 'rgba(80,60,40,.45)'; for (let i = 0; i < 3; i++) x.fillRect(W * .22, H * .935 + i * 9 - 18, W * .56 - i * 40, 4);   // small print
+  if (year) { x.save(); x.translate(W * .86, H * .07); x.rotate(.2); rr(x, -W * .1, -W * .045, W * .2, W * .09, 10); inked(x, '#f5b04a', 5); x.fillStyle = INK; x.font = `900 ${Math.round(W * .055)}px ${F}`; x.fillText(year, 0, 2); x.restore(); }
+  x.lineWidth = 14; x.strokeStyle = '#c9a24a'; x.strokeRect(7, 7, W - 14, H - 14);
+}
+
