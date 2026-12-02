@@ -94,3 +94,28 @@ export function paintDiamondAd(x, W, H, o = {}) {
   x.lineWidth = 14; x.strokeStyle = '#c9a24a'; x.strokeRect(7, 7, W - 14, H - 14);
 }
 
+// ---------- the study page ----------
+const ROWY = new Map();   // canvas y of the blurred row per page texture (so the magnifier lands on it)
+register('study-page', { inkWidth: .004,
+  tags: ['paper', 'study', 'science', 'document', 'research', 'red-flag-tea', 'explain'], aliases: ['research-paper', 'study-paper'],
+  desc: 'A printed study page (portrait, .42 x .6 m) in big readable type: a journal header, a title, authors and year, grey body lines, and a small results table (RING SPEND / DIVORCE RISK) with one row blurred out. A magnifier (gold rim, glass lens with a white glint, a dark handle) hovers over the blurred line and drifts on it. Faces +z, origin at the page centre. No journal logos.',
+  opts: { title: "'WEDDING SPENDING AND HOW LONG MARRIAGES LAST'", authors: "'Francis-Tan & Mialon'", year: "'2014'", rows: "[['$500 - $2,000', '1.00'], ['$2,000 - $4,000', '1.3x'], ['UNDER $500', '???']]", blurRow: 'index of the row that is blurred (2)', journal: "header line ('JOURNAL OF ECONOMICS  ·  VOL. 53'); false = none", magnifier: 'false = no magnifier', w: 'page width m (.42)', tilt: 'page roll rad (-.04)' },
+  build: ({ title = 'WEDDING SPENDING AND HOW LONG MARRIAGES LAST', authors = 'Francis-Tan & Mialon', year = '2014', rows = [['$500 - $2,000', '1.00'], ['$2,000 - $4,000', '1.3x'], ['UNDER $500', '???']], blurRow = 2, magnifier = true, w = .42, tilt = -.04, journal = 'JOURNAL OF ECONOMICS  ·  VOL. 53' } = {}) => {
+    const g = new THREE.Group(), h = w / .7, W = 840, H = 1200, key = 'study:' + title + authors + year + JSON.stringify(rows) + blurRow + journal;
+    const t = ctex(W, H, (x) => {
+      x.fillStyle = '#fbf8f1'; x.fillRect(0, 0, W, H); x.strokeStyle = '#d8d0c0'; x.lineWidth = 6; x.strokeRect(3, 3, W - 6, H - 6);
+      x.fillStyle = '#7d7488'; x.font = `bold 26px ${F}`; x.textAlign = 'left'; if (journal) x.fillText(journal, 60, 70); x.fillRect(60, 88, W - 120, 3);   // journal: false = no header line (2026-11-14)
+      x.fillStyle = INK; x.font = `900 56px ${F}`; const words = title.split(' '); let line = '', yy = 160; for (const wd of words) { const tt = line ? line + ' ' + wd : wd; if (x.measureText(tt).width > W - 120) { x.fillText(line, 60, yy); line = wd; yy += 64; } else line = tt; } x.fillText(line, 60, yy);
+      x.fillStyle = '#5a5268'; x.font = `bold 34px ${F}`; x.fillText(authors + ', ' + year, 60, yy + 62);
+      x.fillStyle = '#cfc8d6'; for (let i = 0; i < 6; i++) x.fillRect(60, yy + 110 + i * 34, W - 120 - (i === 5 ? 260 : (i * 37) % 90), 14);
+      const ty = yy + 340; x.fillStyle = INK; x.font = `900 32px ${F}`; x.fillText('RING SPEND', 70, ty); x.textAlign = 'right'; x.fillText('DIVORCE RISK', W - 70, ty); x.textAlign = 'left'; x.fillRect(60, ty + 18, W - 120, 4);
+      rows.forEach(([a, b], i) => { const ry = ty + 80 + i * 74; x.font = `bold 40px ${F}`; x.fillStyle = INK; x.fillText(a, 70, ry); x.textAlign = 'right'; x.fillStyle = i === 1 ? '#d5322c' : INK; x.fillText(b, W - 70, ry); x.textAlign = 'left'; x.fillStyle = '#e3dccc'; x.fillRect(60, ry + 26, W - 120, 2); });
+      x.fillStyle = '#cfc8d6'; for (let i = 0; i < 5; i++) x.fillRect(60, ty + 80 + rows.length * 74 + 30 + i * 34, W - 120 - (i * 53) % 120, 14);
+      if (blurRow != null && rows[blurRow]) {   // the one line he skipped: smeared out
+        const ry = ty + 80 + blurRow * 74; ROWY.set(key, ry); const c = document.createElement('canvas'); c.width = W; c.height = 90; const cx = c.getContext('2d'); cx.fillStyle = '#fbf8f1'; cx.fillRect(0, 0, W, 90);
+        cx.font = `bold 40px ${F}`; cx.fillStyle = INK; cx.fillText(rows[blurRow][0], 70, 55); cx.textAlign = 'right'; cx.fillText(rows[blurRow][1], W - 70, 55);
+        x.fillStyle = '#fbf8f1'; x.fillRect(50, ry - 50, W - 100, 82); x.save(); x.filter = 'blur(11px)'; x.drawImage(c, 0, ry - 55); x.restore();
+        x.fillStyle = 'rgba(120,110,140,.25)'; x.fillRect(56, ry - 40, W - 112, 58);
+      }
+    }, { key });
+    const page = group(g, { rz: tilt });
