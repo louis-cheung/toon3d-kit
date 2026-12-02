@@ -119,3 +119,32 @@ register('study-page', { inkWidth: .004,
       }
     }, { key });
     const page = group(g, { rz: tilt });
+    put(page, G.box(w + .012, h + .012, .006), toon(0xe8e0d0), { z: -.004 });
+    put(page, G.plane(w, h), toon(0xffffff, { map: t }), { z: .0005, noInk: true });
+    if (magnifier) {   // the magnifier hovering over the blurred row, drifting on it
+      const ry = ROWY.has(key) ? (.5 - (ROWY.get(key) - 12) / H) * h : 0, mg = group(page, { x: -w * .12, y: ry, z: .05 });
+      put(mg, G.torus(w * .13, w * .016, 40), toonGloss(0xd9a83a, { cut: .9 }), {});
+      const lens = put(mg, G.cyl(w * .125, w * .125, .004, 40), toonGloss(0xdff2ff, { transparent: true, opacity: .28, cut: .88, gloss: 1.3, depthWrite: false }), { rx: Math.PI / 2, noInk: true }); lens.renderOrder = 3;
+      put(mg, G.box(w * .07, w * .016, .002), glow(0xffffff), { x: -w * .05, y: w * .06, z: .004, rz: .6, noInk: true, shadow: false });
+      const hd = group(mg, { rz: -.75 }); put(hd, G.cyl(w * .022, w * .026, w * .3, 12), toonGloss(0x3a2418, { cut: .9 }), { y: -w * .28 }); put(hd, G.cyl(w * .03, w * .03, w * .03, 12), toonGloss(0xd9a83a), { y: -w * .14 });
+      g.userData.update = (sec) => { mg.position.x = -w * .12 + Math.sin(sec * 1.4) * w * .1; mg.position.y = ry + Math.sin(sec * 2.3) * w * .02; mg.rotation.z = Math.sin(sec * 1.1) * .08; };
+      g.userData.update(0);
+    }
+    return g;
+  } });
+
+// ---------- a glowing neon sign face (GAS & SNACKS), used by storefront gas: true ----------
+const neonCache = new Map();
+/** A dark sign box face with neon lettering: lines [[text, colour], ...]. Returns a cached CanvasTexture (W x H px). */
+export function neonSignTex(lines = [['GAS &', '#ff8a2a'], ['SNACKS', '#ffd34a']], W = 1024, H = 512) {
+  const key = JSON.stringify(lines) + W + H; if (neonCache.has(key)) return neonCache.get(key);
+  const t = ctex(W, H, (x) => {
+    x.fillStyle = '#16123a'; rr(x, 10, 10, W - 20, H - 20, 40); x.fill(); x.lineWidth = 16; x.strokeStyle = '#ff9a3a'; x.stroke(); x.lineWidth = 6; x.strokeStyle = '#fff1d6'; x.stroke();
+    const n = lines.length, lh = (H - 80) / n;
+    lines.forEach(([text, col], i) => { const cy = 40 + lh * (i + .5), px = Math.min(lh * .78, (W - 120) / Math.max(1, text.length) * 1.75);
+      x.save(); x.font = `900 ${px}px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+      x.shadowColor = col; x.shadowBlur = px * .6; x.fillStyle = col; x.fillText(text, W / 2, cy); x.shadowBlur = px * .25; x.fillText(text, W / 2, cy);
+      x.shadowBlur = 0; x.lineWidth = px * .045; x.strokeStyle = '#fff6e6'; x.strokeText(text, W / 2, cy); x.restore(); });
+  }, { key: 'neon' + key });
+  neonCache.set(key, t); return t;
+}
