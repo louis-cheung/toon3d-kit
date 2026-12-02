@@ -1,7 +1,7 @@
 """Measured caption timing and transcript validation. Never estimates missing words."""
 import re
 
-BLEEP = re.compile(r'\[bleep\]', re.I)   # RULES 13: `[bleep]word` marks a swear the mix bleeps; the word itself is still spoken
+BLEEP = re.compile(r'\[bleep(?:=[^\]]*)?\]', re.I)   # v4: `[bleep=f***ing]freaking` = the caption shows f***ing   # RULES 13: `[bleep]word` marks a swear the mix bleeps; the word itself is still spoken
 
 def letters(text):
     # ASR punctuation and hyphenation may differ without changing what was said.
