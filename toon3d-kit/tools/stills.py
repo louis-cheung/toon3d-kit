@@ -14,8 +14,8 @@ import sys, base64, argparse, threading, http.server, functools, pathlib
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--shots'); a.add_argument('--pts', default='.03,.5,.97'); a.add_argument('--scale', type=float, default=1.0); a.add_argument('--gpu', action='store_true'); a.add_argument('--mute', action='store_true'); a.add_argument('--mute-all', action='store_true'); a.add_argument('--cuts', action='store_true'); A = a.parse_args()
-ep = pathlib.Path(A.episode).resolve(); A.mute = A.mute or A.mute_all; out = ep.parent / ('stills-mute' if A.mute else 'stills'); out.mkdir(exist_ok=True)
+a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--shots'); a.add_argument('--pts', default='.03,.5,.97'); a.add_argument('--scale', type=float, default=1.0); a.add_argument('--gpu', action='store_true'); a.add_argument('--mute', action='store_true'); a.add_argument('--mute-all', action='store_true'); a.add_argument('--cuts', action='store_true'); a.add_argument('--look'); A = a.parse_args()
+ep = pathlib.Path(A.episode).resolve(); A.mute = A.mute or A.mute_all; out = ep.parent / ('stills-mute' if A.mute else f'stills-{A.look}' if A.look else 'stills'); out.mkdir(exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
