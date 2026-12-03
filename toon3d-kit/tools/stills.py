@@ -8,6 +8,7 @@ writes to stills-mute/ instead. --mute-all also drops the story text (shot.texts
 tools/mutetest.py packs those for a fresh reader.
 --cuts (2026-11-24) also renders the middle of every camera cut inside a shot (an insert on a hand, a pov), so a shot's frames are its start,
 the middle of each camera, and its end (k = 0..n); a shot with no cuts gets the usual three. The contact sheets are skipped with --cuts.
+--look NAME (2026-12-03) renders with a look preset (engine/look.js, e.g. vibrant) without editing the episode, into stills-NAME/.
 """
 import sys, base64, argparse, threading, http.server, functools, pathlib
 from playwright.sync_api import sync_playwright
@@ -23,7 +24,7 @@ args = (['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] if sys.p
 with sync_playwright() as p:
     b = p.chromium.launch(args=args); pg = b.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/template/player.html?ep={rel}&scale={A.scale}' + (('&mute=all' if A.mute_all else '&mute=1') if A.mute else ''))
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/template/player.html?ep={rel}&scale={A.scale}' + (('&mute=all' if A.mute_all else '&mute=1') if A.mute else '') + (f'&look={A.look}' if A.look else ''))
     pg.wait_for_function('window.ready===true', timeout=90000); info = pg.evaluate('info')
     print(f"{info['total']} frames, {info['total']/info['fps']:.1f}s, {len(info['shots'])} shots")
     pick = [int(x) for x in A.shots.split(',')] if A.shots else range(len(info['shots']))
