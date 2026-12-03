@@ -48,3 +48,26 @@ function shingleTex() {
 }
 function concreteTex(seams = 128) {
   return ctex(256, 256, (x, w, h) => { x.fillStyle = '#c9c6c0'; x.fillRect(0, 0, w, h); const R = rng(8); for (let i = 0; i < 500; i++) { x.fillStyle = R() < .5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.08)'; x.fillRect(R() * w, R() * h, 2, 2); }
+    x.strokeStyle = 'rgba(70,70,70,.45)'; x.lineWidth = 3; for (let i = 0; i <= w; i += seams) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } }, { key: 'concrete' + seams, repeat: [1, 8] });
+}
+function asphaltTex() {
+  return ctex(512, 512, (x, w, h) => { x.fillStyle = '#4e5264'; x.fillRect(0, 0, w, h); const R = rng(4); for (let i = 0; i < 1400; i++) { x.fillStyle = R() < .5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.07)'; x.fillRect(R() * w, R() * h, 2, 2); }
+    x.strokeStyle = 'rgba(30,30,40,.5)'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 0); x.bezierCurveTo(90, 160, 30, 300, 80, 512); x.stroke(); }, { key: 'asphalt', repeat: [2, 8] });
+}
+function curtainWindowTex(lit) {
+  return ctex(256, 192, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, lit ? '#ffe2a8' : '#8fb4d8'); g.addColorStop(1, lit ? '#ffc070' : '#5a7aa8'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(90,50,30,.55)'; x.fillRect(w * .55, h * .45, 40, 60); x.fillStyle = '#fff2c8'; x.beginPath(); x.moveTo(w * .55 - 10, h * .45); x.lineTo(w * .55 + 50, h * .45); x.lineTo(w * .55 + 34, h * .3); x.lineTo(w * .55 + 6, h * .3); x.closePath(); x.fill();   // a lamp inside
+    for (const s of [0, 1]) { x.fillStyle = '#e8706a'; x.beginPath(); x.moveTo(s ? w : 0, 0); x.quadraticCurveTo(s ? w - 70 : 70, h * .5, s ? w - 30 : 30, h); x.lineTo(s ? w : 0, h); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.25)'; for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(s ? w - 20 - k * 12 : 20 + k * 12, 30 + k * 40, 5, 0, 7); x.fill(); } } }, { key: 'curtwin' + lit });
+}
+function hydrangea(parent, at, s, col, seed) { const g = group(parent, { x: at[0], y: 0, z: at[2] }), R = rng(seed);
+  put(g, G.sph(.55 * s, 14, 10), toon(0x3f8a45), { y: .4 * s, s: [1.3, .8, 1] });
+  for (let i = 0; i < 9; i++) { const a = R() * 6.3, d = R() * .5 * s; put(g, G.sph(.17 * s, 12, 8), toon(col), { x: Math.cos(a) * d, y: (.55 + R() * .25) * s, z: Math.sin(a) * d * .7 + .15 * s }); }
+  return g; }
+function neighbour(parent, at, ry, col, roofCol, seed, o = {}) {   // a neighbour's house seen over the fence (simple, readable, lit windows)
+  const g = group(parent, { x: at[0], z: at[2], ry }), W = o.w ?? 8, H = o.h ?? 3.2, D = 6;
+  put(g, G.box(W, H, D), toon(0xffffff, { map: sidingTex(col) }), { y: H / 2 });
+  const rf = new THREE.CylinderGeometry(D * .62, D * .62, W + .4, 3, 1); put(g, rf, toon(roofCol), { y: H + D * .3, rz: PI / 2, s: [1, .9, 1] });
+  for (const wx of [-W * .3, W * .1, W * .32]) { put(g, G.box(1, 1.1, .06), glow(seed % 2 ? 0xffe6a8 : 0xcfe4ff), { x: wx, y: 1.7, z: D / 2 + .02, noInk: true }); put(g, G.box(1.14, .1, .1), toon(0xfbf8f2), { x: wx, y: 1.1, z: D / 2 + .05 }); }
+  return g;
+}
+
