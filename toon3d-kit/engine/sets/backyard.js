@@ -71,3 +71,28 @@ function neighbour(parent, at, ry, col, roofCol, seed, o = {}) {   // a neighbou
   return g;
 }
 
+register('backyard', {
+  kind: 'set', tags: ['backyard', 'yard', 'garden', 'outdoor', 'wedding', 'suburb', 'house', 'red-flag-tea'], aliases: ['backyard-wedding', 'yard-wedding'],
+  desc: 'The uncle\'s backyard dressed as a $400 wedding, late afternoon. The house\'s back wall (lap siding, red back door on a stoop with a porch lamp, a lit window with a flower box, gutters, shingled roof), patio, grill, hose reel, spare chairs leaning on the wall; ' +
+    'cedar fences on every side with a gate on the left, a big shade tree back right, hydrangeas, neighbours\' houses over the fences; a lawn with mowing stripes, daisies and trampled patches; ' +
+    'a white wedding-arch with roses at (0, -5.4), an aisle runner with petals, rows of white folding chairs either side facing the arch, warm string lights from the eaves to the tree and two poles, a folding table with a party cloth (cake goes on spot tableTop). ' +
+    'street: true opens the gate onto a sidewalk, curb and road with a bus stop and houses across (spot bus + set.busRy for a city-bus-doors that pulls up; guests walk set.guestPath). Dressed wide for 16:9.',
+  opts: { chairs: 'number of folding chairs (32; 8 a row, front rows first; 0 = none)', arch: 'true (default) | false', street: 'true = the gate open onto the street and the curb (default false: the fence closed)', time: "'afternoon' (default, warm low sun) | 'day' | 'dusk' | 'night'",
+    cake: 'true = the sheet-cake and its 300 forks on the table (default false: place it yourself on spot tableTop)', runner: 'false = no aisle runner', practical: 'true (default) = the visible practical light: string light halos, the porch lamp pool, a sun shaft with dust', table: 'false = no folding table', gateOpen: '0..1 or [t0, t1] the gate (default 1 with street, 0 without)' },
+  build: (o = {}) => {
+    const g = new THREE.Group(), time = o.time || 'afternoon', street = !!o.street, practical = o.practical !== false;
+    const night = time === 'night', dusk = time === 'dusk';
+    // ---- ground: the lawn, trampled patches, the aisle runner, the patio ----
+    const lawn = put(g, G.plane(80, 60), toon(0xffffff, { map: lawnTex() }), { rx: -PI / 2, z: -2, noInk: true, shadow: false }); lawn.receiveShadow = true;
+    const pm = new THREE.MeshToonMaterial({ map: patchTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    for (const [x, z, sx, sz, r] of [[0, 4.9, 2.2, 1.6, 0], [-4.3, 6.8, 3.2, 2.2, .4], [-.4, 8.8, 2, 1.4, .1], [0, -3.9, 2.4, 1.3, .3], [-.1, .4, 1.5, 5, 0], [-7.2, 1.5, 2.8, 1.4, .2], [-5, 2.9, 2.6, 1.3, -.5], [2.7, 5.4, 2.4, 1.6, .6], [3.5, 4.4, 1.2, .9, 1.2], [3.9, -1.7, 1.6, 2.4, 0], [-2.2, -6.9, 2, 1.2, 0], [1.8, 6.6, 1.4, 1, .2]])
+      { const p = put(g, G.plane(sx, sz), pm, { rx: -PI / 2, ry: 0, y: .006, x, z, noInk: true, shadow: false }); p.rotation.z = r; p.receiveShadow = true; p.renderOrder = 1; }
+    if (o.runner !== false) { const r = put(g, G.plane(1.0, 8.6), toon(0xffffff, { map: runnerTex() }), { rx: -PI / 2, y: .012, z: -.15, noInk: true, shadow: false }); r.receiveShadow = true; }
+    const patio = put(g, G.box(5.2, .06, 2.0), toon(0xffffff, { map: concreteTex(64) }), { x: -3.4, y: .03, z: -7.45 }); patio.receiveShadow = true;
+    // ---- the house's back wall ----
+    const HX0 = -7.5, HX1 = 4.5, HW = HX1 - HX0, HC = (HX0 + HX1) / 2, HZ = -8.5, HH = 3.0, trim = toon(0xfbf8f2);
+    const wallM = toon(0xffffff, { map: sidingTex(0x9cc4c8) });
+    const DOOR = { x: -3.2, w: 1.0, h: 2.15 }, WIN = { x: 1.4, w: 1.9, h: 1.3, y: 1.0 }, KWIN = { x: -6.0, w: .9, h: .9, y: 1.35 };
+    // the wall in pieces round the door and the two windows (holes so the lit glass sits inside)
+    const holes = [DOOR, WIN, KWIN].map((q) => [q.x - q.w / 2, q.x + q.w / 2, q.y ?? 0, (q.y ?? 0) + q.h]).sort((a, b) => a[0] - b[0]);
+    let cx = HX0; for (const [a, b, y0, y1] of holes) { put(g, G.box(a - cx, HH, .3), wallM, { x: (cx + a) / 2, y: HH / 2, z: HZ }); if (y0 > 0) put(g, G.box(b - a, y0, .3), wallM, { x: (a + b) / 2, y: y0 / 2, z: HZ }); put(g, G.box(b - a, HH - y1, .3), wallM, { x: (a + b) / 2, y: (HH + y1) / 2, z: HZ }); cx = b; }
