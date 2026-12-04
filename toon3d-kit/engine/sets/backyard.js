@@ -121,3 +121,28 @@ register('backyard', {
       put(k, G.cyl(.03, .03, .06, 8), toon(0xb9bfcc), { y: 1.08 }); for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; put(k, G.cyl(.018, .018, .8, 6), toon(0x2a2a30), { x: Math.cos(a) * .2, y: .4, z: Math.sin(a) * .2, rz: Math.cos(a) * .12, rx: -Math.sin(a) * .12 }); } }
     { const h = group(g, { x: 3.75, z: -8.0, ry: -.3 }); put(h, G.torus(.26, .06, 24), toon(0x3faa4a), { y: .45 }); put(h, G.torus(.2, .05, 24), toon(0x3faa4a), { y: .45, z: .02 }); put(h, G.box(.62, .06, .3), toon(0x5a6070), { y: .03 }); for (const s of [-1, 1]) put(h, G.box(.04, .5, .04), toon(0x5a6070), { x: s * .3, y: .27 }); }
     for (const [x, c] of [[-4.2, 0xe2463b], [-2.2, 0xffd23f]]) { put(g, G.cyl(.2, .15, .34, 14), toon(0xc8763f), { x, y: .17 + .06, z: -7.9 }); for (let i = 0; i < 5; i++) put(g, G.sph(.1, 10, 8), i % 2 ? toon(0x3f8a45) : toon(c), { x: x + Math.cos(i * 1.3) * .1, y: .48 + (i % 2) * .05, z: -7.9 + Math.sin(i * 1.3) * .08 }); }
+    for (let i = 0; i < 4; i++) { const c = raw('folding-chair', { folded: 1 }); c.position.set(2.9 + i * .07, .02, -8.15); c.rotation.x = -.18; g.add(c); }   // the rented spares
+    { const c = group(g, { x: 4.2, z: .6, ry: -.4 }); put(c, G.rbox(.6, .36, .4, .04), toonGloss(0x2f6fe0, { cut: .9 }), { y: .2 }); put(c, G.rbox(.62, .07, .42, .03), toonGloss(0xf6f3ec, { cut: .9 }), { y: .41 }); }   // cooler
+    // ---- fences, gate, the tree, bushes, the neighbours ----
+    const gateOpen = o.gateOpen ?? (street ? 1 : 0);
+    const fl = raw('wood-fence', { len: 20.2, gate: { at: 0, w: 1.2, open: gateOpen } }); fl.position.set(-9, 0, 1.25); fl.rotation.y = PI / 2; g.add(fl);
+    const fr = raw('wood-fence', { len: 20.2 }); fr.position.set(8, 0, 1.45); fr.rotation.y = -PI / 2; g.add(fr);
+    const ff = raw('wood-fence', { len: 17 }); ff.position.set(-.5, 0, 11.55); ff.rotation.y = PI; g.add(ff);
+    const fb = raw('wood-fence', { len: 3.5 }); fb.position.set(6.25, 0, -8.6); g.add(fb);
+    const fbl = raw('wood-fence', { len: 1.5 }); fbl.position.set(-8.25, 0, -8.6); g.add(fbl);
+    const tree = raw('yard-tree', { h: 6.6, seed: 5 }); tree.position.set(5.4, 0, -6.3); g.add(tree);
+    for (const [at, s, c, sd] of [[[7.3, 0, -3.6], 1.1, 0x7fa8ff, 1], [[7.3, 0, 1.6], 1, 0xff9ad0, 2], [[7.3, 0, 6.2], 1.15, 0x9a8aff, 3], [[7.3, 0, 10.6], 1, 0xff9ad0, 8], [[-8.3, 0, 9.6], 1, 0xff9ad0, 4], [[-8.3, 0, -5.6], 1.05, 0x7fa8ff, 5], [[3.6, 0, 10.8], .95, 0xffffff, 6], [[-4.8, 0, 10.8], 1.1, 0x7fa8ff, 7]]) hydrangea(g, at, s, c, sd);
+    neighbour(g, [14, 0, -1], -PI / 2, 0xf0d6a8, 0x8a4a3a, 1, { w: 10 }); neighbour(g, [3, 0, 20], PI, 0xd8b8e0, 0x4a4f63, 2, { w: 9 }); neighbour(g, [-6, 0, -17], 0, 0xc8dcb0, 0x6a3a2a, 3, { w: 10 }); neighbour(g, [12, 0, -14], -PI / 4, 0xf2c4b0, 0x4a4f63, 4);
+    for (const [x, z, h, sd] of [[11, -7, 7.5, 11], [12.5, 6, 6.5, 12], [-3, 16.5, 7, 13], [9, 17, 6, 14], [-12, -11, 7, 15], [4, -14, 8, 16], [-14, 12, 6.5, 17]]) { const t = raw('yard-tree', { h, seed: sd, color: sd % 2 ? 0x4f9a46 : 0x62ab50 }); t.position.set(x, 0, z); g.add(t); }
+    if (!street) { neighbour(g, [-16, 0, 0], PI / 2, 0xb8d0e8, 0x8a4a3a, 5, { w: 12 }); }
+    // ---- the street (left of the gate) ----
+    if (street) {
+      const sw = put(g, G.box(2.2, .08, 60), toon(0xffffff, { map: concreteTex(128) }), { x: -10.1, y: .04, z: 0 }); sw.receiveShadow = true;
+      put(g, G.box(.18, .14, 60), toon(0xdedbd4), { x: -11.25, y: .07, z: 0 });   // the curb
+      const road = put(g, G.plane(11, 60), toon(0xffffff, { map: asphaltTex() }), { rx: -PI / 2, x: -16.8, y: .004, z: 0, noInk: true, shadow: false }); road.receiveShadow = true;
+      for (let i = 0; i < 12; i++) put(g, G.plane(.14, 2.2), toon(0xf2c230), { rx: -PI / 2, x: -16.9, y: .008, z: -26 + i * 5, noInk: true, shadow: false });
+      put(g, G.plane(.12, 60), toon(0xf4f2ee), { rx: -PI / 2, x: -11.6, y: .008, noInk: true, shadow: false });
+      const ss = raw('bus-zone-sign'); ss.position.set(-9.35, .08, -2.4); ss.rotation.y = PI / 2; g.add(ss);
+      const lp = raw('street-lamp'); lp.position.set(-10.8, .08, -9.5); g.add(lp);
+      { const mb = group(g, { x: -9.55, z: 8.5 }); put(mb, G.cyl(.04, .04, 1.0, 8), toon(0x5a4a3a), { y: .5 }); put(mb, G.rbox(.22, .24, .46, .08), toonGloss(0x2f5fd8, { cut: .9 }), { y: 1.1 }); put(mb, G.box(.03, .14, .04), toon(0xe2463b), { x: .12, y: 1.2, z: -.1 }); }   // mailbox
+      neighbour(g, [-26, 0, -6], PI / 2, 0xf6e0b0, 0x4a4f63, 6, { w: 9 }); neighbour(g, [-26, 0, 7], PI / 2, 0xc8b0e0, 0x8a4a3a, 7, { w: 9 }); neighbour(g, [-25, 0, 20], PI / 2, 0xb8e0d0, 0x6a3a2a, 8, { w: 8 });
