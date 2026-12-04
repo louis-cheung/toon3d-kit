@@ -73,3 +73,47 @@ function beanHead(x, cx, cy, r, o) {
   const lw = Math.max(2, r * .085), hc = o.hairColor, P = (a, b) => [cx + a * r, cy + b * r];
   if (o.hair === 'bob') { rr(x, cx - r * 1.02, cy - r * 1.08, r * 2.04, r * 1.68, [r * .95, r * .95, r * .16, r * .16]); inked(x, hc, lw); }   // the bob behind the head
   ell(x, cx, cy, r * .9, r, SKIN, lw);
+  // face
+  const f = o.face || 'calm';
+  x.lineCap = 'round';
+  if (f === 'panic') {
+    for (const s of [-1, 1]) { ell(x, cx + s * r * .33, cy - r * .02, r * .19, r * .22, '#ffffff', lw * .8); ell(x, cx + s * r * .3, cy + r * .02, r * .07, r * .08, INK, 0); }
+    x.lineWidth = r * .09; x.strokeStyle = INK; x.beginPath(); x.moveTo(cx - r * .55, cy - r * .36); x.quadraticCurveTo(cx - r * .35, cy - r * .55, cx - r * .14, cy - r * .42); x.moveTo(cx + r * .55, cy - r * .36); x.quadraticCurveTo(cx + r * .35, cy - r * .55, cx + r * .14, cy - r * .42); x.stroke();
+    ell(x, cx, cy + r * .5, r * .2, r * .24, '#5a1f33', lw * .8); x.save(); x.beginPath(); x.ellipse(cx, cy + r * .5, r * .2, r * .24, 0, 0, 7); x.clip(); ell(x, cx, cy + r * .7, r * .15, r * .1, '#ef5a6e', 0); x.restore();
+    teardrop(x, cx + r * .78, cy - r * .36, r * .13, 0);   // sweat
+  } else if (f === 'tired') {
+    for (const s of [-1, 1]) { const ex = cx + s * r * .32, ey = cy + r * .04;
+      ell(x, ex, ey, r * .1, r * .13, INK, 0);
+      x.fillStyle = SKIN; x.fillRect(ex - r * .14, ey - r * .2, r * .28, r * .17);                                      // heavy lids
+      x.lineWidth = r * .055; x.strokeStyle = INK; x.beginPath(); x.moveTo(ex - r * .15, ey - r * .03); x.lineTo(ex + r * .15, ey - r * .03); x.stroke();
+      x.lineWidth = r * .035; x.strokeStyle = '#9b8aa8'; x.beginPath(); x.arc(ex, ey + r * .06, r * .13, .35, Math.PI - .35); x.stroke(); }   // bags
+    x.lineWidth = r * .08; x.strokeStyle = INK; x.beginPath(); x.moveTo(cx - r * .5, cy - r * .2); x.lineTo(cx - r * .17, cy - r * .25); x.moveTo(cx + r * .5, cy - r * .2); x.lineTo(cx + r * .17, cy - r * .25); x.stroke();
+    x.lineWidth = r * .06; x.beginPath(); x.moveTo(cx - r * .12, cy + r * .5); x.quadraticCurveTo(cx, cy + r * .46, cx + r * .12, cy + r * .51); x.stroke();
+  } else {
+    for (const s of [-1, 1]) ell(x, cx + s * r * .3, cy + r * .04, r * .09, r * .12, INK, 0);
+    x.lineWidth = r * .08; x.strokeStyle = INK; x.beginPath(); x.moveTo(cx - r * .48, cy - r * .24); x.lineTo(cx - r * .16, cy - r * .26); x.moveTo(cx + r * .48, cy - r * .3); x.lineTo(cx + r * .16, cy - r * .24); x.stroke();
+    x.lineWidth = r * .065; x.beginPath(); if (f === 'smug') { x.moveTo(cx - r * .14, cy + r * .44); x.quadraticCurveTo(cx + r * .06, cy + r * .54, cx + r * .2, cy + r * .38); } else { x.moveTo(cx - r * .12, cy + r * .46); x.lineTo(cx + r * .12, cy + r * .46); } x.stroke();
+  }
+  // hair in front
+  if (o.hair === 'shag') {
+    x.beginPath(); x.moveTo(...P(-.95, .12));
+    x.bezierCurveTo(...P(-1.22, -.95), ...P(-.5, -1.32), ...P(.08, -1.2)); x.bezierCurveTo(...P(.78, -1.2), ...P(1.24, -.7), ...P(.95, .12));
+    const fr = [[.84, -.08], [.74, -.34], [.58, -.2], [.44, -.5], [.24, -.3], [.04, -.56], [-.16, -.33], [-.36, -.52], [-.56, -.27], [-.72, -.44], [-.86, -.1]];
+    for (let i = 0; i < fr.length - 1; i += 2) x.quadraticCurveTo(...P(...fr[i]), ...P((fr[i][0] + fr[i + 1][0]) / 2, (fr[i][1] + fr[i + 1][1]) / 2)), x.lineTo(...P(...fr[i + 1]));
+    x.closePath(); inked(x, hc, lw);
+    for (const [a, b, c, d] of [[-.3, -1.16, -.48, -1.5], [.02, -1.2, .06, -1.56], [.3, -1.16, .5, -1.44]]) { x.beginPath(); x.moveTo(...P(a - .1, b + .04)); x.quadraticCurveTo(...P(c - .06, d + .1), ...P(c, d)); x.quadraticCurveTo(...P(a + .12, b - .12), ...P(a + .14, b + .04)); x.closePath(); inked(x, hc, lw * .8); }
+    x.lineWidth = lw * .55; x.strokeStyle = 'rgba(36,23,38,.55)'; x.beginPath(); x.moveTo(...P(-.5, -.9)); x.quadraticCurveTo(...P(-.3, -.7), ...P(-.36, -.5)); x.moveTo(...P(.3, -.95)); x.quadraticCurveTo(...P(.42, -.7), ...P(.42, -.5)); x.stroke();
+  } else if (o.hair === 'quiff') {
+    x.beginPath(); x.moveTo(...P(-.9, -.1)); x.quadraticCurveTo(...P(-.95, -.55), ...P(-.7, -.7));
+    x.quadraticCurveTo(...P(-.85, -1.25), ...P(-.42, -1.42)); x.quadraticCurveTo(...P(-.3, -1.2), ...P(-.18, -1.18));
+    x.quadraticCurveTo(...P(-.12, -1.72), ...P(.28, -1.7)); x.quadraticCurveTo(...P(.2, -1.4), ...P(.3, -1.3));
+    x.quadraticCurveTo(...P(.62, -1.62), ...P(.92, -1.38)); x.quadraticCurveTo(...P(.8, -1.1), ...P(.78, -.95));
+    x.quadraticCurveTo(...P(1.02, -.62), ...P(.88, -.1)); x.quadraticCurveTo(...P(.8, -.45), ...P(.55, -.52));
+    x.quadraticCurveTo(...P(0, -.42), ...P(-.5, -.55)); x.quadraticCurveTo(...P(-.78, -.45), ...P(-.9, -.1)); x.closePath(); inked(x, hc, lw);
+    x.lineWidth = lw * .6; x.strokeStyle = 'rgba(36,23,38,.6)'; x.beginPath(); x.moveTo(...P(-.3, -.6)); x.quadraticCurveTo(...P(-.35, -1), ...P(-.2, -1.15)); x.moveTo(...P(.25, -.6)); x.quadraticCurveTo(...P(.2, -1), ...P(.32, -1.25)); x.stroke();
+  } else if (o.hair === 'bob') {
+    x.beginPath(); x.moveTo(...P(-.92, .3)); x.quadraticCurveTo(...P(-1.0, -1.05), ...P(0, -1.06)); x.quadraticCurveTo(...P(1.0, -1.05), ...P(.92, .3)); x.lineTo(...P(.78, .3)); x.lineTo(...P(.78, -.36)); x.lineTo(...P(-.78, -.36)); x.lineTo(...P(-.78, .3)); x.closePath(); inked(x, hc, lw);
+    x.lineWidth = lw * .9; x.strokeStyle = '#5b78d8'; x.beginPath(); x.arc(cx - r * .15, cy - r * .4, r * .55, -2.5, -1.7); x.stroke();
+  }
+}
+
