@@ -142,3 +142,53 @@ function paintEthanDoor(x) {
   x.lineWidth = 4; x.strokeStyle = '#a59cb0'; x.beginPath(); x.ellipse(215, 682, 160, 30, 0, 0, 7); x.stroke();
   smallCar(x, 215, 680, 330);
   // the glass: tint, reflections, mullions, the door with its handle and an OPEN sign
+  x.fillStyle = 'rgba(127,227,255,.2)'; x.fillRect(0, 146, SW, 760);
+  x.fillStyle = 'rgba(255,255,255,.4)'; for (const [a, w] of [[-60, 60], [40, 22], [330, 70], [450, 26]]) { x.beginPath(); x.moveTo(a, 900); x.lineTo(a + w, 900); x.lineTo(a + w + 300, 146); x.lineTo(a + 300, 146); x.closePath(); x.fill(); }
+  x.fillStyle = '#26337e'; for (const mx of [40, 300]) x.fillRect(mx - 9, 146, 18, 760); x.fillRect(0, 892, SW, 16);
+  x.lineWidth = 4; x.strokeStyle = INK; for (const mx of [40, 300]) x.strokeRect(mx - 9, 146, 18, 760);
+  rr(x, 262, 470, 14, 230, 7); inked(x, '#d9dce6', 4);   // door handle bar
+  // gold vinyl letters on the glass
+  x.font = `900 84px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.strokeStyle = INK; x.lineJoin = 'round'; x.strokeText('HALE MOTORS', SW / 2, 222, 510); x.fillStyle = '#f2c94c'; x.fillText('HALE MOTORS', SW / 2, 222, 510);
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(60, 200, 480, 5);
+  // the sidewalk outside
+  x.fillStyle = '#c9c3d6'; x.fillRect(0, 908, SW, 200); x.strokeStyle = '#a59cb0'; x.lineWidth = 4; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(i * 110 - 40, 908); x.lineTo(i * 130 - 120, PH); x.stroke(); } x.beginPath(); x.moveTo(0, 990); x.lineTo(SW, 990); x.stroke();
+  // Ethan, standing by the door: tired, hood up round his neck, the delivery bag on his back
+  const cx = 440, cy = 622, r = 96;
+  rr(x, cx - r * 1.5, cy + r * .78, r * 1.5, r * 1.4, r * .16); inked(x, '#f0702a', 7);   // the bag, slung on his back, sticking out on the left
+  rr(x, cx - r * 1.5, cy + r * .78, r * 1.5, r * .3, [r * .16, r * .16, 0, 0]); inked(x, '#d65a1c', 7);
+  rr(x, cx - r * 1.38, cy + r * 1.3, r * .7, r * .34, 8); inked(x, '#ffffff', 4); x.fillStyle = '#f0702a'; x.font = `900 ${Math.round(r * .26)}px ${F}`; x.textAlign = 'center'; x.fillText('EATS', cx - r * 1.03, cy + r * 1.48);
+  limb(x, [[cx - r * .45, cy + r * 1.95], [cx - r * .45, cy + r * 2.9]], 14); limb(x, [[cx + r * .2, cy + r * 1.95], [cx + r * .26, cy + r * 2.9]], 14);   // legs
+  ell(x, cx - r * .52, cy + r * 2.95, r * .2, r * .1, INK, 0); ell(x, cx + r * .32, cy + r * 2.95, r * .2, r * .1, INK, 0);
+  limb(x, [[cx + r * .5, cy + r * 1.15], [cx + r * .72, cy + r * 1.6], [cx + r * .66, cy + r * 2.02]], 11); ell(x, cx + r * .66, cy + r * 2.04, r * .13, r * .13, INK, 0);   // arm hanging
+  rr(x, cx - r * .62, cy + r * .78, r * 1.24, r * 1.4, r * .6); inked(x, CAST2D.ethan.body, 7);                                                                       // hoodie
+  rr(x, cx - r * .38, cy + r * 1.55, r * .76, r * .36, r * .12); inked(x, '#686d79', 5);                                                                               // pocket
+  limb(x, [[cx - r * .55, cy + r * .95], [cx - r * .42, cy + r * 1.95]], r * .15, '#3a2a3a');                                                                           // bag strap
+  limb(x, [[cx - r * .5, cy + r * 1.15], [cx - r * .45, cy + r * 1.42]], 11); ell(x, cx - r * .45, cy + r * 1.42, r * .13, r * .13, INK, 0);                              // hand on the strap
+  ell(x, cx, cy + r * .9, r * .78, r * .3, '#ef7d2a', 7); ell(x, cx, cy + r * .9, r * .5, r * .17, '#c95d18', 0);                                                       // hood round the neck
+  for (const s of [-1, 1]) { limb(x, [[cx + s * r * .16, cy + r * 1.0], [cx + s * r * .18, cy + r * 1.45]], 11); limb(x, [[cx + s * r * .16, cy + r * 1.0], [cx + s * r * .18, cy + r * 1.45]], 6, '#f6f2e8'); }
+  beanHead(x, cx, cy, r, CAST2D.ethan);
+}
+
+// ---------- photo: tyler-chase (Ethan's snap: the tow truck pulling Tyler's car out of the lot, Tyler running after it) ----------
+function towTruck(x, tx, gy, s) {   // side view, driving left; returns the boom tip
+  x.save(); x.translate(tx, gy); x.scale(s, s); const lw = 6;
+  rr(x, 100, -112, 200, 62, 10); inked(x, '#e8701e', lw);                                                             // bed
+  for (let i = 0; i < 6; i++) { x.save(); x.beginPath(); x.rect(104, -108, 192, 54); x.clip(); x.fillStyle = i % 2 ? '#ffffff' : '#241726'; x.beginPath(); x.moveTo(110 + i * 34, -54); x.lineTo(130 + i * 34, -108); x.lineTo(147 + i * 34, -108); x.lineTo(127 + i * 34, -54); x.fill(); x.restore(); }
+  rr(x, -40, -110, 80, 66, [18, 6, 6, 18]); inked(x, '#ef7d2a', lw);                                                     // hood
+  rr(x, 10, -196, 110, 150, [26, 14, 8, 8]); inked(x, '#ef7d2a', lw);                                                   // cab
+  rr(x, 24, -180, 62, 54, 10); inked(x, '#bfe6f2', 5); x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(32, -176, 10, 44);
+  x.fillStyle = '#ffffff'; x.font = `900 32px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TOW', 66, -96);
+  rr(x, 22, -214, 86, 18, 6); inked(x, '#f5c84a', 4); ell(x, 44, -205, 8, 6, '#e2463b', 0); ell(x, 86, -205, 8, 6, '#e2463b', 0);
+  ell(x, -40, -84, 8, 10, '#ffd36a', 3);
+  limb(x, [[200, -110], [292, -168]], 18, INK); limb(x, [[200, -110], [292, -168]], 10, '#6d7896');                     // boom
+  for (const wx of [10, 230]) { ell(x, wx, -34, 34, 34, '#2a2233', lw); ell(x, wx, -34, 14, 14, '#c9c1cf', 4); }
+  x.fillStyle = 'rgba(255,255,255,.75)'; for (const [a, b, rr2] of [[290, -22, 18], [318, -36, 13], [270, -10, 12]]) { x.beginPath(); x.arc(a, b, rr2, 0, 7); x.fill(); }   // dust
+  x.restore(); return [tx + 292 * s, gy - 168 * s];
+}
+function coffee2D(x, cx, cy, s, rot) {   // the cup in a hand, tilted; coffee sloshing out of the lid
+  x.save(); x.translate(cx, cy); x.rotate(rot);
+  poly(x, [[-s * .3, -s * .55], [s * .3, -s * .55], [s * .22, s * .5], [-s * .22, s * .5]], '#f6f3ee', 5);
+  poly(x, [[-s * .28, -s * .18], [s * .28, -s * .18], [s * .25, s * .2], [-s * .25, s * .2]], '#b98552', 4);
+  ell(x, 0, 0, s * .1, s * .1, '#e6c25a', 2);
+  rr(x, -s * .36, -s * .7, s * .72, s * .18, s * .06); inked(x, '#ffffff', 5);
+  x.restore();
