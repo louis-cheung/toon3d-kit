@@ -117,3 +117,28 @@ function beanHead(x, cx, cy, r, o) {
   }
 }
 
+// ---------- photo: ethan-door (Tyler's snap of Ethan outside the showroom glass) ----------
+function smallCar(x, cx, gy, L, o = {}) {   // the red convertible in side view, nose to the left; gy = ground under the wheels, L = length
+  const s = L / 300, lw = Math.max(2, 5 * s); x.save(); x.translate(cx, gy); x.scale(s, s);
+  // body
+  x.beginPath(); x.moveTo(-150, -40); x.quadraticCurveTo(-152, -78, -110, -80); x.lineTo(-40, -84); x.lineTo(70, -88); x.quadraticCurveTo(150, -90, 152, -60); x.quadraticCurveTo(154, -26, 130, -24); x.lineTo(-130, -24); x.quadraticCurveTo(-150, -24, -150, -40); x.closePath(); inked(x, '#e0352d', lw / s);
+  x.lineWidth = 4; x.strokeStyle = '#ffffff'; x.beginPath(); x.moveTo(-120, -54); x.lineTo(120, -58); x.stroke();                      // side stripe
+  poly(x, [[-30, -84], [-6, -126], [4, -124], [-14, -84]], '#bfe6f2', lw / s);                                                              // windshield
+  rr(x, 10, -112, 32, 30, 8); inked(x, '#efe2c4', lw / s); rr(x, 50, -110, 32, 28, 8); inked(x, '#efe2c4', lw / s);                         // seats
+  ell(x, -146, -60, 9, 7, '#ffd36a', 3 / s); rr(x, 140, -70, 12, 12, 3); inked(x, '#ff6a5a', 3 / s);
+  for (const wx of [-95, 95]) { ell(x, wx, -24, 26, 26, '#2a2233', lw / s); ell(x, wx, -24, 11, 11, '#d9dce6', 3 / s); }
+  x.restore();
+}
+function paintEthanDoor(x) {
+  // sky strip and the dealership fascia
+  x.fillStyle = '#8fd0ff'; x.fillRect(0, 0, SW, 120); x.fillStyle = '#26337e'; x.fillRect(0, 60, SW, 80); x.fillStyle = '#e6c25a'; x.fillRect(0, 136, SW, 10);
+  for (let i = 0; i < 8; i++) { x.fillStyle = ['#e2463b', '#e6c25a', '#3c7be0', '#ffffff'][i % 4]; poly(x, [[i * 80 + 10, 60], [i * 80 + 60, 60], [i * 80 + 35, 96]], x.fillStyle, 3); }   // bunting
+  // inside the showroom (seen through the glass): back wall, spotlights, a checker floor, the turntable with the car
+  x.fillStyle = '#f3e9d6'; x.fillRect(0, 146, SW, 470); for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(214,190,150,.45)'; x.fillRect(i * 110 + 20, 146, 40, 470); }
+  x.fillStyle = 'rgba(255,240,180,.55)'; for (const sx of [130, 300]) { x.beginPath(); x.moveTo(sx - 18, 146); x.lineTo(sx + 18, 146); x.lineTo(sx + 120, 640); x.lineTo(sx - 120, 640); x.closePath(); x.fill(); }
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) { x.fillStyle = (r + c) % 2 ? '#d9dde8' : '#ffffff'; x.fillRect(c * 70 - 10, 610 + r * 56, 70, 56); }
+  for (const [bx, by, col] of [[520, 260, '#e2463b'], [552, 236, '#e6c25a'], [540, 290, '#e2463b']]) { x.lineWidth = 2; x.strokeStyle = INK; x.beginPath(); x.moveTo(bx, by + 30); x.lineTo(530, 420); x.stroke(); ell(x, bx, by, 26, 32, col, 4); }   // balloons
+  ell(x, 215, 690, 240, 52, '#c9c1cf', 6); ell(x, 215, 682, 226, 44, '#efeaf3', 4);   // turntable
+  x.lineWidth = 4; x.strokeStyle = '#a59cb0'; x.beginPath(); x.ellipse(215, 682, 160, 30, 0, 0, 7); x.stroke();
+  smallCar(x, 215, 680, 330);
+  // the glass: tint, reflections, mullions, the door with its handle and an OPEN sign
