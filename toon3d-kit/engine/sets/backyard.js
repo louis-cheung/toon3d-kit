@@ -96,3 +96,28 @@ register('backyard', {
     // the wall in pieces round the door and the two windows (holes so the lit glass sits inside)
     const holes = [DOOR, WIN, KWIN].map((q) => [q.x - q.w / 2, q.x + q.w / 2, q.y ?? 0, (q.y ?? 0) + q.h]).sort((a, b) => a[0] - b[0]);
     let cx = HX0; for (const [a, b, y0, y1] of holes) { put(g, G.box(a - cx, HH, .3), wallM, { x: (cx + a) / 2, y: HH / 2, z: HZ }); if (y0 > 0) put(g, G.box(b - a, y0, .3), wallM, { x: (a + b) / 2, y: y0 / 2, z: HZ }); put(g, G.box(b - a, HH - y1, .3), wallM, { x: (a + b) / 2, y: (HH + y1) / 2, z: HZ }); cx = b; }
+    put(g, G.box(HX1 - cx, HH, .3), wallM, { x: (cx + HX1) / 2, y: HH / 2, z: HZ });
+    put(g, G.box(HW + .2, .25, .32), toon(0xe9e4da), { x: HC, y: .12, z: HZ + .02 });   // foundation
+    for (const x of [HX0, HX1]) put(g, G.box(.16, HH, .36), trim, { x, y: HH / 2, z: HZ });   // corner boards
+    // roof, fascia, gutter, downspout
+    const roof = put(g, G.box(HW + .8, .16, 4.4), toon(0xffffff, { map: shingleTex() }), { x: HC, y: HH + 1.05, z: HZ - 1.85, rx: -.5 });
+    put(g, G.box(HW + .8, .22, .1), trim, { x: HC, y: HH + .05, z: HZ + .2 });
+    put(g, G.box(HW + .9, .14, .16), toonGloss(0xf4f2ee, { cut: .93 }), { x: HC, y: HH - .02, z: HZ + .32 });
+    put(g, G.box(.09, HH, .09), toonGloss(0xf4f2ee, { cut: .93 }), { x: HX1 - .3, y: HH / 2, z: HZ + .3 });
+    // back door: red with four panes, white trim, a step, a porch lamp
+    put(g, G.box(DOOR.w + .2, DOOR.h + .14, .14), trim, { x: DOOR.x, y: (DOOR.h + .14) / 2, z: HZ + .05 });
+    const door = put(g, G.box(DOOR.w - .04, DOOR.h - .04, .08), toonGloss(0xc8423a, { cut: .9, gloss: .6 }), { x: DOOR.x, y: DOOR.h / 2 + .02, z: HZ + .1 });
+    for (let i = 0; i < 4; i++) put(g, G.box(.32, .32, .02), glow(night || dusk ? 0xffd89a : 0xbfe0ff), { x: DOOR.x - .18 + (i % 2) * .36, y: 1.55 + Math.floor(i / 2) * .36, z: HZ + .15, noInk: true });
+    put(g, G.sph(.04, 10, 8), toonGloss(0xe6c25a), { x: DOOR.x + .38, y: 1.0, z: HZ + .17 });
+    put(g, G.box(1.6, .18, .8), toon(0xbfbcb6), { x: DOOR.x, y: .09, z: HZ + .55 }); put(g, G.box(1.6, .18, .5), toon(0xbfbcb6), { x: DOOR.x, y: .27, z: HZ + .4 });   // concrete steps
+    const lampX = DOOR.x + .85; put(g, G.box(.16, .26, .12), toon(0x2a2430), { x: lampX, y: 2.25, z: HZ + .2 }); const lampGlass = put(g, G.box(.12, .18, .1), glow(0xffd08a), { x: lampX, y: 2.24, z: HZ + .24, noInk: true }); lampGlass.userData.practical = true;
+    // the big window with a flower box, and the small kitchen window
+    for (const q of [WIN, KWIN]) { put(g, G.plane(q.w, q.h), new THREE.MeshBasicMaterial({ map: curtainWindowTex(true), toneMapped: false }), { x: q.x, y: q.y + q.h / 2, z: HZ - .02, noInk: true, shadow: false }).userData.practical = true;
+      for (const [w, h, dx, dy] of [[q.w + .2, .1, 0, q.h + .05], [q.w + .3, .1, 0, -.05], [.1, q.h, -q.w / 2 - .05, q.h / 2], [.1, q.h, q.w / 2 + .05, q.h / 2], [.05, q.h, 0, q.h / 2]]) put(g, G.box(w, h, .14), trim, { x: q.x + dx, y: q.y + dy, z: HZ + .08 }); }
+    put(g, G.box(WIN.w + .1, .24, .3), toon(0x7a4a2a), { x: WIN.x, y: WIN.y - .2, z: HZ + .3 });
+    { const R = rng(12); for (let i = 0; i < 9; i++) { put(g, G.sph(.1, 10, 8), toon(0x3f8a45), { x: WIN.x - .85 + i * .21, y: WIN.y - .02, z: HZ + .32, s: [1, .8, .8] }); put(g, G.sph(.065, 10, 8), toon(i % 3 ? 0xe2463b : 0xff8fb0), { x: WIN.x - .85 + i * .21 + (R() - .5) * .06, y: WIN.y + .07, z: HZ + .4 }); } }
+    // patio clutter: a kettle grill, a hose reel, two pots, spare chairs against the wall, a cooler
+    { const k = group(g, { x: -6.3, z: -7.2 }); put(k, new THREE.SphereGeometry(.32, 20, 12, 0, PI * 2, PI / 2, PI / 2), toonGloss(0x22232b, { cut: .9 }), { y: .78 }); put(k, new THREE.SphereGeometry(.32, 20, 10, 0, PI * 2, 0, PI / 2), toonGloss(0x22232b, { cut: .9 }), { y: .8, s: [1, .8, 1] });
+      put(k, G.cyl(.03, .03, .06, 8), toon(0xb9bfcc), { y: 1.08 }); for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; put(k, G.cyl(.018, .018, .8, 6), toon(0x2a2a30), { x: Math.cos(a) * .2, y: .4, z: Math.sin(a) * .2, rz: Math.cos(a) * .12, rx: -Math.sin(a) * .12 }); } }
+    { const h = group(g, { x: 3.75, z: -8.0, ry: -.3 }); put(h, G.torus(.26, .06, 24), toon(0x3faa4a), { y: .45 }); put(h, G.torus(.2, .05, 24), toon(0x3faa4a), { y: .45, z: .02 }); put(h, G.box(.62, .06, .3), toon(0x5a6070), { y: .03 }); for (const s of [-1, 1]) put(h, G.box(.04, .5, .04), toon(0x5a6070), { x: s * .3, y: .27 }); }
+    for (const [x, c] of [[-4.2, 0xe2463b], [-2.2, 0xffd23f]]) { put(g, G.cyl(.2, .15, .34, 14), toon(0xc8763f), { x, y: .17 + .06, z: -7.9 }); for (let i = 0; i < 5; i++) put(g, G.sph(.1, 10, 8), i % 2 ? toon(0x3f8a45) : toon(c), { x: x + Math.cos(i * 1.3) * .1, y: .48 + (i % 2) * .05, z: -7.9 + Math.sin(i * 1.3) * .08 }); }
