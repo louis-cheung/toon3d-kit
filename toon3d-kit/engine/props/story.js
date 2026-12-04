@@ -48,3 +48,28 @@ function skullEmoji(x, cx, cy, s) {   // a white cartoon skull with dark sockets
   x.lineWidth = lw * .8; x.strokeStyle = INK; x.beginPath(); for (const k of [-.3, 0, .3]) { x.moveTo(r * k, r * .66); x.lineTo(r * k, r * .9); } x.stroke();
   x.restore();
 }
+const DRAWN = { '😂': laughEmoji, '💀': skullEmoji };
+const EMO = /(\p{Extended_Pictographic}️?)/u;
+const emoKey = (t) => t.replace(/️/g, '');
+const pieces = (text) => String(text).split(EMO).filter(Boolean).map((t) => ({ t, emo: EMO.test(t) }));
+/** Width of a line with emoji (x.font must be set; px = font size). */
+function richW(x, text, px, mode) { let w = 0; for (const p of pieces(text)) w += p.emo && mode === 'drawn' && DRAWN[emoKey(p.t)] ? px * 1.12 : x.measureText(p.t).width; return w; }
+function richDraw(x, text, X, cy, px, mode, color) {
+  x.textAlign = 'left'; x.textBaseline = 'middle'; let cx = X;
+  for (const p of pieces(text)) { const f = p.emo && mode === 'drawn' && DRAWN[emoKey(p.t)];
+    if (f) { f(x, cx + px * .56, cy, px * 1.02); cx += px * 1.12; } else { x.fillStyle = color; x.fillText(p.t, cx, cy + px * .04); cx += x.measureText(p.t).width; } }
+}
+function wrapRich(x, text, maxW, px, mode) { const out = []; let cur = ''; for (const w of String(text).split(' ')) { const t = cur ? cur + ' ' + w : w; if (richW(x, t, px, mode) > maxW && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
+
+// ---------- the flat cast drawn in 2D (same people as the 3D beans: egg head, plum ink, stick limbs) ----------
+const CAST2D = {
+  ethan: { hair: 'shag', hairColor: '#5a3c28', body: '#7b808c', hood: '#ef7d2a', face: 'tired' },
+  tyler: { hair: 'quiff', hairColor: '#c9a25e', body: '#e0352d', inner: '#fbf6ee', face: 'smug' },
+  madison: { hair: 'bob', hairColor: '#1e1a30', body: '#2b2440', face: 'smug' },
+};
+const whoOf = (name) => { const n = String(name || '').toLowerCase(); for (const k in CAST2D) if (n.includes(k)) return k; return null; };
+/** Egg head with hair and a face. r = head half-height (the head is .9 r wide). face: tired | panic | smug | calm. */
+function beanHead(x, cx, cy, r, o) {
+  const lw = Math.max(2, r * .085), hc = o.hairColor, P = (a, b) => [cx + a * r, cy + b * r];
+  if (o.hair === 'bob') { rr(x, cx - r * 1.02, cy - r * 1.08, r * 2.04, r * 1.68, [r * .95, r * .95, r * .16, r * .16]); inked(x, hc, lw); }   // the bob behind the head
+  ell(x, cx, cy, r * .9, r, SKIN, lw);
