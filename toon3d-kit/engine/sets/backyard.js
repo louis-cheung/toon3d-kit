@@ -146,3 +146,28 @@ register('backyard', {
       const lp = raw('street-lamp'); lp.position.set(-10.8, .08, -9.5); g.add(lp);
       { const mb = group(g, { x: -9.55, z: 8.5 }); put(mb, G.cyl(.04, .04, 1.0, 8), toon(0x5a4a3a), { y: .5 }); put(mb, G.rbox(.22, .24, .46, .08), toonGloss(0x2f5fd8, { cut: .9 }), { y: 1.1 }); put(mb, G.box(.03, .14, .04), toon(0xe2463b), { x: .12, y: 1.2, z: -.1 }); }   // mailbox
       neighbour(g, [-26, 0, -6], PI / 2, 0xf6e0b0, 0x4a4f63, 6, { w: 9 }); neighbour(g, [-26, 0, 7], PI / 2, 0xc8b0e0, 0x8a4a3a, 7, { w: 9 }); neighbour(g, [-25, 0, 20], PI / 2, 0xb8e0d0, 0x6a3a2a, 8, { w: 8 });
+      for (const [z, sd] of [[-14, 21], [1, 22], [14, 23]]) { const t = raw('yard-tree', { h: 6, seed: sd }); t.position.set(-21.5, 0, z); g.add(t); }
+    }
+    // ---- the ceremony: arch, chairs, the table ----
+    if (o.arch !== false) { const a = raw('wedding-arch', { lights: practical }); a.position.set(0, 0, -5.4); g.add(a); }
+    const cols = [-2.6, -2.0, -1.4, -.8, .8, 1.4, 2.0, 2.6], rows = [-3.0, -2.0, -1.0, 0, 1.0, 2.0, 3.0], seats = [];
+    const nCh = o.chairs ?? 32; for (let i = 0; i < Math.min(nCh, cols.length * rows.length); i++) { const r = Math.floor(i / cols.length), c = i % cols.length, R = rng(i + 3); const x = cols[c] + (R() - .5) * .05, z = rows[r] + (R() - .5) * .06, ry = PI + (R() - .5) * .12;
+      const ch = raw('folding-chair'); ch.position.set(x, 0, z); ch.rotation.y = ry; g.add(ch); seats.push([+x.toFixed(3), .08, +z.toFixed(3), +ry.toFixed(3)]); }
+    if (o.table !== false) { const t = raw('folding-table', { cloth: { color: 0xffffff, alt: 0xff8fb0, kind: 'dots' } }); t.position.set(4.6, 0, -1.8); t.rotation.y = -PI / 2; g.add(t);
+      put(g, G.cyl(.11, .11, .06, 20), toon(0xffffff), { x: 4.55, y: .78, z: -2.45 }); for (let i = 0; i < 5; i++) put(g, G.cyl(.045, .035, .12, 12), toonGloss(0xe2463b, { cut: .9 }), { x: 4.3, y: .8 + i * .025, z: -2.5 });   // paper plates, a stack of red cups
+      put(g, G.cyl(.05, .05, .3, 12), toonGloss(0x3faa4a, { cut: .9, gloss: .9 }), { x: 4.75, y: .9, z: -1.05 }); put(g, G.cyl(.02, .02, .05, 8), toon(0xe2463b), { x: 4.75, y: 1.07, z: -1.05 });   // a 2-litre soda
+      if (o.cake) { const c = raw('sheet-cake', { forks: 300, forkAt: [-.47, .03] }); c.position.set(4.6, .745, -1.95); c.rotation.y = -PI / 2; g.add(c); } }
+    // ---- string lights: eaves to the poles and the tree, a cross run over the back row ----
+    const poleM = toon(0x8a5a36);
+    for (const [x, z] of [[-8.5, 4.6], [7.5, 4.6]]) { put(g, G.cyl(.07, .09, 3.5, 10), poleM, { x, y: 1.75, z }); put(g, G.box(.3, .05, .05), poleM, { x, y: 3.42, z }); }
+    const EY = 2.86, EZ = HZ + .3, PL = [-8.5, 3.38, 4.6], PR = [7.5, 3.38, 4.6], cross = (x) => { const t = (x - PL[0]) / (PR[0] - PL[0]); return [x, 3.38 - .2 * (PR[0] - PL[0]) / 4 * 4 * t * (1 - t), 4.6]; };
+    const SL = (points, sag = .35) => { const s = raw('string-lights', { points, sag, spacing: .55, halo: .34, strength: practical ? (night || dusk ? 1 : .75) : .45 }); g.add(s); };
+    SL([[-6.6, EY, EZ], PL]); SL([[3.6, EY, EZ], [4.9, 3.95, -6.1], PR]); SL([PL, PR], .2); SL([[-2.4, EY, EZ], cross(-1.3)], .3); SL([[1.6, EY, EZ], cross(1.6)], .3);
+    // ---- practical light you can see ----
+    if (practical) {
+      g.add(lightPool({ at: [lampX, 2.0, HZ + .17], r: .7, color: 0xffc070, strength: night || dusk ? .65 : .3, normal: [0, 0, 1] }));
+      if (!night) { const sb = lightBeam({ from: [-14, 11, 11], to: [0, 0, -4.6], r0: .9, r1: 2.4, color: 0xffd9a0, strength: dusk ? .06 : .08, dust: 60, dustSize: .028, falloff: .7, nearFade: 6, streaks: .5 }); g.add(sb); }   // a soft golden shaft over the chairs
+      g.add(lightPool({ at: [0, .02, -4.6], r: 1.6, color: 0xffd6a0, strength: .18, sx: 1.3 }));
+    }
+    // ---- light ----
+    const SKY = { afternoon: [[0, '#4f86d6'], [.42, '#9cc2ec'], [.74, '#ffd6a6'], [1, '#ffbf8c']], day: [[0, '#5ea8ef'], [.6, '#a8d6ff'], [1, '#e8f5ff']], dusk: [[0, '#2a3a8a'], [.5, '#a07ab0'], [.8, '#f0a07c'], [1, '#ffd39a']], night: [[0, '#141c55'], [.55, '#3a3a86'], [1, '#6a5a9a']] };
