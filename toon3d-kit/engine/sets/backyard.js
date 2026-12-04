@@ -171,3 +171,44 @@ register('backyard', {
     }
     // ---- light ----
     const SKY = { afternoon: [[0, '#4f86d6'], [.42, '#9cc2ec'], [.74, '#ffd6a6'], [1, '#ffbf8c']], day: [[0, '#5ea8ef'], [.6, '#a8d6ff'], [1, '#e8f5ff']], dusk: [[0, '#2a3a8a'], [.5, '#a07ab0'], [.8, '#f0a07c'], [1, '#ffd39a']], night: [[0, '#141c55'], [.55, '#3a3a86'], [1, '#6a5a9a']] };
+    const LIGHT = {
+      afternoon: { base: 'day', hemi: [0xffe9cc, 0x5e7a3e, 1.25], sun: [0xffc890, 2.9, [-9, 7.5, 7]], fill: [0xb8c8ff, .5], sky: SKY.afternoon },
+      day: { base: 'day', sky: SKY.day }, dusk: { base: 'dusk', sun: [0xff9a7a, 2.0, [-9, 4, -6]], sky: SKY.dusk }, night: { base: 'night', hemi: [0x8a9aff, 0x2a2a50, .9], sun: [0xa8b8ff, 1.0, [4, 8, -6]], sky: SKY.night } }[time] || null;
+    const fog = { afternoon: 0xffd8b0, day: 0xdcecff, dusk: 0xf3c0a0, night: 0x4a4a86 }[time] ?? 0xffd8b0;
+    const warm = night ? 1.6 : dusk ? 1.2 : .6;
+    const lights = [(s) => pointLight(s, lampX, 2.2, HZ + .7, 0xffc070, 3 * warm, 5), (s) => pointLight(s, WIN.x, 1.6, HZ + .8, 0xffc890, 2 * warm, 4),
+      (s) => pointLight(s, 0, 2.8, 1.2, 0xffd08a, 3 * warm, 8), (s) => pointLight(s, 4.4, 2.6, -2.6, 0xffd08a, 2 * warm, 5)];
+    // where the bus pulls up (street: true): a city-bus-doors at spots.bus with ry busRy drives in along -z; its doorway lands at spots.busDoor
+    const BUS = [-12.6, 0, 4.0], busRy = PI / 2, busDoor = [+(BUS[0] + 1.3 + .2).toFixed(2), .3, +(BUS[2] - 4.45).toFixed(2)];
+    const spots = { hero: [0, 0, 1], groom: [-.5, 0, -4.6], bride: [.5, 0, -4.6], officiant: [0, 0, -5.25], aisleTop: [0, 0, -3.9], aisleBack: [0, 0, 4.4], aisle: [0, 0, 0],
+      lawn: [2.7, 0, 5.6], table: [3.7, 0, -1.8], tableTop: [4.6, .745, -1.95], door: [-3.2, .36, -7.85], stoop: [-3.2, 0, -7.2], patio: [-4.6, .06, -6.9], grill: [-5.7, 0, -6.6],
+      gate: [-9, 0, 1.25], gateIn: [-7.9, 0, 1.25], gateOut: [-9.9, .08, 1.25], sidewalk: [-10.3, .08, .3], curb: [-11, .08, -.4], bus: BUS, busDoor,
+      dance0: [-6.4, 0, 5.6], dance1: [-5.2, 0, 6.5], dance2: [-4.0, 0, 5.7], dance3: [-2.9, 0, 6.8], dance4: [-6.8, 0, 7.3], dance5: [-4.6, 0, 7.8], dance6: [-1.9, 0, 5.9], dance7: [-3.5, 0, 8.2],
+      cornerL: [-6.5, 0, 3.6], cornerR: [5.6, 0, 3.8] };
+    seats.forEach((s, i) => { spots['seat' + i] = s.slice(0, 3); });
+    return { root: g, light: LIGHT, shadowSize: 16, fog: [fog, 26, 90], lights,
+      cameras: {
+        main: { pos: [0, 2.1, 9.4], look: [0, 1.25, -4], fov: 44 },               // behind the chairs: the aisle to the arch
+        wide: { pos: [0, 4.6, 11.0], look: [0, .8, -3], fov: 52 },                 // the whole yard (and the 16:9 establishing frame)
+        arch: { pos: [.25, 1.55, -1.6], look: [0, 1.35, -4.9], fov: 38 },        // the couple at the arch
+        aisle: { pos: [0, 1.35, 4.8], look: [0, 1.2, -4], fov: 40 },
+        table: { pos: [3.15, 1.25, -.85], look: [4.55, .8, -2.15], fov: 34 },    // the cake and the forks
+        lawn: { pos: [1.0, 1.6, 9.0], look: [2.7, .95, 5.3], fov: 40 },         // the uncle and his trampled lawn
+        gate: { pos: [-4.6, 1.7, 4.9], look: [-11, 1.3, -.6], fov: 44 },         // from the yard out of the gate (street: true)
+        street: { pos: [-10.0, 1.5, 13.5], look: [-12.3, 1.6, 1.4], fov: 44 },   // down the curb as the bus pulls up
+        stop: { pos: [-9.75, 1.6, -6.6], look: [-11.9, 1.45, 2.4], fov: 46 },        // at the bus stop, the bus coming at us, its doors on our side
+        reverse: { pos: [0, 1.85, -4.3], look: [0, 1.2, 6], fov: 46 },           // from the arch over the guests
+        dance: { pos: [-2.2, 1.55, 10.6], look: [-4.6, 1.1, 6.4], fov: 42 },
+        aerial: { pos: [7, 11, 10.5], look: [-1.5, 0, -1.5], fov: 50 } },
+      spots, seats, busRy, guestPath: ['busDoor', 'sidewalk', 'gateOut', 'gateIn', [-5.6, 0, 2.7], 'aisleBack'],
+      keys: { default: { kind: 'spot', at: [-10, 12, 10], target: [0, 0, -1], color: 0xffcf96, power: 2400, reach: 12, dist: 50, angle: .5, penumbra: .7, shadow: true },
+        arch: { kind: 'spot', at: [2, 7, 1], target: [0, .8, -4.8], color: 0xffd9a8, power: 900, reach: 3.2, dist: 20, angle: .3, penumbra: .6, shadow: true },
+        table: { kind: 'lamp', at: [4.2, 2.3, -1.9], color: 0xffc070, power: 6, reach: 2.4, dist: 7 },
+        lights: { kind: 'lamp', at: [0, 2.8, 4.4], color: 0xffc888, power: 8, reach: 5, dist: 10 },
+        porch: { kind: 'lamp', at: [lampX, 2.2, HZ + .6], color: 0xffb860, power: 5, reach: 1.4, dist: 6 },
+        gate: { kind: 'spot', at: [-6, 7, 5], target: [-9.6, 0, 1], color: 0xffcf96, power: 1200, reach: 5, dist: 25, angle: .45, penumbra: .7, shadow: true },
+        lawn: { kind: 'spot', at: [-3, 8, 10], target: [2.7, 0, 5.4], color: 0xffcf96, power: 1400, reach: 4, dist: 25, angle: .4, penumbra: .7, shadow: true },
+        street: { kind: 'spot', at: [-6, 9, 9], target: [-11.5, 0, 2], color: 0xffcf96, power: 1800, reach: 6, dist: 30, angle: .5, penumbra: .7, shadow: true } },
+      mood: { shadow: 'blue' } };   // outdoors: the unlit side falls cool blue, never plum
+  },
+});
