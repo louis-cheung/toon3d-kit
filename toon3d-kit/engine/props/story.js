@@ -23,3 +23,28 @@ function poly(x, pts, fill, lw = 6) { x.beginPath(); pts.forEach(([a, b], i) => 
 /** A closed, smooth blob through pts (quadratic curves through the midpoints). */
 function blob(x, pts, fill, lw = 6) {
   const n = pts.length, mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
+  x.beginPath(); const m0 = mid(n - 1); x.moveTo(m0[0], m0[1]); for (let i = 0; i < n; i++) { const m = mid(i); x.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]); } x.closePath(); inked(x, fill, lw);
+}
+/** A stick limb with an ink edge: pts [[x, y], ...]. */
+function limb(x, pts, w, col = INK) { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.stroke(); }
+
+// ---------- drawn emoji (used when emoji: 'drawn'; the native font renders them in the headless Chromium too) ----------
+function teardrop(x, cx, cy, s, rot, col = '#4fb3ff') { x.save(); x.translate(cx, cy); x.rotate(rot); x.beginPath(); x.moveTo(0, -s); x.bezierCurveTo(s * .62, -s * .2, s * .62, s * .6, 0, s * .6); x.bezierCurveTo(-s * .62, s * .6, -s * .62, -s * .2, 0, -s); inked(x, col, Math.max(2, s * .14)); x.restore(); }
+function laughEmoji(x, cx, cy, s) {   // s = height in px: yellow face, squeezed eyes, open grin, blue tears squirting out
+  const r = s * .46, lw = Math.max(2, s * .05); x.save(); x.translate(cx, cy);
+  teardrop(x, -r * .98, -r * .02, r * .36, Math.PI / 2 + .35); teardrop(x, r * .98, -r * .02, r * .36, -Math.PI / 2 - .35);
+  ell(x, 0, 0, r, r, '#ffc93a', lw);
+  x.lineWidth = s * .07; x.strokeStyle = INK; x.beginPath(); x.moveTo(-r * .62, -r * .42); x.lineTo(-r * .26, -r * .24); x.lineTo(-r * .62, -r * .06); x.moveTo(r * .62, -r * .42); x.lineTo(r * .26, -r * .24); x.lineTo(r * .62, -r * .06); x.stroke();
+  x.beginPath(); x.moveTo(-r * .64, r * .06); x.lineTo(r * .64, r * .06); x.bezierCurveTo(r * .62, r * .86, -r * .62, r * .86, -r * .64, r * .06); x.closePath(); x.fillStyle = '#6a2238'; x.fill();
+  x.save(); x.clip(); x.fillStyle = '#ffffff'; x.fillRect(-r, r * .02, 2 * r, r * .2); ell(x, 0, r * .74, r * .34, r * .2, '#ef5a6e', 0); x.restore();
+  x.lineWidth = lw; x.strokeStyle = INK; x.stroke(); x.restore();
+}
+function skullEmoji(x, cx, cy, s) {   // a white cartoon skull with dark sockets
+  const r = s * .42, lw = Math.max(2, s * .05); x.save(); x.translate(cx, cy);
+  rr(x, -r * .56, r * .3, r * 1.12, r * .62, r * .2); inked(x, '#f4f0e8', lw);
+  ell(x, 0, -r * .1, r * .98, r * .86, '#f4f0e8', lw); x.fillStyle = '#f4f0e8'; x.fillRect(-r * .5, r * .45, r, r * .3);
+  ell(x, -r * .38, r * .0, r * .27, r * .3, '#2a1e30', 0); ell(x, r * .38, r * .0, r * .27, r * .3, '#2a1e30', 0);
+  poly(x, [[0, r * .3], [-r * .12, r * .5], [r * .12, r * .5]], '#2a1e30', 0);
+  x.lineWidth = lw * .8; x.strokeStyle = INK; x.beginPath(); for (const k of [-.3, 0, .3]) { x.moveTo(r * k, r * .66); x.lineTo(r * k, r * .9); } x.stroke();
+  x.restore();
+}
