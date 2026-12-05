@@ -217,3 +217,53 @@ function paintTylerChase(x) {
   x.save(); x.translate(8, 652); x.scale(.68, .68);
   const th = .34, L = 330, rearX = 560, fx = rearX - L * Math.cos(th) + 52 * Math.sin(th), fy = -L * Math.sin(th) - 52 * Math.cos(th);
   const tip = towTruck(x, fx - 240 + 6, -30, .8);
+  x.save(); x.translate(rearX, 0); x.rotate(th); smallCar(x, -L / 2 + 30, 0, L); x.restore();
+  limb(x, [tip, [fx + 4, fy + 4]], 6, INK); ell(x, fx + 4, fy + 6, 8, 8, '#6d7896', 4);
+  x.restore();
+  // Tyler, running after it (to the left), arm out, coffee flying
+  const hx = 470, hy = 868, r = 72, a = -.24;
+  const S = (px2, py) => [hx + px2 * Math.cos(a) - py * Math.sin(a), hy + px2 * Math.sin(a) + py * Math.cos(a)];
+  for (const [b2, l] of [[-150, 70], [-95, 95], [-40, 60]]) limb(x, [[hx + 70, hy + b2], [hx + 70 + l, hy + b2]], 6, 'rgba(255,255,255,.85)');   // speed lines
+  limb(x, [[hx + 8, hy - 8], [hx + r * .7, hy + r * .5], [hx + r * 1.3, hy + r * .78]], 13); ell(x, hx + r * 1.38, hy + r * .76, r * .24, r * .12, INK, 0, -.5);     // back leg, kicked up
+  limb(x, [[hx - 8, hy - 8], [hx - r * .85, hy + r * .25], [hx - r * .78, hy + r * 1.0]], 13); ell(x, hx - r * .92, hy + r * 1.03, r * .26, r * .12, INK, 0);        // front leg, reaching
+  limb(x, [S(r * .5, -r * 1.35), [hx + r * .95, hy - r * .8], [hx + r * 1.2, hy - r * .35]], 11); ell(x, hx + r * 1.22, hy - r * .33, r * .13, r * .13, INK, 0);      // back arm
+  x.save(); x.translate(hx, hy); x.rotate(a);
+  rr(x, -r * .62, -r * 1.75, r * 1.24, r * 1.75, r * .6); inked(x, CAST2D.tyler.body, 7);                       // red jacket
+  x.save(); rr(x, -r * .62, -r * 1.75, r * 1.24, r * 1.75, r * .6); x.clip(); x.fillStyle = '#fbf6ee'; x.fillRect(-r * .26, -r * 1.8, r * .52, r * 1.9); x.restore();   // the white tee down the open front
+  x.lineWidth = 4; x.strokeStyle = INK; x.beginPath(); x.moveTo(-r * .26, -r * 1.72); x.lineTo(-r * .26, -r * .04); x.moveTo(r * .26, -r * 1.72); x.lineTo(r * .26, -r * .04); x.stroke();
+  x.lineWidth = 3; x.strokeStyle = '#ffffff'; x.setLineDash([5, 6]); x.beginPath(); x.moveTo(-r * .34, -r * 1.5); x.lineTo(-r * .34, -r * .15); x.moveTo(r * .34, -r * 1.5); x.lineTo(r * .34, -r * .15); x.stroke(); x.setLineDash([]);
+  poly(x, [[-r * .26, -r * 1.74], [-r * .02, -r * 1.74], [-r * .26, -r * 1.3]], CAST2D.tyler.body, 4); poly(x, [[r * .26, -r * 1.74], [r * .02, -r * 1.74], [r * .26, -r * 1.3]], CAST2D.tyler.body, 4);   // collar flaps
+  x.restore();
+  const hd = S(0, -r * 2.5), hand = [hx - r * 2.25, hy - r * 1.8];
+  limb(x, [S(-r * .45, -r * 1.4), [hx - r * 1.45, hy - r * 1.55], hand], 11);
+  beanHead(x, hd[0], hd[1], r, { ...CAST2D.tyler, face: 'panic' });
+  coffee2D(x, hand[0] + r * .04, hand[1] - r * .46, r * .98, .22); ell(x, hand[0], hand[1], r * .14, r * .14, INK, 0);
+  splash2D(x, hand[0] + r * .26, hand[1] - r * 1.1, r * 1.0);
+}
+const PHOTOS = { 'ethan-door': { paint: paintEthanDoor, tilt: -.035, zoom: 1.065, captionY: .32 }, 'tyler-chase': { paint: paintTylerChase, tilt: .03, zoom: 1.06, captionY: .275 },
+  'beach-alone': { paint: paintBeachAlone, tilt: .02, zoom: 1.04, captionY: .2 },
+  'ethan-yacht': { paint: (x) => paintYachtStory(x), tilt: -.02, zoom: 1.04, captionY: .2 } };   // Ep 3 v2 (2026-11-15): his selfie on the yacht at sunset (dreams.js)   // $40 ring (2026-11-14): the sister's "new chapter" story (extras.js)
+const photoCache = new Map();
+/** The photo preset painted once into its own canvas (logical 600 x PH, supersampled by ss). */
+function photoCanvas(name, ss) {
+  const k = name + '@' + ss; if (photoCache.has(k)) return photoCache.get(k);
+  const P = PHOTOS[name] || PHOTOS['ethan-door'], c = document.createElement('canvas'); c.width = SW * ss; c.height = PH * ss; const x = c.getContext('2d');
+  x.setTransform(ss, 0, 0, ss, 0, 0); x.lineCap = x.lineJoin = 'round'; x.fillStyle = '#5c6488'; x.fillRect(0, 0, SW, PH);
+  x.translate(SW / 2, PH / 2); x.rotate(P.tilt); x.scale(P.zoom, P.zoom); x.translate(-SW / 2, -PH / 2);   // a little crooked, like a quick phone snap
+  P.paint(x); photoCache.set(k, c); return c;
+}
+
+function avatarRing(x, cx, cy, r, name, ring = true) {
+  if (ring) { const g = x.createLinearGradient(cx - r, cy + r, cx + r, cy - r); g.addColorStop(0, '#f5c84a'); g.addColorStop(.45, '#ef5a3c'); g.addColorStop(1, '#a04ad8'); x.beginPath(); x.arc(cx, cy, r + r * .2, 0, 7); x.fillStyle = g; x.fill(); }
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = '#ffffff'; x.fill(); x.clip();
+  const w = whoOf(name);
+  if (w) { const C = CAST2D[w]; x.fillStyle = w === 'madison' ? '#f6b6c8' : w === 'tyler' ? '#8fd0ff' : '#ffd9a8'; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); rr(x, cx - r * .62, cy + r * .58, r * 1.24, r, r * .5); inked(x, C.body, r * .07); beanHead(x, cx, cy + r * .12, r * .52, { ...C, face: 'calm' }); }
+  else { x.fillStyle = '#8a6ad8'; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.fillStyle = '#ffffff'; x.font = `900 ${Math.round(r * 1.1)}px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(name || '?')[0].toUpperCase(), cx, cy + r * .05); }
+  x.restore(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.lineWidth = Math.max(2, r * .08); x.strokeStyle = '#ffffff'; x.stroke();
+}
+function heartIcon(x, cx, cy, s, fill) { x.save(); x.translate(cx, cy); x.scale(s / 40, s / 40); x.beginPath(); x.moveTo(0, 14); x.bezierCurveTo(-34, -8, -22, -36, 0, -18); x.bezierCurveTo(22, -36, 34, -8, 0, 14); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.stroke(); x.restore(); }
+function planeIcon(x, cx, cy, s) { x.save(); x.translate(cx, cy); x.scale(s / 40, s / 40); x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.beginPath(); x.moveTo(-20, -4); x.lineTo(20, -18); x.lineTo(6, 20); x.lineTo(0, 2); x.closePath(); x.moveTo(0, 2); x.lineTo(20, -18); x.stroke(); x.restore(); }
+function shadowText(x, text, X, Y, font, col = '#ffffff', align = 'left', maxW) { x.font = font; x.textAlign = align; x.textBaseline = 'middle'; x.fillStyle = 'rgba(20,12,30,.55)'; x.fillText(text, X + 2, Y + 3, maxW); x.fillStyle = col; x.fillText(text, X, Y, maxW); }
+
+export const STORY_DEFAULTS = { handle: 'tyler.drives', time: '2m', photo: 'ethan-door', caption: "look who's car shopping 😂", bars: 3, current: 2, emoji: 'native' };
+
