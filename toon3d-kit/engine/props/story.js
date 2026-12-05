@@ -267,3 +267,28 @@ function shadowText(x, text, X, Y, font, col = '#ffffff', align = 'left', maxW) 
 
 export const STORY_DEFAULTS = { handle: 'tyler.drives', time: '2m', photo: 'ethan-door', caption: "look who's car shopping 😂", bars: 3, current: 2, emoji: 'native' };
 
+/** Draws the story screen into the phone's context x (transform already at the phone's logical 600 x 1200 units). */
+/** phone-chat screen 'camera' (Ep 2 v2, 2026-11-14): the phone's camera recording. The photo preset fills the screen (no caption),
+ *  white corner brackets, a blinking red REC dot with a running timer, a big red record button. landscape: true draws it for a phone held
+ *  sideways (the picture upright when the phone is turned 90 degrees, rz -PI/2). recFrom: seconds already on the timer (3). */
+export function drawCamera(x, st, ss = 1.25) {
+  const sec = st.sec, ph = photoCanvas(st.photo || 'ethan-door', ss);
+  x.fillStyle = '#111018'; x.fillRect(0, 0, SW, SH);
+  x.save();
+  if (st.landscape) { x.translate(SW / 2, SH / 2); x.rotate(Math.PI / 2); x.translate(-SH / 2, -SW / 2); const W = SH, H = SW, s2 = Math.max(W / SW, H / PH); x.drawImage(ph, (W - SW * s2) / 2, (H - PH * s2) / 2, SW * s2, PH * s2); drawRecUI(x, W, H, sec, st); }
+  else { const s2 = Math.max(SW / SW, SH / PH); x.drawImage(ph, (SW - SW * s2) / 2, (SH - PH * s2) / 2, SW * s2, PH * s2); drawRecUI(x, SW, SH, sec, st); }
+  x.restore();
+}
+function drawRecUI(x, W, H, sec, st) {
+  const m = Math.min(W, H) * .07, L = Math.min(W, H) * .12; x.strokeStyle = 'rgba(255,255,255,.92)'; x.lineWidth = Math.min(W, H) * .012; x.lineCap = 'round';
+  for (const [cx, cy, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) { x.beginPath(); x.moveTo(cx, cy + sy * L); x.lineTo(cx, cy); x.lineTo(cx + sx * L, cy); x.stroke(); }
+  const t = Math.floor((st.recFrom ?? 3) + sec), on = Math.floor(sec * 2.2) % 2 === 0, u = Math.min(W, H);
+  x.fillStyle = 'rgba(20,12,30,.55)'; rr(x, m * 1.4, m * 1.25, u * .5, u * .12, u * .06); x.fill();
+  if (on) { x.fillStyle = '#ff2d3c'; x.beginPath(); x.arc(m * 1.4 + u * .07, m * 1.25 + u * .06, u * .032, 0, 7); x.fill(); }
+  x.fillStyle = '#ffffff'; x.font = `900 ${Math.round(u * .075)}px ${F}`; x.textAlign = 'left'; x.textBaseline = 'middle';
+  x.fillText(`REC 00:${String(t % 60).padStart(2, '0')}`, m * 1.4 + u * .125, m * 1.25 + u * .062);
+  const bx = st.landscape ? W - m * 2.2 : W / 2, by = st.landscape ? H / 2 : H - m * 2.2, R = u * .085;   // the record button
+  x.beginPath(); x.arc(bx, by, R * 1.3, 0, 7); x.lineWidth = u * .014; x.strokeStyle = '#ffffff'; x.stroke(); x.beginPath(); x.arc(bx, by, R * .62, 0, 7); x.fillStyle = '#ff2d3c'; x.fill();
+}
+export function drawStory(x, st, ss = 1.25) {
+  const sec = st.sec, post = st.postAt;
