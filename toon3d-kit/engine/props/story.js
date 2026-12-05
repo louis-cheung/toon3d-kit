@@ -192,3 +192,28 @@ function coffee2D(x, cx, cy, s, rot) {   // the cup in a hand, tilted; coffee sl
   ell(x, 0, 0, s * .1, s * .1, '#e6c25a', 2);
   rr(x, -s * .36, -s * .7, s * .72, s * .18, s * .06); inked(x, '#ffffff', 5);
   x.restore();
+}
+function splash2D(x, cx, cy, s) {   // brown splash crown and drops flung up and back
+  x.save(); x.translate(cx, cy);
+  blob(x, [[-s * .2, 0], [-s * .45, -s * .5], [-s * .15, -s * .25], [0, -s * .75], [s * .15, -s * .3], [s * .55, -s * .6], [s * .3, 0]], '#7a4424', 4);
+  for (const [a, b, r] of [[.55, -.95, .1], [.15, -1.3, .08], [.85, -.55, .09], [-.35, -1.0, .07], [.9, -1.15, .06], [.5, -1.5, .05]]) teardrop(x, a * s, b * s, r * s * 1.4, .9, '#7a4424');
+  x.restore();
+}
+function paintTylerChase(x) {
+  // sky, clouds, the showroom across the lot with bunting
+  const sky = x.createLinearGradient(0, 0, 0, 470); sky.addColorStop(0, '#5fb4f2'); sky.addColorStop(1, '#bfe6ff'); x.fillStyle = sky; x.fillRect(0, 0, SW, 470);
+  x.fillStyle = '#ffffff'; for (const [a, b, s] of [[90, 140, 1], [470, 90, .8], [330, 230, .6]]) { for (const [dx, dy, r] of [[0, 0, 40], [40, -14, 46], [84, 0, 38]]) { x.beginPath(); x.arc(a + dx * s, b + dy * s, r * s, 0, 7); x.fill(); } }
+  rr(x, -20, 330, 640, 170, 0); inked(x, '#f3e9d6', 6); x.fillStyle = '#26337e'; x.fillRect(-20, 330, 640, 44);
+  x.fillStyle = '#f2c94c'; x.font = `900 34px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HALE MOTORS', 300, 353);
+  for (let i = 0; i < 5; i++) { rr(x, 10 + i * 122, 390, 100, 110, 4); inked(x, 'rgba(127,227,255,.55)', 4); }
+  x.lineWidth = 3; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, 312); x.quadraticCurveTo(300, 352, 600, 312); x.stroke();
+  for (let i = 0; i < 12; i++) { const px2 = i * 52 + 14, py = 314 + 34 * Math.sin(Math.PI * px2 / 600) * .9; poly(x, [[px2 - 12, py], [px2 + 12, py + 1], [px2, py + 24]], ['#e2463b', '#f2c94c', '#3c7be0'][i % 3], 2); }
+  // the lot: blue-grey asphalt with white bay lines, a lamp post
+  x.fillStyle = '#5c6488'; x.fillRect(0, 500, SW, 600);
+  x.strokeStyle = '#eef0f6'; x.lineWidth = 7; for (let i = -2; i < 9; i++) { x.beginPath(); x.moveTo(i * 90 + 20, 520); x.lineTo(i * 150 - 80, PH); x.stroke(); }
+  x.fillStyle = '#4c5376'; x.fillRect(0, 500, SW, 18);
+  limb(x, [[560, 520], [560, 250]], 14); limb(x, [[560, 520], [560, 250]], 8, '#9aa3bf'); rr(x, 520, 236, 70, 22, 10); inked(x, '#9aa3bf', 5);
+  // the tow truck (driving left) dragging the red car by its nose, a little way off across the lot
+  x.save(); x.translate(8, 652); x.scale(.68, .68);
+  const th = .34, L = 330, rearX = 560, fx = rearX - L * Math.cos(th) + 52 * Math.sin(th), fy = -L * Math.sin(th) - 52 * Math.cos(th);
+  const tip = towTruck(x, fx - 240 + 6, -30, .8);
