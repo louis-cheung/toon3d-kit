@@ -292,3 +292,28 @@ function drawRecUI(x, W, H, sec, st) {
 }
 export function drawStory(x, st, ss = 1.25) {
   const sec = st.sec, post = st.postAt;
+  const posting = post != null && sec < post, mode = st.emoji === 'drawn' ? 'drawn' : 'native';
+  const ph = photoCanvas(st.photo || 'ethan-door', ss);
+  x.fillStyle = '#1d1530'; x.fillRect(0, 0, SW, SH);
+  if (posting) {   // the upload: the photo dim and soft behind a big avatar with a filling ring
+    x.save(); x.filter = 'blur(10px)'; x.drawImage(ph, 0, 0, SW, PH); x.restore(); x.fillStyle = 'rgba(29,21,48,.62)'; x.fillRect(0, 0, SW, SH);
+    const k = c01(sec / Math.max(.01, post)), cx = SW / 2, cy = 500, R = 118;
+    x.lineCap = 'round'; x.lineWidth = 18; x.strokeStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.arc(cx, cy, R + 34, 0, 7); x.stroke();
+    const g = x.createLinearGradient(cx - R, cy + R, cx + R, cy - R); g.addColorStop(0, '#f5c84a'); g.addColorStop(.45, '#ef5a3c'); g.addColorStop(1, '#a04ad8');
+    x.strokeStyle = g; x.beginPath(); x.arc(cx, cy, R + 34, -Math.PI / 2 + sec * 1.5, -Math.PI / 2 + sec * 1.5 + Math.PI * 2 * Math.max(.04, k)); x.stroke();
+    avatarRing(x, cx, cy, R, st.poster || st.handle, false);
+    shadowText(x, 'Your story', cx, cy + 230, `900 64px ${F}`, '#ffffff', 'center');
+    shadowText(x, 'Posting' + '...'.slice(0, 1 + Math.floor(sec * 3) % 3), cx - 120, cy + 310, `bold 44px ${F}`, '#e7e1f0', 'left');
+    x.fillStyle = 'rgba(255,255,255,.25)'; rr(x, 60, cy + 380, SW - 120, 16, 8); x.fill(); x.fillStyle = '#ffffff'; rr(x, 60, cy + 380, (SW - 120) * Math.max(.03, k), 16, 8); x.fill();
+    return;
+  }
+  const t0 = post ?? 0, appear = post != null ? c01((sec - post) / .3) : 1;
+  x.save(); if (appear < 1) { const z = 1 + .08 * (1 - easeOut(appear)); x.translate(SW / 2, PH / 2); x.scale(z, z); x.translate(-SW / 2, -PH / 2); }
+  x.save(); rr(x, 0, 0, SW, PH, [0, 0, 26, 26]); x.clip(); x.drawImage(ph, 0, 0, SW, PH); x.restore(); x.restore();
+  // top shade, progress bars, header
+  const sh = x.createLinearGradient(0, 0, 0, 230); sh.addColorStop(0, 'rgba(20,12,30,.6)'); sh.addColorStop(1, 'rgba(20,12,30,0)'); x.fillStyle = sh; x.fillRect(0, 0, SW, 230);
+  shadowText(x, st.clock || '9:41', 34, 30, `900 28px ${F}`); x.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) x.fillRect(470 + i * 11, 40 - (i + 1) * 6, 7, (i + 1) * 6); x.lineWidth = 3; x.strokeStyle = '#ffffff'; rr(x, 520, 20, 44, 22, 6); x.stroke(); x.fillRect(524, 24, 28, 14);
+  const n = Math.max(1, st.bars | 0), cur = Math.min(n - 1, st.current ?? n - 1), gap = 8, bw = (SW - 32 - gap * (n - 1)) / n;
+  const pr = st.progress || [t0, t0 + 5], pk = c01((sec - pr[0]) / Math.max(.01, pr[1] - pr[0]));
+  for (let i = 0; i < n; i++) { const bx = 16 + i * (bw + gap); x.fillStyle = 'rgba(255,255,255,.4)'; rr(x, bx, 58, bw, 8, 4); x.fill(); const f = i < cur ? 1 : i === cur ? pk : 0; if (f > 0) { x.fillStyle = '#ffffff'; rr(x, bx, 58, Math.max(8, bw * f), 8, 4); x.fill(); } }
+  avatarRing(x, 62, 122, 36, st.poster || st.handle);
