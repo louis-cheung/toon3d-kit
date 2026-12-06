@@ -367,3 +367,28 @@ function stampBox(x, cx, cy, w, h, small, big, rot) {
   x.font = `900 132px ${F}`; x.fillText(big, 0, 30, w - 70);
   x.globalCompositeOperation = 'destination-out'; const R = rng(7); for (let i = 0; i < 70; i++) { x.beginPath(); x.arc((R() - .5) * w, (R() - .5) * h, 1.5 + R() * 4, 0, 7); x.fill(); }   // worn rubber
   x.restore();
+}
+function drawLoan(x, o, sec) {
+  x.setTransform(TS, 0, 0, TS, 0, 0); x.lineCap = x.lineJoin = 'round';
+  x.fillStyle = PAPER; x.fillRect(0, 0, TW, TH);
+  x.fillStyle = '#26337e'; x.fillRect(0, 0, TW, 64); x.fillStyle = '#e6c25a'; x.fillRect(0, 64, TW, 8);
+  x.fillStyle = '#f2c94c'; x.font = `900 30px ${F}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('FINANCE DEPT', 36, 33); x.textAlign = 'right'; x.fillText('NO. 4471', TW - 36, 33);
+  x.fillStyle = '#14101c'; x.textAlign = 'center'; x.font = `900 84px ${F}`; x.fillText('LOAN ASSIGNMENT', TW / 2, 140, TW - 70);
+  x.fillStyle = '#14101c'; x.fillRect(40, 196, TW - 80, 8);
+  const row = (label, value, y, col = '#14101c') => { x.textAlign = 'left'; x.fillStyle = '#7d7488'; x.font = `900 38px ${F}`; x.fillText(label, 44, y + 2); const lw = x.measureText(label + ' ').width;
+    x.fillStyle = col; x.font = `900 62px ${F}`; x.fillText(value, 44 + lw, y, TW - 88 - lw); x.fillStyle = '#ddd5c6'; x.fillRect(40, y + 46, TW - 80, 4); };
+  row('VEHICLE:', o.vehicle, 258); row('BORROWER:', o.borrower, 348); row('BALANCE:', o.balance, 438);
+  let y = 504;
+  if (o.pastDue) { rr(x, 40, y - 4, TW - 80, 84, 16); x.fillStyle = '#fde3df'; x.fill(); x.lineWidth = 6; x.strokeStyle = RED; x.stroke(); x.fillStyle = RED; x.textAlign = 'center'; x.font = `900 54px ${F}`; x.fillText(o.pastDueText, TW / 2, y + 40, TW - 120); y += 102; }
+  // the big LIENHOLDER box
+  const by = y, bh = 230; rr(x, 34, by, TW - 68, bh, 22); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 8; x.strokeStyle = '#14101c'; x.stroke();
+  x.fillStyle = '#7d7488'; x.textAlign = 'left'; x.font = `900 44px ${F}`; x.fillText('LIENHOLDER', 66, by + 48);
+  x.fillStyle = '#14101c'; x.textAlign = 'center'; x.font = `900 112px ${F}`; x.fillText(o.lienholder, TW / 2, by + 152, TW - 120);
+  const hw = Math.min(TW - 120, x.measureText(o.lienholder).width);
+  // signature line at the bottom
+  x.fillStyle = '#14101c'; x.fillRect(60, TH - 54, 380, 5); x.font = `900 30px ${F}`; x.textAlign = 'left'; x.fillText('X', 60, TH - 76); x.fillStyle = '#7d7488'; x.font = `bold 26px ${F}`; x.fillText('AUTHORIZED SIGNATURE', 60, TH - 26);
+  x.lineWidth = 5; x.strokeStyle = '#3a6ee0'; x.beginPath(); x.moveTo(110, TH - 66); x.bezierCurveTo(150, TH - 112, 170, TH - 48, 210, TH - 84); x.bezierCurveTo(240, TH - 112, 250, TH - 56, 300, TH - 78); x.lineTo(380, TH - 74); x.stroke();
+  x.save(); x.translate(TW - 100, TH - 66); x.fillStyle = '#e6c25a'; x.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 44 : 52; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.lineWidth = 4; x.strokeStyle = '#a07a1c'; x.stroke();
+  x.fillStyle = '#7a5a10'; x.font = `900 32px ${F}`; x.textAlign = 'center'; x.fillText('HM', 0, 2); x.restore();
+  // the strike and the stamp
+  const at = o.stamped ? -99 : o.stampAt; if (at == null) return;
