@@ -317,3 +317,53 @@ export function drawStory(x, st, ss = 1.25) {
   const pr = st.progress || [t0, t0 + 5], pk = c01((sec - pr[0]) / Math.max(.01, pr[1] - pr[0]));
   for (let i = 0; i < n; i++) { const bx = 16 + i * (bw + gap); x.fillStyle = 'rgba(255,255,255,.4)'; rr(x, bx, 58, bw, 8, 4); x.fill(); const f = i < cur ? 1 : i === cur ? pk : 0; if (f > 0) { x.fillStyle = '#ffffff'; rr(x, bx, 58, Math.max(8, bw * f), 8, 4); x.fill(); } }
   avatarRing(x, 62, 122, 36, st.poster || st.handle);
+  x.font = `900 38px ${F}`; const hw = Math.min(300, x.measureText(st.handle).width);
+  shadowText(x, st.handle, 118, 122, `900 38px ${F}`, '#ffffff', 'left', 300); shadowText(x, st.time, 132 + hw, 123, `bold 34px ${F}`, '#e4dcec');
+  x.lineWidth = 7; x.lineCap = 'round'; x.strokeStyle = '#ffffff'; x.beginPath(); x.moveTo(546, 104); x.lineTo(578, 136); x.moveTo(578, 104); x.lineTo(546, 136); x.stroke();
+  // the caption sticker: white rounded line pills, big bold black type
+  if (st.caption) {
+    const px = st.captionPx || 74; x.font = `900 ${px}px ${F}`;
+    const lines = wrapRich(x, st.caption, SW - 120, px, mode), lh = px * 1.24, cy0 = SH * (st.captionY ?? (PHOTOS[st.photo] || PHOTOS['ethan-door']).captionY) - (lines.length - 1) * lh / 2;
+    lines.forEach((l, i) => { const w = richW(x, l, px, mode) + 44, y = cy0 + i * lh; rr(x, SW / 2 - w / 2, y - lh / 2 - 2, w, lh + 4, 22); inked(x, '#ffffff', 5); });
+    lines.forEach((l, i) => { const w = richW(x, l, px, mode), y = cy0 + i * lh; rr(x, SW / 2 - w / 2 - 20, y - lh / 2 + 1, w + 40, lh - 2, 20); x.fillStyle = '#ffffff'; x.fill(); });   // hide the seams between pills
+    lines.forEach((l, i) => { x.font = `900 ${px}px ${F}`; richDraw(x, l, SW / 2 - richW(x, l, px, mode) / 2, cy0 + i * lh, px, mode, '#14101c'); });
+  }
+  // bottom bar: someone else's story = Send message + heart + plane; my own = Activity + Seen by row
+  const own = st.own ?? st.seen != null;
+  x.fillStyle = '#1d1530'; x.fillRect(0, PH, SW, SH - PH);
+  if (!own) { rr(x, 22, PH + 26, 400, 72, 36); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(); shadowText(x, 'Send message', 50, PH + 63, `bold 34px ${F}`); heartIcon(x, 476, PH + 64, 46); planeIcon(x, 548, PH + 62, 44); }
+  else { x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.beginPath(); x.ellipse(52, PH + 62, 22, 14, 0, 0, 7); x.stroke(); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(52, PH + 62, 7, 0, 7); x.fill(); shadowText(x, 'Activity', 88, PH + 63, `bold 34px ${F}`); planeIcon(x, 548, PH + 62, 44); heartIcon(x, 476, PH + 64, 46); }
+  if (st.seen) { const s = st.seen, k = c01((sec - (s.at ?? 0)) / .35); if (k > 0) {
+    const y = PH - 108 + (1 - backOut(k)) * 140; x.save(); x.globalAlpha = c01(k * 3);
+    x.font = `900 42px ${F}`; const tw = x.measureText('Seen by ' + s.name).width; rr(x, 20, y, tw + 120, 86, 43); inked(x, '#ffffff', 5);
+    avatarRing(x, 64, y + 43, 30, s.avatar || s.name, false); x.beginPath(); x.arc(64, y + 43, 30, 0, 7); x.lineWidth = 4; x.strokeStyle = INK; x.stroke();
+    x.fillStyle = '#14101c'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `bold 42px ${F}`; x.fillText('Seen by ', 106, y + 45); const sw = x.measureText('Seen by ').width; x.font = `900 42px ${F}`; x.fillText(s.name, 106 + sw, y + 45);
+    x.restore(); } }
+  // the reply: a DM card pops in over the lower photo with a bounce
+  if (st.reply) { const R = st.reply, k = c01((sec - (R.at ?? 0)) / .32); if (k > 0) {
+    const sc = .2 + .8 * backOut(k), Y = Math.round(SH * (R.y ?? .575)), Hh = 330; x.save(); x.translate(SW / 2, Y + Hh / 2); x.scale(sc, sc); x.rotate(-.03 * (1 - k)); x.translate(-SW / 2, -(Y + Hh / 2));
+    x.shadowColor = 'rgba(20,12,30,.45)'; x.shadowBlur = 30; rr(x, 24, Y, SW - 48, Hh, 40); x.fillStyle = '#ffffff'; x.fill(); x.shadowBlur = 0; x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
+    avatarRing(x, 82, Y + 64, 36, R.avatar || R.from, false); x.beginPath(); x.arc(82, Y + 64, 36, 0, 7); x.lineWidth = 4; x.strokeStyle = INK; x.stroke();
+    x.fillStyle = '#14101c'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `900 36px ${F}`; x.fillText(R.from || 'madison', 134, Y + 48, 420); x.fillStyle = '#7d7488'; x.font = `bold 30px ${F}`; x.fillText(R.label || 'replied to your story', 134, Y + 88, 420);
+    rr(x, 56, Y + 130, SW - 112, 170, 85); inked(x, '#efe8f5', 5);
+    let px = R.px || 120; x.font = `900 ${px}px ${F}`; const txt = R.text || '💀💀💀';
+    if (R.fit && richW(x, txt, px, mode) > SW - 150) {   // fit: true (2026-11-14, off by default): a long reply wraps to two lines and shrinks until it fits the pill
+      let L = wrapRich(x, txt, SW - 150, px, mode); while ((L.length > 2 || L.some((l) => richW(x, l, px, mode) > SW - 150)) && px > 24) { px -= 3; x.font = `900 ${px}px ${F}`; L = wrapRich(x, txt, SW - 150, px, mode); }
+      L.forEach((l, i) => { const w = richW(x, l, px, mode); richDraw(x, l, SW / 2 - w / 2, Y + 216 + (i - (L.length - 1) / 2) * px * 1.08, px, mode, '#14101c'); }); }
+    else { const w = richW(x, txt, px, mode); richDraw(x, txt, SW / 2 - w / 2, Y + 216, px, mode, '#14101c'); }
+    x.restore(); } }
+}
+/** Cache key part for the story: the UI moves every frame while the bars fill, so redraw at the frame rate. */
+export function storyKey(st) { return Math.floor(st.sec * 30); }
+
+// =====================================================================================================================
+// 2. loan-paper: the LOAN ASSIGNMENT with the ETHAN COLE stamp
+// =====================================================================================================================
+const PAPER = '#f7f3ea', RED = '#d5322c', TW = 840, TH = 1200, TS = 1.5;
+function stampBox(x, cx, cy, w, h, small, big, rot) {
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = RED; x.fillStyle = RED;
+  x.lineWidth = 16; rr(x, -w / 2, -h / 2, w, h, 26); x.stroke(); x.lineWidth = 6; rr(x, -w / 2 + 20, -h / 2 + 20, w - 40, h - 40, 14); x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 38px ${F}`; x.fillText(small, 0, -h / 2 + 58, w - 80);
+  x.font = `900 132px ${F}`; x.fillText(big, 0, 30, w - 70);
+  x.globalCompositeOperation = 'destination-out'; const R = rng(7); for (let i = 0; i < 70; i++) { x.beginPath(); x.arc((R() - .5) * w, (R() - .5) * h, 1.5 + R() * 4, 0, 7); x.fill(); }   // worn rubber
+  x.restore();
