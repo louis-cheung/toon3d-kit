@@ -3,12 +3,13 @@
 <body><canvas id="gl"></canvas><canvas id="out"></canvas>
 <script type="module">
 import { loadEpisode, makePlayer } from './player.js';
-const q = new URLSearchParams(location.search); const ep = await loadEpisode(q.get('ep'));
+const q = new URLSearchParams(location.search); const ep = await loadEpisode(q.get('ep'), q.get('fps') ? { fps: +q.get('fps') } : {});   // ?fps=60 (render.py --fps, 2026-12-07)
 const sc = parseFloat(q.get('scale') || '1'); ep.meta.w = Math.round(1080 * sc / 2) * 2; ep.meta.h = Math.round(1920 * sc / 2) * 2;
 if (q.get('wide')) { [ep.meta.w, ep.meta.h] = [ep.meta.h, ep.meta.w]; ep.meta.aspect = 16 / 9; }   // ?wide=1 (2026-11-23): a 16:9 still check of a set (captions and overlays keep their 9:16 layout)
 if (q.get('look')) { const v = q.get('look'); ep.meta.look = v === 'none' ? false : v[0] === '{' ? JSON.parse(v) : v; }   // ?look=vibrant (2026-12-03): try a look preset on any episode without editing it (stills.py --look; a JSON object of overrides works too)
 const P = makePlayer(ep, document.getElementById('gl'), document.getElementById('out'));
 window.info = { total: P.total, fps: ep.meta.fps, w: ep.meta.w, h: ep.meta.h, shots: ep.shots.map(s => ({ start: s.start, n: s.n, set: s.set, cuts: (s.cuts || []).map(c => c.at) })) };   // cuts (2026-11-24): each camera cut's shot second, for stills.py --cuts
 window.frame = (f) => P.renderFrame(f).toDataURL('image/jpeg', .92);
+window.frameBlur = (f, n, sh) => P.frameBlur(f, n, sh).toDataURL('image/jpeg', .92);   // render.py --blur N --shutter s (2026-12-07)
 window.ready = true;
 </script></body></html>

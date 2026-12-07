@@ -22,7 +22,7 @@
 //   reaction   { face: 'shock_gasp' } (an ANIME_FACES name): a 1-2 s close-up reaction cut, the face's backdrop fills the screen, one
 //              cast entry (the reacting character), the line said in that emotion. RULES L14, STYLE.md section 2. No set needed.
 //   META.faces 'anime': every character gets the anime face (RULES L1). Keep it on for every new episode.
-export const META = { title: 'Demo: The Man Who Wanted Everything', fps: 30, dof: 'auto', faces: 'anime', captions: 'chunks' };
+export const META = { title: 'Demo: The Man Who Wanted Everything', fps: 30, dof: 'auto', faces: 'anime', headScale: 0.8, headDetail: true, captions: 'chunks' };   // headDetail (2026-12-07): back hair down to the nape and two small ears. headScale 0.8 (Louis, 2026-12-06): head about 35% of body height, so seatmates' heads stop touching; keep it on for every new episode
 
 export const SHOTS = [
   {

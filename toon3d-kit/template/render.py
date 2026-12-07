@@ -2,6 +2,10 @@
   python3 template/render.py episodes/<slug>/episode.js --stills        # one still per shot + contact sheet (fast check)
   python3 template/render.py episodes/<slug>/episode.js                 # all frames -> out.mp4 (refused until tools/gate.py is open)
 Options: --scale 0.5 (draft resolution), --audio voice.mp3 (muxed in), --out <dir>, --frames 0-120, --cpu (software drawing, for a machine with no GPU)
+  --fps 60 (2026-12-07): render at a whole multiple of META.fps; shots keep their META.fps frame count (each 30 fps frame split in two), so
+    the picture stays on voice/mix.wav; counts kept in frames (shakes, flashes, mouth tracks, the character clock) keep their seconds.
+  --blur 8 --shutter .5 (2026-12-07): motion blur, the picture averaged over 8 sub-frames inside a shutter half a frame wide, captions and
+    other 2D overlays drawn once on top, sharp. About N times the render cost. Both off by default: a render without them is unchanged.
 The GPU is the default (2026-11-24): before this, headless Chrome silently fell back to SwiftShader (CPU) even with --gpu, so a
 frame took about 0.8 to 1.1 s; on the Mac's Metal GPU it takes about 0.05 s. The renderer in use is printed at the start.
 """
@@ -9,7 +13,8 @@ import sys, os, base64, argparse, threading, http.server, functools, pathlib, su
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--stills', action='store_true'); a.add_argument('--scale', type=float, default=1.0)
-a.add_argument('--resume', action='store_true', help='Reuse existing frames only after checking sources are unchanged'); a.add_argument('--audio'); a.add_argument('--out'); a.add_argument('--frames'); a.add_argument('--gpu', action='store_true', help='kept for old commands; the GPU is the default now'); a.add_argument('--cpu', action='store_true'); A = a.parse_args()
+a.add_argument('--resume', action='store_true', help='Reuse existing frames only after checking sources are unchanged'); a.add_argument('--audio'); a.add_argument('--out'); a.add_argument('--frames'); a.add_argument('--gpu', action='store_true', help='kept for old commands; the GPU is the default now'); a.add_argument('--cpu', action='store_true')
+a.add_argument('--fps', type=int); a.add_argument('--blur', type=int, default=1); a.add_argument('--shutter', type=float, default=.5); A = a.parse_args()
 ep = pathlib.Path(A.episode).resolve(); A.audio = A.audio or (str(ep.parent / 'voice' / 'mix.wav') if (ep.parent / 'voice' / 'mix.wav').exists() else None); out = pathlib.Path(A.out or ep.parent / 'render'); (out / 'frames').mkdir(parents=True, exist_ok=True)
 if not A.stills:   # the render gate (RULES 20): no frames until the stills passed. tools/gate.py explains it. No override.
     sys.path.insert(0, str(ROOT / 'tools')); import gate; why = gate.problems(ep)
@@ -25,7 +30,7 @@ def save(d, p): pathlib.Path(p).write_bytes(base64.b64decode(d.split(',')[1]))
 with sync_playwright() as p:
     b = p.chromium.launch(args=args); pg = b.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/template/player.html?ep={rel}&scale={A.scale}')
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/template/player.html?ep={rel}&scale={A.scale}' + (f'&fps={A.fps}' if A.fps else ''))
     try: pg.wait_for_function('window.ready===true', timeout=90000)
     except Exception: print('\n'.join(errs)); raise
     gpu = pg.evaluate('(()=>{const c=document.createElement("canvas").getContext("webgl2");const e=c&&c.getExtension("WEBGL_debug_renderer_info");return e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):"unknown"})()'); print('renderer:', gpu)
@@ -43,8 +48,9 @@ with sync_playwright() as p:
         for f in range(lo, hi + 1):
             fp = out / 'frames' / f'f{f:05d}.jpg'
             if A.resume and fp.exists(): continue
-            save(pg.evaluate(f'frame({f})'), fp)
+            save(pg.evaluate(f'frameBlur({f},{A.blur},{A.shutter})' if A.blur > 1 else f'frame({f})'), fp)
             if f % 30 == 0: print(f'frame {f}/{hi}  {(time.time()-t0)/(f-lo+1):.2f}s/frame', flush=True)
+        print(f'{hi - lo + 1} frames in {time.time() - t0:.1f}s ({(time.time() - t0) / max(1, hi - lo + 1):.3f}s/frame' + (f', blur {A.blur} x shutter {A.shutter}' if A.blur > 1 else '') + ')')
         if A.frames:
             print(f'frames {lo}-{hi} -> {out / "frames"}')
         else:

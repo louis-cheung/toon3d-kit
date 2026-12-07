@@ -8,15 +8,19 @@ const { THREE } = L;
 
 const TRANSITION_FRAMES = 7;
 
-export async function loadEpisode(path) {
+export async function loadEpisode(path, opts = {}) {
   const ep = await import(path);
   // sets that declare preload (the realistic sets, 2026-11-23) load their models and textures before the first frame; no other set has one
   for (const n of new Set(ep.SHOTS.map((s) => s.set).filter(Boolean))) { const sp = L.find(n); if (sp?.preload) await sp.preload(); }
-  const fps = ep.META.fps || 30; let start = 0;
+  // opts.fps (render.py --fps, 2026-12-07, off by default): render at another frame rate than META.fps. The voice mix cuts shots on
+  // META.fps frames, so each shot keeps exactly round(sec * META.fps) of those frames (60 fps = each 30 fps frame split in two) and the
+  // picture stays in sync with voice/mix.wav. meta.timebase is then META.fps; everything keyed in frames is converted (see FU below).
+  const base = ep.META.fps || 30, fps = opts.fps || base; let start = 0;
+  if (fps !== base && (fps / base) % 1) throw new Error(`--fps ${fps} must be a whole multiple of META.fps ${base}`);
   // voice/built.json (written by tools/voice.py) makes shot lengths, captions and mouths follow the real audio
   let built = null; try { const r = await fetch(path.replace(/[^/]+$/, 'voice/built.json'), { cache: 'no-store' }); if (r.ok) built = await r.json(); } catch (e) { /* not voiced yet */ }
   if (built && built.shots.length !== ep.SHOTS.length) built = null;
-  const shots = ep.SHOTS.map((s0, i) => { const s = withVoice(s0, built?.shots[i]); const n = Math.round(s.sec * fps); const o = { ...s, i, start, n }; start += n; return o; });
+  const shots = ep.SHOTS.map((s0, i) => { const s = withVoice(s0, built?.shots[i]); const n = fps === base ? Math.round(s.sec * fps) : Math.round(s.sec * base) * (fps / base); const o = { ...s, i, start, n }; start += n; return o; });
   // carryLine (The Turkey remake, 2026-11-22, off by default): a line-less shot right after a shot whose last take runs past its end (the
   // voice shot's negative hold) picks that take up: its captions, speaker tag and mouth continue on this shot's clock, so one take can be
   // split across a cut (Nora's "Dad, he can't / breathe in there!" over the rain reaction cut). The audio is already placed by voice.py.
