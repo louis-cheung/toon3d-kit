@@ -392,3 +392,53 @@ function drawLoan(x, o, sec) {
   x.fillStyle = '#7a5a10'; x.font = `900 32px ${F}`; x.textAlign = 'center'; x.fillText('HM', 0, 2); x.restore();
   // the strike and the stamp
   const at = o.stamped ? -99 : o.stampAt; if (at == null) return;
+  const sk = c01((sec - (at - .42)) / .2); if (sk > 0) { x.strokeStyle = RED; x.lineWidth = 18; x.lineCap = 'round'; x.beginPath(); x.moveTo(TW / 2 - hw / 2 - 20, by + 160); x.lineTo(TW / 2 - hw / 2 - 20 + (hw + 40) * sk, by + 150); x.stroke(); }
+  const k = c01((sec - (at - .14)) / .14); if (k <= 0) return;
+  const settle = sec > at ? Math.sin(Math.PI * c01((sec - at) / .14)) * .06 : 0, s = 1 + 1.5 * (1 - easeOut(k)) - settle;
+  const cy = by + bh + 102;
+  x.save(); x.globalAlpha = .35 + .6 * k; x.translate(TW / 2, cy); x.scale(s, s); x.translate(-TW / 2, -cy); stampBox(x, TW / 2 + 8, cy, TW - 90, 250, 'NEW LIENHOLDER', o.newHolder, -.07 - .06 * (1 - k)); x.restore();
+  if (sec >= at) { const R = rng(3); x.fillStyle = RED; for (let i = 0; i < 16; i++) { const a = R() * Math.PI * 2, d = 360 + R() * 70; x.beginPath(); x.arc(TW / 2 + Math.cos(a) * d * 1.05, cy + Math.sin(a) * d * .42, 3 + R() * 7, 0, 7); x.fill(); } }   // ink specks
+}
+register('loan-paper', {
+  tags: ['paper', 'document', 'loan', 'contract', 'stamp', 'car', 'dealer', 'rich-system'], aliases: ['loan-document', 'lien-paper'],
+  desc: 'The LOAN ASSIGNMENT for Tyler\'s car, a portrait sheet 0.42 x 0.6 m (on a wooden clipboard by default) in big readable type: navy HALE MOTORS FINANCE band, title, VEHICLE: RED CONVERTIBLE, BORROWER: TYLER, BALANCE: $58,000, an optional red 3 PAYMENTS PAST DUE box, then a big boxed LIENHOLDER line reading HALE MOTORS. stampAt: a red line strikes through HALE MOTORS (0.42 to 0.22 s before), then a big red rubber stamp NEW LIENHOLDER / ETHAN COLE slams down under the box at stampAt (drops from 2.5x with a slight turn, settles, ink specks), and the sheet jolts. The stamp is the biggest thing on the page. Faces +z, origin at the sheet centre; the paper is unlit (full brightness, like a sign). Lying flat on a desk: rx -PI/2 (its top then points to -z); rz turns it on the desk (rz PI/2 = top toward -x).',
+  opts: { lienholder: "the old lienholder ('HALE MOTORS')", newHolder: "the stamp's big line ('ETHAN COLE')", stampAt: 'sec the stamp lands (the strike-through draws just before); omit = no stamp', stamped: 'true = already struck and stamped (no animation)',
+    pastDue: 'true = a red "3 PAYMENTS PAST DUE" box (false)', pastDueText: "('3 PAYMENTS PAST DUE')", borrower: "('TYLER')", balance: "('$58,000')", vehicle: "('RED CONVERTIBLE')", clipboard: 'false = the plain sheet (true)', scale: 'overall scale (1)' },
+  inkWidth: .005,
+  build: (opts = {}) => {
+    const o = { lienholder: 'HALE MOTORS', newHolder: 'ETHAN COLE', borrower: 'TYLER', balance: '$58,000', vehicle: 'RED CONVERTIBLE', pastDue: false, pastDueText: '3 PAYMENTS PAST DUE', clipboard: true, ...opts };
+    const g = g0(), body = group(g), sheet = group(body), W = .42, H = .6;   // the root's own transform is the episode's; the jolt moves body
+    put(sheet, G.box(W, H, .004), toon(0xf7f3ea), { noInk: false });
+    const cv = document.createElement('canvas'); cv.width = TW * TS; cv.height = TH * TS; const x = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    put(sheet, G.plane(W, H), glow(0xffffff, { map: tex }), { z: .0026, noInk: true, shadow: false });
+    if (o.clipboard) {
+      put(body, G.rbox(W + .05, H + .07, .012, .012), toon(0xb98552), { y: -.005, z: -.009 });
+      put(body, G.rbox(.15, .055, .022, .008), toon(0xc9ccd6), { y: H / 2 + .005, z: .006 });
+      put(body, G.torus(.022, .005, 16), toon(0x9aa0b0), { y: H / 2 + .045, z: .006 });
+    }
+    let last = null; const key = (sec) => { if (o.stamped || o.stampAt == null) return 0; const u = sec - o.stampAt; return u < -.5 ? 'pre' : u > .3 ? 'post' : Math.round(u * 60); };
+    g.userData.update = (sec) => { const k = key(sec); if (k !== last) { last = k; drawLoan(x, o, sec); tex.needsUpdate = true; }
+      const j = o.stampAt != null && !o.stamped ? c01(1 - (sec - o.stampAt) / .25) * (sec >= o.stampAt ? 1 : 0) : 0;   // the jolt when the stamp lands
+      body.position.z = -.012 * j; body.rotation.z = .025 * j * Math.sin((sec - (o.stampAt || 0)) * 60); };
+    g.userData.update(0); return g;
+  },
+});
+
+// =====================================================================================================================
+// 3. coffee-cup: the free dealership coffee
+// =====================================================================================================================
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+/** Keep obj level in its holder's (the character's) frame, whatever the arm does. No character: does nothing. */
+function levelTo(obj, local) {
+  let r = obj.parent; while (r && !r.userData.rig) r = r.parent; if (!r) return;
+  obj.parent.updateWorldMatrix(true, false); obj.parent.getWorldQuaternion(_qa); r.getWorldQuaternion(_qb);
+  obj.quaternion.copy(_qa.invert().multiply(_qb)); if (local) obj.quaternion.multiply(local);
+}
+const flatC = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c), toneMapped: false });
+register('coffee-cup', {
+  tags: ['coffee', 'cup', 'drink', 'dealer', 'hand', 'rich-system'], aliases: ['paper-cup', 'dealership-coffee'],
+  desc: 'The free dealership coffee: a white paper cup (0.16 m tall) with a white lid and sip hole, a thin gold stripe, and a kraft sleeve with a small gold HM seal. Origin at the grip: the cup sits just in front of the origin (+z) with the sleeve at hand height, so attach {cast, hand: \'R\'} with at [0, 0, 0] puts it in the fist; it keeps itself upright in the holder\'s frame. Free-standing it faces +z (the HM seal) with its base at y -0.07. splash: true = coffee keeps sloshing out of the lid (looping drops, for a running shot); [t0, t1] = one burst. spill: a brown drip trail down the front.',
+  opts: { stride: 'with splash true: bursts per second, all the drops leave together on every running stride (0 = the old even loop)', splash: 'true = looping drops flying up out of the lid and falling | [t0, t1] one burst over that span | false (default)', spill: 'true = brown drip trails down the front (false)', yaw: 'rad: turn the cup in its holder\'s frame (0 = HM seal forward)', grip: '[x, y, z] cup centre from the grip point ([0, 0, .058])', upright: 'true (default) = stays level when held', scale: 'overall scale (1), applied by the registry' },
+  inkWidth: .004,
+  build: ({ splash = false, spill = false, yaw = 0, grip = [0, 0, .058], upright = true, stride = 0 } = {}) => {
