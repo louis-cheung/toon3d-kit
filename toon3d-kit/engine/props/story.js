@@ -442,3 +442,34 @@ register('coffee-cup', {
   opts: { stride: 'with splash true: bursts per second, all the drops leave together on every running stride (0 = the old even loop)', splash: 'true = looping drops flying up out of the lid and falling | [t0, t1] one burst over that span | false (default)', spill: 'true = brown drip trails down the front (false)', yaw: 'rad: turn the cup in its holder\'s frame (0 = HM seal forward)', grip: '[x, y, z] cup centre from the grip point ([0, 0, .058])', upright: 'true (default) = stays level when held', scale: 'overall scale (1), applied by the registry' },
   inkWidth: .004,
   build: ({ splash = false, spill = false, yaw = 0, grip = [0, 0, .058], upright = true, stride = 0 } = {}) => {
+    const g = g0(), lv = group(g), cup = group(lv, { x: grip[0], y: grip[1], z: grip[2] });
+    const Hc = .145, rb = .032, rt = .043, yb = -.07, rAt = (h) => rb + (rt - rb) * h / Hc;
+    const bodyTex = ctex(256, 128, (x, w, h) => { x.fillStyle = '#f6f3ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#e6c25a'; x.fillRect(0, 10, w, 8); x.fillStyle = '#c9a23e'; x.fillRect(0, 22, w, 3); }, { key: 'coffee-body' });
+    put(cup, G.cyl(rt, rb, Hc, 28), toon(0xffffff, { map: bodyTex }), { y: yb + Hc / 2 });
+    const sleeveTex = ctex(512, 128, (x, w, h) => { x.fillStyle = '#b98552'; x.fillRect(0, 0, w, h); x.fillStyle = '#a5733f'; for (let i = 0; i < 26; i++) x.fillRect(i * 20, 0, 4, h);
+      x.fillStyle = '#e6c25a'; x.beginPath(); x.arc(w / 2, h / 2, 44, 0, 7); x.fill(); x.lineWidth = 6; x.strokeStyle = '#7a5a10'; x.stroke(); x.fillStyle = '#5a3c10'; x.font = '900 46px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HM', w / 2, h / 2 + 2); }, { key: 'coffee-sleeve' });
+    const s0 = .03, s1 = .088; put(cup, new THREE.CylinderGeometry(rAt(s1) + .0016, rAt(s0) + .0016, s1 - s0, 28, 1, true, -Math.PI, Math.PI * 2), toon(0xffffff, { map: sleeveTex, side: THREE.DoubleSide }), { y: yb + (s0 + s1) / 2, noInk: true });   // the body's ink already rings it
+    const top = yb + Hc; put(cup, G.cyl(rt + .004, rt + .003, .011, 28), toon(0xffffff), { y: top + .004 });
+    put(cup, G.cyl(rt - .004, rt + .002, .012, 28), toon(0xf6f3ee), { y: top + .014 });
+    put(cup, G.rbox(.022, .006, .01, .003), toon(0x3a2a30), { y: top + .0205, z: rt * .55, noInk: true });   // sip hole
+    const brown = flatC(0x6b3a1e), drip = flatC(0x5a2e16);
+    if (spill) for (const [a, len] of [[-.75, .045], [.62, .08], [.9, .03]]) { const h0 = Hc - .002, r0 = rAt(h0 - len / 2) + .001;
+      put(cup, G.cap(.0034, len, 8), drip, { x: Math.sin(a) * r0, y: yb + h0 - len / 2, z: Math.cos(a) * r0, s: [1, 1, .45], ry: a, noInk: true });
+      put(cup, G.sph(.0058, 12, 10), drip, { x: Math.sin(a) * (rAt(h0 - len) + .002), y: yb + h0 - len - .003, z: Math.cos(a) * (rAt(h0 - len) + .002), s: [1, 1.25, .7], ry: a, noInk: true }); }
+    let tick = null;
+    if (splash) { const R = rng(11), N = 12, drops = [], loop = splash === true, P = loop && stride ? 1 / stride : .58;   // stride (Ep 2 v2): a burst on every running stride, stride = bursts per second
+      const crown = group(cup, { y: top + .022, z: rt * .5 }); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; put(crown, G.sph(.0062, 10, 8), brown, { x: Math.cos(a) * .012, z: Math.sin(a) * .01, y: .007, s: [.7, 2.1, .7], rz: -Math.cos(a) * .6, rx: Math.sin(a) * .6 }); }
+      put(crown, G.sph(.011, 12, 10), brown, { s: [1.2, .5, 1.1] });
+      for (let i = 0; i < N; i++) drops.push({ m: put(cup, G.sph(.0055 + R() * .0055, 10, 8), brown, { s: [1, 1.3, 1] }), vx: (R() - .5) * .45, vy: .75 + R() * .6, vz: (R() - .5) * .4 - .15, ph: stride ? (i / N) * .3 : i / N, at: (R() - .5) * .02 });
+      tick = (sec) => {
+        const ck = loop ? 1 : c01((sec - splash[0]) / .08) * c01((splash[1] + .2 - sec) / .2); crown.visible = ck > 0; crown.scale.setScalar(Math.max(.01, ck * (1 + .25 * Math.sin(sec * 23))));
+        for (const d of drops) { let u;
+          if (loop) u = ((sec / P + d.ph) % 1 + 1) % 1 * P; else u = sec - (splash[0] + (splash[1] - splash[0]) * d.ph);
+          const vis = loop || (u > 0 && u < .75); d.m.visible = vis; if (!vis) continue;
+          d.m.position.set(d.vx * u, top + .02 + d.vy * u - 3.4 * u * u, rt * .5 + d.vz * u + d.at); d.m.scale.setScalar(loop ? 1 - .45 * (u / P) : 1); } };
+    }
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); lv.quaternion.copy(q);
+    g.userData.update = (sec) => { if (upright) levelTo(lv, q); tick?.(sec); };
+    g.userData.update(0); return g;
+  },
+});
