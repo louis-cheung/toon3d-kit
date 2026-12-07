@@ -28,7 +28,8 @@ export async function loadEpisode(path, opts = {}) {
     const p = shots[o.i - 1], ps = p.n / fps, tail = (p.talk || []).filter((l) => l.start + l.dur > ps).map((l) => ({ ...l, start: l.start - ps }));
     if (tail.length) { o.talk = tail; o.caption = tail.map((l) => l.words.map((w) => w[0]).join(' ')).join(' '); o.words = tail.flatMap((l) => l.words.map(([w, t]) => [w, l.start + t])); }
   }
-  return { meta: { fps, w: 1080, h: 1920, ...ep.META }, shots, total: start };
+  const meta = { fps, w: 1080, h: 1920, ...ep.META }; if (fps !== base) { meta.fps = fps; meta.timebase = base; }
+  return { meta, shots, total: start };
 }
 
 /** A shot with `lines: [{who, text}]` gets its length, caption words and talk track from the voice.
