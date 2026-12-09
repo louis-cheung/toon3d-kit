@@ -92,3 +92,28 @@ function person(x, o) {
   head(x, cx, cy, r, o);
 }
 
+// ---------- the red convertible (side view, nose to the RIGHT) ----------
+function convertible(x, cx, gy, L, t, driver) {
+  const s = L / 320; x.save(); x.translate(cx, gy); x.scale(s, s); const lw = 6;
+  const bob = Math.sin(t * 22) * 1.5;
+  x.fillStyle = 'rgba(30,20,40,.3)'; x.beginPath(); x.ellipse(0, 4, 170, 14, 0, 0, 7); x.fill();   // its shadow on the road
+  x.translate(0, bob);
+  // the driver sits in the cockpit (behind the windshield), drawn before the body so the door hides his legs
+  if (driver) driver(x);
+  // body
+  x.beginPath(); x.moveTo(-160, -36); x.quadraticCurveTo(-164, -74, -128, -78); x.lineTo(-40, -82); x.quadraticCurveTo(10, -84, 40, -80); x.lineTo(110, -74);
+  x.quadraticCurveTo(160, -70, 164, -44); x.quadraticCurveTo(166, -22, 146, -20); x.lineTo(-142, -20); x.quadraticCurveTo(-162, -20, -160, -36); x.closePath(); inked(x, '#e0352d', lw);
+  x.save(); x.clip(); x.fillStyle = '#b8242a'; x.fillRect(-170, -40, 340, 24); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.moveTo(-130, -72); x.quadraticCurveTo(0, -80, 120, -66); x.lineTo(120, -62); x.quadraticCurveTo(0, -74, -130, -66); x.closePath(); x.fill(); x.restore();
+  limb(x, [[-140, -50], [140, -48]], 3, '#ffffff');                                              // chrome side line
+  limb(x, [[-40, -82], [-40, -24]], 3, '#8a1a22'); ell(x, -60, -56, 8, 3, '#d9dce6', 2);            // door seam and handle
+  poly(x, [[20, -80], [52, -124], [62, -122], [36, -80]], 'rgba(191,230,242,.75)', 5);              // windshield, raked back
+  ell(x, 156, -54, 7, 9, '#ffe36a', 3); x.fillStyle = 'rgba(255,240,170,.5)'; x.beginPath(); x.moveTo(160, -58); x.lineTo(230, -78); x.lineTo(230, -30); x.lineTo(160, -50); x.fill();   // headlight beam
+  rr(x, -164, -64, 10, 14, 3, '#ff5a4a', 3);                                                         // tail light
+  // wheels with spinning spokes
+  for (const wx of [-100, 104]) { ell(x, wx, -20, 30, 30, '#221a2c', lw); ell(x, wx, -20, 15, 15, '#d9dce6', 4);
+    x.save(); x.translate(wx, -20); x.rotate(t * 30); x.lineWidth = 3; x.strokeStyle = '#7a7f96'; for (let i = 0; i < 5; i++) { x.rotate(Math.PI * 2 / 5); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, 13); x.stroke(); } x.restore(); }
+  // exhaust puffs behind
+  for (let i = 0; i < 3; i++) { const q = (t * 2.5 + i / 3) % 1; x.globalAlpha = .7 * (1 - q); ell(x, -170 - q * 120, -26 - q * 20, 8 + q * 18, 6 + q * 14, '#ffffff', 0); } x.globalAlpha = 1;
+  x.restore();
+}
+
