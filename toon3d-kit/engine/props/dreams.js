@@ -67,3 +67,28 @@ function head(x, cx, cy, r, o = {}) {
   } else if (o.hair === 'bun') {
     x.beginPath(); x.moveTo(...P(-.9, -.1)); x.quadraticCurveTo(...P(-.95, -1.0), ...P(0, -1.05)); x.quadraticCurveTo(...P(.95, -1.0), ...P(.9, -.1)); x.quadraticCurveTo(...P(.5, -.6), ...P(0, -.62)); x.quadraticCurveTo(...P(-.5, -.6), ...P(-.9, -.1)); x.closePath(); inked(x, hc, lw);
   } else if (o.hair === 'curly') { for (let i = 0; i < 8; i++) { const a = Math.PI * (1.0 + i * .143); ell(x, cx + Math.cos(a) * r * .9, cy + Math.sin(a) * r * .92, r * .3, r * .3, hc, lw * .8); } }
+  if (o.earrings) for (const s of [-1, 1]) { x.lineWidth = r * .06; x.strokeStyle = o.earrings; x.beginPath(); x.arc(cx + s * r * .86, cy + r * .42, r * .13, 0, 7); x.stroke(); }
+}
+/** A whole flat person. o: head opts plus body (colour), kind 'hoodie' | 'tee' | 'dress' | 'shirt' | 'tank', pattern (stripe colour), hood, strings,
+ *  arms [[[hx, hy], [ex, ey]?], [...]] (left, right; elbow optional), legs [[fx, fy], [fx, fy]] or null (hidden), r = head half-height. */
+function person(x, o) {
+  const { r } = o, cx = o.x, cy = o.y, bw = r * 1.3, bh = r * 1.6, by = cy + r * .86, lw = r * .11;
+  const sh = [[cx - bw * .4, by + bh * .2], [cx + bw * .4, by + bh * .2]], hip = [[cx - bw * .22, by + bh * .92], [cx + bw * .22, by + bh * .92]];
+  if (o.legs) o.legs.forEach((f, i) => { limb(x, [hip[i], f], lw); ell(x, f[0] + (i ? 1 : -1) * r * .1, f[1], r * .22, r * .12, INK, 0); });
+  const body = o.body || '#3c7be0';
+  if (o.kind === 'dress') { x.beginPath(); x.moveTo(cx - bw * .42, by + r * .1); x.quadraticCurveTo(cx - bw * .5, by + bh * .5, cx - bw * .72, by + bh * 1.05); x.lineTo(cx + bw * .72, by + bh * 1.05); x.quadraticCurveTo(cx + bw * .5, by + bh * .5, cx + bw * .42, by + r * .1); x.quadraticCurveTo(cx, by - r * .1, cx - bw * .42, by + r * .1); x.closePath(); inked(x, body, lw); }
+  else { x.beginPath(); x.roundRect(cx - bw / 2, by, bw, bh, bw * .46); inked(x, body, lw); }
+  x.save(); x.beginPath(); if (o.kind === 'dress') { x.rect(cx - bw, by, bw * 2, bh * 1.1); } else x.roundRect(cx - bw / 2, by, bw, bh, bw * .46); x.clip();
+  if (o.pattern) { x.fillStyle = o.pattern; for (let i = 0; i < 6; i++) x.fillRect(cx - bw, by + bh * (.12 + i * .18), bw * 2, bh * .06); }
+  if (o.kind === 'shirt') { x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { x.beginPath(); x.arc(cx - bw / 2 + i * bw / 5, by + j * bh / 5, r * .06, 0, 7); x.fill(); } }
+  if (o.kind === 'hoodie') { x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.roundRect(cx - bw * .3, by + bh * .55, bw * .6, bh * .25, r * .1); x.fill(); }
+  x.fillStyle = 'rgba(30,18,40,.16)'; x.fillRect(cx + bw * .18, by, bw, bh * 1.2);   // the drawn shade on the side away from the key
+  x.restore();
+  if (o.kind === 'hoodie') { ell(x, cx, by + r * .08, bw * .46, r * .24, o.hood || '#ef7d2a', lw * .8); ell(x, cx, by + r * .08, bw * .28, r * .12, '#c95d18', 0);
+    for (const s of [-1, 1]) limb(x, [[cx + s * r * .16, by + r * .16], [cx + s * r * .2, by + r * .7]], r * .07, o.strings || '#f6f2e8'); }
+  if (o.necklace) { x.lineWidth = r * .06; x.strokeStyle = o.necklace; x.beginPath(); x.arc(cx, by - r * .1, r * .32, .3, Math.PI - .3); x.stroke(); }
+  const arms = o.arms || [[[cx - bw * .7, by + bh * .9]], [[cx + bw * .7, by + bh * .9]]];
+  arms.forEach((a, i) => { if (!a) return; const [h, e] = a; limb(x, e ? [sh[i], e, h] : [sh[i], h], lw); ell(x, h[0], h[1], r * .2, r * .2, INK, 0); });
+  head(x, cx, cy, r, o);
+}
+
