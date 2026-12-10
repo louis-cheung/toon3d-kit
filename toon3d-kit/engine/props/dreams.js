@@ -142,3 +142,28 @@ export function paintCarDream(x, t, W = 800, H = 520) {
   convertible(x, carX, 448, 430, t, (c) => {
     const wave = Math.sin(t * 7) * 10;
     person(c, { x: 14, y: -146, r: 40, ...ETHAN, kind: 'hoodie', shades: true, face: 'grin', blow: .9, legs: null,
+      arms: [[[-46, -228 + wave], [-58, -170]], [[68, -96], [52, -98]]] });   // left arm up waving, right hand on the wheel
+    limb(c, [[52, -110], [60, -88]], 7, INK); ell(c, 56, -100, 14, 14, null, 5);                 // the wheel
+  });
+  // bills flying out behind
+  const r = prng(4);
+  for (let i = 0; i < 9; i++) { const ph = r(), sp = .6 + r() * .6, q = (t * sp + ph) % 1, bx = carX - 30 - q * 520, by = 260 - Math.sin(q * Math.PI) * 120 + r() * 60;
+    x.save(); x.translate(bx, by); x.rotate(t * 5 + i); x.scale(Math.cos(t * 7 + i) * .3 + .8, 1); rr(x, -22, -12, 44, 24, 3, '#6fcf6a', 3); x.fillStyle = '#2f7a3a'; x.font = '900 18px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('$', 0, 1); x.restore(); }
+}
+
+// ---------- the yacht ----------
+/** Side view, bow to the RIGHT. cx = midships, wy = waterline, L = length. dancers: [{...person opts, dx, phase}] on the top deck. */
+function yacht(x, cx, wy, L, t, o = {}) {
+  const s = L / 600; x.save(); x.translate(cx, wy); x.scale(s, s); const lw = 6 / Math.max(.6, s);
+  const bob = Math.sin(t * 1.6) * 3; x.translate(0, bob); x.rotate(Math.sin(t * 1.2) * .006);
+  // wake and bow spray
+  x.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 6; i++) { const q = (t * .8 + i / 6) % 1; x.globalAlpha = .8 * (1 - q); ell(x, -300 - q * 220, 6 + q * 6, 30 + q * 40, 6 + q * 4, '#ffffff', 0); } x.globalAlpha = 1;
+  for (let i = 0; i < 4; i++) { const q = (t * 1.6 + i / 4) % 1; x.globalAlpha = 1 - q; ell(x, 300 + q * 40, -10 - q * 26, 10 + q * 8, 8 + q * 6, '#ffffff', 0); } x.globalAlpha = 1;
+  // hull: a long sleek white wedge, navy boot stripe, a gold pinstripe, portholes
+  x.beginPath(); x.moveTo(-300, -70); x.lineTo(250, -78); x.quadraticCurveTo(320, -80, 340, -66); x.quadraticCurveTo(300, -10, 240, 10); x.lineTo(-270, 10); x.quadraticCurveTo(-298, 0, -300, -70); x.closePath(); inked(x, '#fbfbff', lw);
+  x.save(); x.clip(); x.fillStyle = '#1c2a6a'; x.fillRect(-320, -6, 680, 30); x.fillStyle = '#e6c25a'; x.fillRect(-320, -14, 680, 5); x.fillStyle = 'rgba(160,170,210,.35)'; x.fillRect(-320, -40, 680, 26); x.restore();
+  for (let i = 0; i < 9; i++) ell(x, -220 + i * 50, -42, 7, 7, '#6fc8ff', 3);
+  // main deck cabin with a long dark window band
+  x.beginPath(); x.moveTo(-250, -70); x.lineTo(-250, -138); x.lineTo(150, -138); x.quadraticCurveTo(210, -134, 240, -76); x.closePath(); inked(x, '#ffffff', lw);
+  x.beginPath(); x.moveTo(-230, -88); x.lineTo(-230, -120); x.lineTo(140, -120); x.quadraticCurveTo(178, -116, 196, -88); x.closePath(); inked(x, '#26337e', lw * .7);
+  x.save(); x.clip(); x.fillStyle = 'rgba(255,200,120,.75)'; for (let i = 0; i < 7; i++) x.fillRect(-214 + i * 56, -114, 30, 22); x.fillStyle = 'rgba(255,255,255,.45)'; x.beginPath(); x.moveTo(-180, -120); x.lineTo(-140, -120); x.lineTo(-170, -88); x.lineTo(-210, -88); x.fill(); x.restore();
