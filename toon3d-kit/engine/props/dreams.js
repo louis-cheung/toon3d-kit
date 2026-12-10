@@ -192,3 +192,26 @@ function sunsetSea(x, W, H, horizon, t, sunX) {
   // birds
   x.strokeStyle = INK; x.lineWidth = 3; for (let i = 0; i < 3; i++) { const bx = ((i * 230 + t * 40) % (W + 100)) - 50, by = horizon * (.25 + i * .12); x.beginPath(); x.moveTo(bx - 12, by); x.quadraticCurveTo(bx - 6, by - 8, bx, by); x.quadraticCurveTo(bx + 6, by - 8, bx + 12, by); x.stroke(); }
   // the sea with the sun's reflection
+  x.fillStyle = grad(x, horizon, H, ['#5a2a8a', '#2a3a9a', '#1a2a6a']); x.fillRect(0, horizon, W, H - horizon);
+  for (let i = 0; i < 14; i++) { const yy = horizon + 6 + i * i * 1.6, w = 120 - i * 4 + Math.sin(t * 3 + i) * 16; x.fillStyle = `rgba(255,${190 - i * 6},110,${.85 - i * .05})`; x.fillRect(sunX - w / 2 + Math.sin(t * 2 + i * 1.3) * 10, yy, w, 4); }
+  x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 16; i++) { const sx = ((i * 131 - t * 20) % W + W) % W, sy = horizon + 20 + (i * 37) % (H - horizon - 20); x.fillRect(sx, sy, 20, 2); }
+}
+const CROWD = [
+  { dx: -150, hair: 'long', hairColor: '#f2c94c', body: '#ff4f8a', kind: 'dress', face: 'whoop', lashes: true, earrings: '#ffd23f', phase: .4, up: true },
+  { dx: -95, hair: 'quiff', hairColor: '#2a1a14', body: '#3fd0ff', kind: 'shirt', face: 'grin', phase: 1.6 },
+  { dx: 95, hair: 'bob', hairColor: '#1e1a30', body: '#ffd23f', kind: 'dress', face: 'open', lashes: true, earrings: '#ffd23f', phase: 2.3, up: true },
+  { dx: 150, hair: 'curly', hairColor: '#4a2a1a', body: '#7bd65a', kind: 'shirt', face: 'whoop', phase: .9 },
+  { dx: -42, hair: 'bun', hairColor: '#b4442a', body: '#b48ae0', kind: 'dress', face: 'grin', lashes: true, phase: 3.1, up: true, r: 24 },
+  { dx: 44, hair: 'long', hairColor: '#6a3d22', body: '#ff8a3c', kind: 'dress', face: 'whoop', lashes: true, earrings: '#ffffff', phase: 1.1, r: 24 },
+];
+/** Thought-cloud picture: the yacht party at sunset. 800 x 520. */
+export function paintYachtDream(x, t, W = 800, H = 520) {
+  sunsetSea(x, W, H, 300, t, 600);
+  // Ethan in the middle of the deck, bigger, sunglasses, arms up; the crowd dancing round him
+  yacht(x, 400, 410, 560, t, { dancers: [...CROWD, { dx: 0, r: 32, ...ETHAN, kind: 'hoodie', shades: true, face: 'grin', phase: 0, up: true }] });
+  // confetti
+  const r = prng(3), C = ['#ff4f7a', '#ffd23f', '#3fd0ff', '#7bd65a', '#b48ae0', '#ffffff']; for (let i = 0; i < 46; i++) { const px = r() * W, sp = 50 + r() * 70, py = (r() * H + t * sp) % (H + 20) - 10;
+    x.save(); x.translate(px + Math.sin(t * 3 + i) * 10, py); x.rotate(t * 4 + i); x.fillStyle = C[i % C.length]; x.fillRect(-6, -3, 12, 6); x.restore(); }
+  for (let i = 0; i < 6; i++) { const k = (t * .9 + i / 6) % 1; star4(x, 200 + i * 80, 120 + Math.sin(i * 2.1) * 50, 12 * Math.sin(k * Math.PI), '#ffffff'); }
+}
+
