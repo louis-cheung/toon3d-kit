@@ -117,3 +117,28 @@ function convertible(x, cx, gy, L, t, driver) {
   x.restore();
 }
 
+/** Thought-cloud picture: the car. 800 x 520, t = seconds since it appeared. */
+export function paintCarDream(x, t, W = 800, H = 520) {
+  // golden-hour coast: sky, sun, sea, a far headland, palms whipping past, the road
+  x.fillStyle = grad(x, 0, H * .62, ['#2f7fe8', '#6fb8ff', '#ffd2a0']); x.fillRect(0, 0, W, H);
+  x.save(); x.globalAlpha = .35; x.translate(640, 90); x.rotate(t * .25); for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.fillStyle = '#fff4c0'; x.beginPath(); x.moveTo(0, 0); x.lineTo(-24, 420); x.lineTo(24, 420); x.fill(); } x.restore();
+  ell(x, 640, 90, 46, 46, '#fff1a0', 6); ell(x, 640, 90, 30, 30, '#ffe066', 0);
+  for (const [a, b, s] of [[120, 70, 1], [360, 120, .7]]) { const dx = (-t * 30 * s) % 900; for (const [px, py, pr] of [[0, 0, 26], [30, -10, 32], [64, 2, 24]]) ell(x, ((a + dx + px + 900) % 900) - 50, b + py * s, pr * s, pr * s * .8, '#ffffff', 0); }
+  x.fillStyle = '#9a6ad0'; x.beginPath(); x.moveTo(0, 300); x.quadraticCurveTo(120, 230, 260, 290); x.lineTo(260, 330); x.lineTo(0, 330); x.fill();   // headland
+  x.fillStyle = grad(x, 290, 340, ['#2a9ee0', '#1f6fd0']); x.fillRect(0, 300, W, 40);   // the sea
+  x.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 9; i++) { const sx = ((i * 97 - t * 60) % W + W) % W; x.fillRect(sx, 312 + (i % 3) * 8, 26, 3); }
+  x.fillStyle = '#e8c48a'; x.fillRect(0, 336, W, 30); x.fillStyle = '#c99a5a'; x.fillRect(0, 360, W, 8);   // sand verge
+  // palms (parallax, fast)
+  for (let i = 0; i < 4; i++) { const px = ((i * 260 - t * 520) % 1040 + 1040) % 1040 - 120, base = 372;
+    limb(x, [[px, base], [px + 8, base - 70], [px + 22, base - 140]], 14, INK); limb(x, [[px, base], [px + 8, base - 70], [px + 22, base - 140]], 8, '#a0683a');
+    for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * .55 + Math.sin(t * 6 + k) * .08; x.save(); x.translate(px + 22, base - 140); x.rotate(a); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(40, -18, 78, 6); x.quadraticCurveTo(40, 4, 0, 0); inked(x, '#2fae5a', 4); x.restore(); } }
+  // road
+  x.fillStyle = '#4a4458'; x.fillRect(0, 366, W, H - 366); x.fillStyle = '#5a5470'; x.fillRect(0, 366, W, 10);
+  x.fillStyle = '#ffd23f'; for (let i = 0; i < 8; i++) { const dx = ((i * 140 - t * 900) % 1120 + 1120) % 1120 - 160; x.fillRect(dx, 452, 80, 9); }
+  // speed lines
+  x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 5; x.lineCap = 'round'; for (let i = 0; i < 6; i++) { const yy = 150 + i * 42, xx = ((i * 211 - t * 700) % 900 + 900) % 900 - 100; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + 70 + (i % 3) * 30, yy); x.stroke(); }
+  // the car and Ethan in it
+  const carX = 400 + Math.sin(t * 1.3) * 10;
+  convertible(x, carX, 448, 430, t, (c) => {
+    const wave = Math.sin(t * 7) * 10;
+    person(c, { x: 14, y: -146, r: 40, ...ETHAN, kind: 'hoodie', shades: true, face: 'grin', blow: .9, legs: null,
