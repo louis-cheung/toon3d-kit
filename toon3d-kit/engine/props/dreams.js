@@ -215,3 +215,28 @@ export function paintYachtDream(x, t, W = 800, H = 520) {
   for (let i = 0; i < 6; i++) { const k = (t * .9 + i / 6) % 1; star4(x, 200 + i * 80, 120 + Math.sin(i * 2.1) * 50, 12 * Math.sin(k * Math.PI), '#ffffff'); }
 }
 
+/** Story photo 'ethan-yacht' (600 x 1080): his selfie on the yacht deck at sunset, peace sign, the party behind him. */
+export function paintYachtStory(x, W = 600, H = 1080) {
+  const t = 0;
+  sunsetSea(x, W, H, 560, t, 420);
+  // a second yacht far off, the marina lights on the far shore
+  x.fillStyle = '#2a1a5a'; x.fillRect(0, 548, W, 12); x.fillStyle = '#ffd98a'; for (let i = 0; i < 30; i++) x.fillRect(i * 21 + 4, 550 + (i % 3) * 3, 6, 4);
+  yacht(x, 120, 600, 220, .7, {});
+  // the deck he is standing on: teak boards and a glass rail, close
+  x.fillStyle = grad(x, 760, H, ['#c98a52', '#9a5e34']); x.fillRect(0, 760, W, H - 760); x.strokeStyle = 'rgba(60,30,20,.45)'; x.lineWidth = 3; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(i * 90 - 200, H); x.lineTo(W / 2 + (i - 4) * 30, 760); x.stroke(); }
+  x.fillStyle = 'rgba(160,220,255,.25)'; x.fillRect(0, 640, W, 120); limb(x, [[0, 640], [W, 640]], 10, INK); limb(x, [[0, 640], [W, 640]], 5, '#e9ecf6'); for (let i = 0; i < 6; i++) limb(x, [[i * 120 + 20, 640], [i * 120 + 20, 760]], 6, '#e9ecf6');
+  // the party behind him, dancing (smaller, on the deck behind the rail)
+  const party = [{ x: 70, hair: 'long', hairColor: '#f2c94c', body: '#ff4f8a', kind: 'dress', face: 'whoop', lashes: true }, { x: 170, hair: 'quiff', hairColor: '#2a1a14', body: '#3fd0ff', kind: 'shirt', face: 'grin' },
+    { x: 470, hair: 'bob', hairColor: '#1e1a30', body: '#ffd23f', kind: 'dress', face: 'open', lashes: true }, { x: 545, hair: 'curly', hairColor: '#4a2a1a', body: '#7bd65a', kind: 'shirt', face: 'whoop' }];
+  party.forEach((p, i) => person(x, { ...p, y: 600 - (i % 2) * 14, r: 34, arms: [[[p.x - 40, 540 - (i % 2) * 20]], [[p.x + 42, 534]]], legs: null }));
+  // string lights across the top of the frame
+  x.lineWidth = 3; x.strokeStyle = INK; x.beginPath(); x.moveTo(-10, 120); x.quadraticCurveTo(300, 260, 610, 110); x.stroke();
+  for (let i = 1; i < 12; i++) { const u = i / 12, px = (1 - u) ** 2 * -10 + 2 * u * (1 - u) * 300 + u * u * 610, py = (1 - u) ** 2 * 120 + 2 * u * (1 - u) * 260 + u * u * 110;
+    x.fillStyle = 'rgba(255,220,120,.35)'; x.beginPath(); x.arc(px, py + 12, 18, 0, 7); x.fill(); ell(x, px, py + 12, 8, 10, ['#fff1a0', '#ff8ac0', '#8ff0ff'][i % 3], 3); }
+  // Ethan, big, selfie: sunglasses, a huge grin, peace sign
+  const cx = 300, cy = 780, r = 118;
+  person(x, { x: cx, y: cy, r, ...ETHAN, kind: 'hoodie', shades: true, face: 'grin', legs: null, arms: [[[cx - r * 1.5, cy + r * 2.6]], [[cx + r * 1.15, cy - r * .15], [cx + r * 1.35, cy + r * 1.2]]] });
+  // the peace sign: two fingers up from the raised fist
+  const hx = cx + r * 1.15, hy = cy - r * .15;
+  for (const a of [-.25, .2]) { x.save(); x.translate(hx, hy); x.rotate(a); x.beginPath(); x.roundRect(-r * .07, -r * .5, r * .14, r * .45, r * .07); inked(x, INK, 0); x.restore(); }
+  // sparkles
