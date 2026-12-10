@@ -240,3 +240,28 @@ export function paintYachtStory(x, W = 600, H = 1080) {
   const hx = cx + r * 1.15, hy = cy - r * .15;
   for (const a of [-.25, .2]) { x.save(); x.translate(hx, hy); x.rotate(a); x.beginPath(); x.roundRect(-r * .07, -r * .5, r * .14, r * .45, r * .07); inked(x, INK, 0); x.restore(); }
   // sparkles
+  for (const [sx, sy, ss] of [[80, 330, 16], [520, 260, 12], [470, 420, 10]]) star4(x, sx, sy, ss, '#ffffff');
+}
+
+export const DREAMS = { car: paintCarDream, yacht: paintYachtDream };
+
+// ---------- face-shades: black sunglasses worn on a flat head (attach to the head) ----------
+register('face-shades', {
+  kind: 'prop', tags: ['sunglasses', 'shades', 'glasses', 'rich', 'cool', 'rich-system', 'wearable'], aliases: ['sunglasses', 'shades'],
+  desc: 'Black sunglasses worn over the eyes of a flat Rich System bean (Ethan on the yacht). Two rounded dark lenses that curve with the egg head, a bridge, thin arms back to the ears, a hard white glint and a pink sunset sheen on each lens. Attach to the head: { attach: { cast, hand: \'headPt\' }, at: [0, .03, 0] } (origin = the head centre; the lenses sit on the face surface at R .42). pop [t0, t1]: they drop onto the face from above.',
+  opts: { color: 'lens colour (0x17121f)', frame: 'frame colour (0x17121f)', size: 'scale (1)', glint: 'false = no glint', drop: '[t0, t1] seconds: they slide down onto the face from above the head (null = on)' },
+  build: ({ color = 0x17121f, frame = 0x17121f, size = 1, glint = true, drop = null } = {}) => {
+    const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.scale.setScalar(size);
+    const R = .432, lens = toon(color), fr = toon(frame);
+    for (const s of [-1, 1]) {
+      const a = s * .37, piv = new THREE.Group(); piv.rotation.y = a; piv.rotation.x = -.06; inner.add(piv);
+      const shape = new THREE.Shape(), w = .1, h = .068; shape.moveTo(-w, h * .2); shape.quadraticCurveTo(-w, h, -w * .3, h); shape.lineTo(w * .7, h); shape.quadraticCurveTo(w, h, w, h * .1); shape.quadraticCurveTo(w * .9, -h, 0, -h * 1.05); shape.quadraticCurveTo(-w * .95, -h, -w, h * .2);
+      const m = put(piv, new THREE.ExtrudeGeometry(shape, { depth: .01, bevelEnabled: true, bevelSize: .005, bevelThickness: .005, bevelSegments: 2 }), lens, { z: R - .004, x: 0 }); m.scale.x = s;
+      if (glint) { put(piv, new THREE.PlaneGeometry(.05, .012), glow(0xffffff), { x: -s * .035, y: .03, z: R + .018, rz: s * .5, noInk: true, shadow: false }); put(piv, new THREE.PlaneGeometry(.035, .009), glow(0xff9ac8), { x: s * .04, y: -.035, z: R + .018, rz: s * .5, noInk: true, shadow: false }); }
+      put(piv, G.box(.01, .012, .3), fr, { x: s * .1, y: .045, z: R - .15, ry: s * -.1 });   // arm back to the ear
+    }
+    put(inner, G.box(.06, .014, .014), fr, { y: .05, z: R + .006 });   // bridge
+    if (drop) g.userData.update = (sec) => { const k = Math.max(0, Math.min(1, (sec - drop[0]) / Math.max(.001, drop[1] - drop[0]))); const e = 1 - Math.pow(1 - k, 3); inner.position.y = (1 - e) * .5; inner.visible = sec >= drop[0] - .001 || k > 0; };
+    return g;
+  },
+});
