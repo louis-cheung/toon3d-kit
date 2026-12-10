@@ -15,11 +15,14 @@ export function register(name, spec) {
 }
 
 /** Build an asset by name, alias or tag. Inks it unless opts.ink === false. */
+/** Wardrobe hooks other modules fill in (knit.js sets WEAR.sweater). Empty by default, so nothing changes unless an option asks. */
+export const WEAR = {};
 export function asset(name, opts = {}) {
   const spec = find(name);
   if (!spec) throw new Error(`asset "${name}" not in library. Build it in engine/props or engine/sets and register it (see README).`);
   const out = spec.build(opts);
   const root = out.isObject3D ? out : out.root;
+  if (opts.sweater && spec.kind === 'character' && WEAR.sweater) WEAR.sweater(root, opts.sweater, opts);   // I Love It, Babe: a face sweater on any character (engine/props/knit.js), off unless a cast entry sets it
   if (opts.ink !== false) inkAll(root, opts.inkWidth ?? spec.inkWidth, opts.inkColor ?? spec.inkColor);   // small props set a thinner spec.inkWidth
   root.userData.asset = spec.name;
   if (opts.at) root.position.set(...opts.at);
