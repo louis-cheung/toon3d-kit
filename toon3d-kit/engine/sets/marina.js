@@ -90,3 +90,25 @@ function sofaU(g, x0, z0) {   // a white U lounge sofa across the stern with nav
   [[-1.7, navy], [-.9, coral], [0, gold], [.9, coral], [1.7, navy]].forEach(([z, m]) => put(g, G.rbox(.16, .4, .5, .08), m, { x: x0 - .22, y: .66, z: z0 + z, rz: -.15 }));
   put(g, G.cyl(.55, .55, .36, 28), toon(0xe9dcc4), { x: x0 + 1.35, y: .18, z: z0 });   // round cocktail table
   put(g, G.cyl(.14, .1, .26, 18), toon(0xd9dce6), { x: x0 + 1.3, y: .49, z: z0 - .1 });   // ice bucket
+  put(g, G.cyl(.04, .04, .32, 10), toon(0x1f5a3a), { x: x0 + 1.33, y: .62, z: z0 - .08, rz: .3 }); put(g, G.cyl(.045, .045, .06, 10), gold, { x: x0 + 1.39, y: .78, z: z0 - .08, rz: .3 });   // the bottle
+  for (const [dx, dz] of [[.2, .25], [-.15, .3]]) { put(g, G.cyl(.03, .02, .14, 10), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: .7 }), { x: x0 + 1.35 + dx, y: .43, z: z0 + dz, shadow: false }); }
+}
+function balloons(g, x, z, seed) {
+  const r = rng(seed), cols = [0xffd23f, 0xff4fa0, 0xffd23f, 0x3fd0ff];
+  for (let i = 0; i < 4; i++) { const h = 1.6 + r() * .6, ox = (r() - .5) * .4, oz = (r() - .5) * .4; put(g, G.sph(.2, 18, 14), toon(cols[i]), { x: x + ox, y: h, z: z + oz, s: [1, 1.18, 1] });
+    put(g, G.cyl(.004, .004, h - 1.0, 4), toon(0x241726), { x: x + ox * .5, y: 1.0 + (h - 1.0) / 2 - .1, z: z + oz * .5, noInk: true, shadow: false }); }
+}
+function hullMesh(parent, name) {   // the hull with its side texture placed by the shape's own (x, y) UVs
+  const m = put(parent, hullGeo(), toon(0xffffff, { map: hullTex(name) }), {}), ht = m.material.map;
+  ht.repeat.set(1 / (BOW - STERN), 1 / 3.2); ht.offset.set(-STERN / (BOW - STERN), 2.6 / 3.2); ht.wrapS = ht.wrapT = THREE.ClampToEdgeWrapping; ht.needsUpdate = true; return m;
+}
+function smallYacht(g, x, z, len, ry, seed) {   // a simpler moored yacht for the background
+  const y = group(g, { x, z, ry, s: len / 25 }); const r = rng(seed);
+  hullMesh(y, '');
+  put(y, G.rbox(8, 2.2, 4.2, .3), toon(0xf4f4fa), { x: 2, y: 1.1 });
+  put(y, G.box(8.1, .7, 4.3), toon(0xffffff, { map: windowBand() }), { x: 2, y: 1.3, noInk: true });
+  put(y, G.rbox(4.5, 1.4, 3.4, .3), toon(0xf4f4fa), { x: 2.5, y: 2.9 });
+  if (r() < .7) { const bulbs = raw('string-lights', { points: [[2.5, 4.2, 0], [-10, .9, 0]], sag: .4, spacing: .9, size: .06, halo: .4 }); y.add(bulbs); }
+  return y;
+}
+
