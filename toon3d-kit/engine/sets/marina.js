@@ -158,3 +158,49 @@ register('marina-yacht', {
     for (const s of [-1, 1]) { railRun(Y, [-3.2, s * 2.82], [6, s * 2.6], .9, 8); railRun(Y, [-4.9, s * 2.5], [5.8, s * 2.5], .85, 9, 2.7); }
     railRun(Y, [-4.9, -2.5], [-4.9, 2.5], .85, 4, 2.7);
     // bar against the cabin's aft wall
+    put(Y, G.rbox(.7, 1.1, 3.0, .08), toon(0xffffff, { map: barTex() }), { x: -3.65, y: .55, z: .4 }); put(Y, G.rbox(.9, .08, 3.2, .04), toon(0xf4f0e8), { x: -3.65, y: 1.14, z: .4 });
+    const bcols = [0x2fae5a, 0xe2463b, 0xe6c25a, 0x3fd0ff, 0x8a5aff];
+    for (let i = 0; i < 7; i++) put(Y, G.cyl(.05, .05, .3 + (i % 3) * .06, 10), toon(bcols[i % 5]), { x: -3.5, y: 1.33, z: -.8 + i * .4 });
+    for (let i = 0; i < 3; i++) { put(Y, G.cyl(.22, .22, .06, 18), toon(0xff6f7a), { x: -4.5, y: .78, z: -.4 + i * .9 }); put(Y, G.cyl(.04, .04, .75, 8), chrome, { x: -4.5, y: .38, z: -.4 + i * .9 }); }
+    // DJ table on the port side, two speakers
+    put(Y, G.rbox(1.6, .95, .7, .06), toon(0xffffff, { map: djTex() }), { x: -8.2, y: .48, z: -2.15 });
+    for (const dx of [-.4, .4]) put(Y, G.cyl(.22, .22, .04, 24), toon(0x2a2440), { x: -8.2 + dx, y: .98, z: -2.15 });
+    for (const dx of [-1.25, 1.25]) { put(Y, G.rbox(.5, 1.2, .5, .05), toon(0x1a1630), { x: -8.2 + dx, y: .6, z: -2.2 }); for (const yy of [.35, .85]) put(Y, G.cyl(.15, .15, .02, 20), glow(0x7f5aff), { x: -8.2 + dx, y: yy, z: -1.94, rx: Math.PI / 2, noInk: true }); }
+    sofaU(Y, STERN + .9, 0);
+    if (party) {
+      balloons(Y, -10.9, 2.45, 2); balloons(Y, -10.9, -2.45, 7); balloons(Y, -4.0, 2.35, 9);
+      for (const pts of [[[3.6, 5.6, 1.5], [-11.6, 1.1, 2.6]], [[3.6, 5.6, -1.5], [-11.6, 1.1, -2.6]], [[3.6, 5.6, 0], [-11.6, 1.2, 0]]]) {
+        const sl = raw('string-lights', { points: pts, sag: .16, spacing: .55, size: .05, halo: .35, strength: .9 }); Y.add(sl); anim.push((sec) => sl.traverse((o) => o.userData.update?.(sec))); }
+    }
+    // the party light: a warm glow over the deck, pink and cyan from the DJ
+    // ---- the dock (port side), moored yachts, lamp posts, the marina and the city across the water
+    const dock = group(g, { z: -6.6 });
+    put(dock, G.box(70, .25, 2.4), toon(0x9a6a44), { x: 0, y: WATER + .55 }); for (let i = 0; i < 24; i++) put(dock, G.cyl(.12, .12, 2.2, 10), toon(0x6a4630), { x: -34 + i * 3, y: WATER - .2, z: 1.15 });
+    for (let i = 0; i < 9; i++) { const lx = -28 + i * 7, lp = group(dock, { x: lx, y: WATER + .67, z: 1.0 }); put(lp, G.cyl(.05, .07, 2.4, 10), toon(0x1e2440), { y: 1.2 }); put(lp, G.sph(.16, 14, 10), glow(0xfff0c0), { y: 2.45, noInk: true });
+      const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex(64, 64, (x) => { const rg = x.createRadialGradient(32, 32, 2, 32, 32, 32); rg.addColorStop(0, 'rgba(255,230,170,.9)'); rg.addColorStop(1, 'rgba(255,230,170,0)'); x.fillStyle = rg; x.fillRect(0, 0, 64, 64); }, { key: 'marina-halo' }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      h.position.y = 2.45; h.scale.setScalar(1.3); h.userData.noInk = true; lp.add(h); streak(lx, -6.6 + 1.6, .25, 2.2, 0xffe2a0, .35); }
+    for (let i = 0; i < 12; i++) put(dock, G.cyl(.1, .12, .3, 10), toon(0x2a2440), { x: -26 + i * 5, y: WATER + .82, z: .9 });
+    smallYacht(g, -30, -10.5, 18, 0, 3); smallYacht(g, 28, -10.5, 20, Math.PI, 8); smallYacht(g, 34, 9, 15, Math.PI, 5);
+    { const sk = raw('skyline', { n: 30, seed: 21, spread: 200, base: '#3a2f86', minH: 2, maxH: 7, dim: .85 }); sk.position.set(10, WATER, -118); g.add(sk); }   // the city, far across the bay
+    { const sk = raw('skyline', { n: 14, seed: 7, spread: 90, base: '#4a3a96', minH: 1.5, maxH: 4 }); sk.position.set(-20, WATER, -62); g.add(sk); }        // low marina buildings
+    for (const [x, z, h] of [[-48, -26, 9], [52, -30, 7]]) { const lh = group(g, { x, z, y: WATER }); put(lh, G.cyl(.7, 1.0, h, 16), toon(0xf4f0e8), { y: h / 2 }); put(lh, G.cyl(.75, .75, .8, 16), toon(0xe2463b), { y: h * .7 }); put(lh, G.sph(.6, 14, 10), glow(0xfff2b0), { y: h + .4, noInk: true }); }   // lighthouses
+    timeHook(g, (sec) => anim.forEach((f) => f(sec)));
+    return { root: g, shadowSize: 14,
+      light: { base: 'dusk', hemi: [0xffd0e0, 0x3a2a7a, 1.25], sun: [0xffb088, 2.2, [-14, 6, 4]], fill: [0x9fb0ff, .75], sky: [[0, '#141a52'], [.5, '#3a2a86'], [.82, '#a03a8e'], [1, '#ff7a7a']] },
+      fog: [0x6a3a8e, 45, 170],
+      lights: [(s) => pointLight(s, -4.3, 2.3, .3, 0xffd9a0, 6, 6), (s) => pointLight(s, -8.2, 1.6, -1.6, 0xff6ad0, 5, 5), (s) => pointLight(s, -9.5, 2.2, 1.5, 0x8fe0ff, 4, 6), (s) => pointLight(s, -7, 3.6, 0, 0xffe0b0, 6, 9)],
+      cameras: {
+        main: { pos: [-1, 4.2, 34], look: [-1, 2.2, 0], fov: 46 },
+        wide: { pos: [-1, 4.2, 34], look: [-1, 2.2, 0], fov: 46 },
+        drone: { pos: [-26, 12, 10], look: [-6, .5, 0], fov: 46 },
+        deck: { pos: [-3.9, 1.65, 1.6], look: [-9.5, 1.2, -.4], fov: 46 },
+        deckRev: { pos: [-10.6, 1.7, 1.0], look: [-4.5, 1.2, 0], fov: 46 },
+        rail: { pos: [-6.0, 1.1, 2.4], look: [-7.5, 1.3, -.5], fov: 44 },
+        bow: { pos: [16, 1.5, 6], look: [4, 1.2, 0], fov: 46 },
+      },
+      spots: { deck: [-7.2, 0, 0], dance1: [-6.2, 0, 1.4], dance2: [-8.4, 0, 1.3], dance3: [-6.4, 0, -1.3], dance4: [-8.6, 0, -1.0], dance5: [-9.6, 0, .4], dance6: [-5.4, 0, .2],
+        bar: [-4.5, 0, .4], barStool: [-4.5, .5, -.4], dj: [-8.2, 0, -1.55], sofa: [STERN + .95, .45, 0], rail: [-7.0, 0, 2.2], stern: [-10.6, 0, 0], upper: [2.0, 2.7, 0] },
+      keys: { default: { kind: 'lamp', at: [-7, 3.2, .4], color: 0xffd9b0, power: 30, reach: 5, dist: 16 }, bar: { kind: 'lamp', at: [-4.3, 2.3, .3], color: 0xffd9a0, power: 10, reach: 2.6, dist: 10 } },
+      mood: { ambient: .5, sun: .55, fill: .4, others: .7, glowFloor: .8, sky: .9, vignette: .16, contrast: 1.06, floorAmount: .45 } };
+  },
+});
