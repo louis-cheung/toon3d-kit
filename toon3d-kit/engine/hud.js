@@ -64,3 +64,28 @@ export function drawPops(ctx, pops, sec, meta, anchor) {
     if (p.label) { ctx.save(); ctx.translate(0, -px * .92); ctx.rotate(.05); const lp = Math.round(px * .38); ctx.font = `900 ${lp}px Helvetica, Arial`; const tw = ctx.measureText(p.label).width + lp * 1.1;
       ctx.fillStyle = '#e2283f'; ctx.beginPath(); ctx.roundRect(-tw / 2, -lp * .72, tw, lp * 1.44, lp * .4); ctx.fill(); ctx.lineWidth = lp * .16; ctx.strokeStyle = INK; ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.label, 0, lp * .05); ctx.restore(); }
+    ctx.restore();
+  }
+}
+
+/** The slot-machine JACKPOT: jackpot = { at, spin (1.1 s of reels), title ('JACKPOT'), amount ('+$1,000,000'), until (sec it flies off up to the
+ *  corner; omit = stays), symbols (['7','7','7']), y (cabinet centre as a fraction of the height, .43), scale (cabinet size, 1) }. A gold cabinet slams in over the middle of the frame with three spinning reels and
+ *  chasing bulbs; the reels stop one by one; on the last a white flash, a rotating sunburst fills the frame, JACKPOT and the amount
+ *  burst out with coins flying. */
+export function drawJackpot(ctx, jp, sec, meta) {
+  if (!jp) return; const t = sec - jp.at; if (t < 0) return; const W = meta.w / 1080, H = meta.h / W, spin = jp.spin ?? 1.1;
+  const until = jp.until ?? 1e9, gone = clamp01((sec - until) / .35); if (gone >= 1) return;
+  const won = t >= spin, tw = t - spin, cx = 540, cy = H * (jp.y ?? .43), JS = jp.scale ?? 1;   // y / scale (Ep 3 v2, 2026-11-15, default .43 / 1): where the cabinet sits and how big
+  ctx.save(); ctx.scale(W, W);
+  // the sunburst behind everything, after the win
+  if (won) { ctx.save(); ctx.globalAlpha = .5 * clamp01(tw / .2) * (1 - gone); ctx.translate(cx, cy); ctx.rotate(tw * .6); for (let i = 0; i < 18; i++) { ctx.rotate(Math.PI / 9); ctx.fillStyle = i % 2 ? '#ffd23a' : '#ff8a1e'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-170, -1500); ctx.lineTo(170, -1500); ctx.closePath(); ctx.fill(); } ctx.restore(); }
+  // the cabinet: slams in from big; flies off up-left toward the corner at `until`
+  const slam = clamp01(t / .16), s0 = 1.7 - .7 * out3(slam), fly = out3(gone);
+  ctx.save(); ctx.translate(cx + (220 - cx) * fly, cy + (250 - cy) * fly); const sc = s0 * (1 - .8 * fly) * JS; ctx.scale(sc, sc); ctx.globalAlpha = clamp01(t / .08) * (1 - gone);
+  const bw = 900, bh = 400;
+  ctx.fillStyle = '#7a1630'; ctx.beginPath(); ctx.roundRect(-bw / 2 - 30, -bh / 2 - 30, bw + 60, bh + 60, 60); ctx.fill(); ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.stroke();
+  const gg = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2); gg.addColorStop(0, '#fff2a0'); gg.addColorStop(.5, '#f2b01e'); gg.addColorStop(1, '#b8700e');
+  ctx.lineWidth = 22; ctx.strokeStyle = gg; ctx.beginPath(); ctx.roundRect(-bw / 2 - 8, -bh / 2 - 8, bw + 16, bh + 16, 44); ctx.stroke();
+  // chasing bulbs round the frame
+  const nb = 26; for (let i = 0; i < nb; i++) { const u = i / nb, per = 2 * (bw + bh), d = u * per; let bx, by;
+    if (d < bw) { bx = -bw / 2 + d; by = -bh / 2 - 30; } else if (d < bw + bh) { bx = bw / 2 + 30; by = -bh / 2 + (d - bw); } else if (d < 2 * bw + bh) { bx = bw / 2 - (d - bw - bh); by = bh / 2 + 30; } else { bx = -bw / 2 - 30; by = bh / 2 - (d - 2 * bw - bh); }
