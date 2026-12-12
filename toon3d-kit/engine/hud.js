@@ -39,3 +39,28 @@ function goldText(ctx, text, px, stroke = .16) {
 }
 function star4(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * .28, y - r * .28); ctx.lineTo(x + r, y); ctx.lineTo(x + r * .28, y + r * .28); ctx.lineTo(x, y + r); ctx.lineTo(x - r * .28, y + r * .28); ctx.lineTo(x - r, y); ctx.lineTo(x - r * .28, y - r * .28); ctx.closePath(); ctx.fill(); }
 
+/** Money pops: shot.pops = [{ at, text: '+$10,000', size: 1 | 2 | 3, label: 'BIG LIE', cast: i, dx, dy, x, y, life }].
+ *  size 1 small gold (font 96), 2 twice the size with a label pill, 3 the biggest with a sunburst. cast: anchored over that
+ *  character's head (anchor(i) gives its screen px); else x, y as fractions of the frame. dx, dy: px offsets. life: seconds on screen (1.15). */
+export function drawPops(ctx, pops, sec, meta, anchor) {
+  if (!pops) return; const W = meta.w / 1080;
+  for (const p of pops) {
+    const life = p.life ?? 1.15, age = sec - p.at; if (age < 0 || age > life) continue;
+    let ax, ay; const a = p.cast != null && anchor ? anchor(p.cast) : null;
+    if (a) { ax = a[0] / W; ay = a[1] / W; } else { ax = (p.x ?? .5) * 1080; ay = (p.y ?? .3) * meta.h / W; }
+    ax += p.dx || 0; ay += p.dy || 0;
+    const sz = p.size || 1, px = [0, 96, 150, 196][Math.min(3, sz)];
+    ctx.save(); ctx.font = `900 ${px}px Helvetica, Arial`; const half = ctx.measureText(p.text).width / 2 + px * .2; ctx.restore();
+    ax = Math.max(half + 20, Math.min(1080 - 140 - half, ax));   // the whole word inside the frame and clear of the right 140 px
+    ay = Math.max(170 + 60 * sz + (p.label ? px * .9 : 0), ay);
+    const k = back(age / .2), fade = clamp01((life - age) / .25), rise = 70 * out3(age / life);
+    ctx.save(); ctx.scale(W, W); ctx.translate(ax, ay - rise);
+    if (sz >= 3) { ctx.save(); ctx.rotate(age * .8); ctx.globalAlpha = .55 * fade * clamp01(age / .15); for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI / 7); ctx.fillStyle = i % 2 ? '#ffd23a' : '#ff9a2a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-60, -520); ctx.lineTo(60, -520); ctx.closePath(); ctx.fill(); } ctx.restore(); }
+    ctx.globalAlpha = fade; const sc = .3 + .7 * k; ctx.scale(sc, sc); ctx.rotate((p.rot ?? -.06) * (1 - k * .5));
+    // burst ring and sparkles on the pop
+    if (age < .45) { const q = age / .45; ctx.save(); ctx.globalAlpha = fade * (1 - q); ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 12 * (1 - q) + 2; ctx.beginPath(); ctx.ellipse(0, 0, px * (1.4 + 1.6 * q), px * (.7 + .8 * q), 0, 0, 7); ctx.stroke();
+      for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4 + .4, r = px * (1.2 + 1.8 * q); star4(ctx, Math.cos(an) * r * 1.3, Math.sin(an) * r * .6, px * .22 * (1 - q), i % 2 ? '#ffffff' : '#ffe36a'); } ctx.restore(); }
+    goldText(ctx, p.text, px);
+    if (p.label) { ctx.save(); ctx.translate(0, -px * .92); ctx.rotate(.05); const lp = Math.round(px * .38); ctx.font = `900 ${lp}px Helvetica, Arial`; const tw = ctx.measureText(p.label).width + lp * 1.1;
+      ctx.fillStyle = '#e2283f'; ctx.beginPath(); ctx.roundRect(-tw / 2, -lp * .72, tw, lp * 1.44, lp * .4); ctx.fill(); ctx.lineWidth = lp * .16; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.label, 0, lp * .05); ctx.restore(); }

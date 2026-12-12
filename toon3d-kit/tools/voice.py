@@ -36,3 +36,24 @@ DEFAULT_MODEL = 'gemini-3.8-flash-lite-tts'
 # How a line ends (a line's `ends` field, 2026-12-06). Each says the target; none names the thing to avoid. On trial until an A/B by ear.
 ENDS = {'falls': 'Ends low, the last word drops like a full stop.', 'rises': 'A real question, rising on the last word.', 'cut': 'Cut off mid-word.'}
 
+a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--engine'); a.add_argument('--dry', action='store_true'); a.add_argument('--allow-paid', action='store_true', help='Explicit permission for uncached paid TTS')
+a.add_argument('--backend', choices=['aistudio', 'vertex'], help='Where Gemini TTS calls go (default: META.voice.backend, then GEMINI_BACKEND in .env, then aistudio)')
+# Punch mix (2026-12-03, off by default; see "Punch mix" below the level lock). --mix punch turns it on for this run without editing the
+# episode; --mix-name writes <name>.wav / <name>_report.json instead of mix.wav and leaves built.json alone (a trial mix beside the live one).
+a.add_argument('--mix', choices=['punch'], help='Mix mode for this run (default: META.mix)'); a.add_argument('--mix-name', default='mix', help='Output name for the mix (default mix)')
+a.add_argument('--punch-cues', help="JSON of dead stops and hits for the punch mix (default: META.mix.cues, then audio/punch.json beside the episode)"); A = a.parse_args()
+ep_path = pathlib.Path(A.episode).resolve(); out = ep_path.parent / 'voice'; takes = out / 'takes'
+
+
+def load_episode(p):
+    """Episode files are ES modules with no imports: copy to a temp .mjs and let node print them as JSON."""
+    with tempfile.TemporaryDirectory() as d:
+        m = pathlib.Path(d) / 'ep.mjs'; shutil.copy(p, m)
+        js = "import(process.argv[1]).then(m=>console.log(JSON.stringify({META:m.META,SHOTS:m.SHOTS})))"
+        return json.loads(subprocess.run(['node', '-e', js, str(m)], check=True, capture_output=True, text=True).stdout)
+
+
+def clean(text): return re.sub(r'\s+', ' ', BLEEP.sub('', text).replace('*', '')).strip()   # [bleep] is a mix mark, never read aloud
+def estimate(text): return 0.0652 * len(re.sub(r'[^A-Za-z0-9]', '', text)) + 0.567
+
+
