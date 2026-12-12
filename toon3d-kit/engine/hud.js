@@ -89,3 +89,46 @@ export function drawJackpot(ctx, jp, sec, meta) {
   // chasing bulbs round the frame
   const nb = 26; for (let i = 0; i < nb; i++) { const u = i / nb, per = 2 * (bw + bh), d = u * per; let bx, by;
     if (d < bw) { bx = -bw / 2 + d; by = -bh / 2 - 30; } else if (d < bw + bh) { bx = bw / 2 + 30; by = -bh / 2 + (d - bw); } else if (d < 2 * bw + bh) { bx = bw / 2 - (d - bw - bh); by = bh / 2 + 30; } else { bx = -bw / 2 - 30; by = bh / 2 - (d - 2 * bw - bh); }
+    const on = (Math.floor(t * (won ? 14 : 9)) + i) % 3 === 0; ctx.fillStyle = on ? '#ffffff' : '#ffcf4a'; ctx.beginPath(); ctx.arc(bx, by, on ? 13 : 10, 0, 7); ctx.fill(); if (on) { ctx.fillStyle = 'rgba(255,240,180,.4)'; ctx.beginPath(); ctx.arc(bx, by, 26, 0, 7); ctx.fill(); } }
+  // three reels
+  const SYM = ['7', '$', '♦', 'BAR', '🍒', '$', '7', '♣'], target = jp.symbols || ['7', '7', '7'];
+  for (let r = 0; r < 3; r++) {
+    const rx = -bw / 2 + 30 + r * (bw - 60) / 3, rw = (bw - 60) / 3 - 20, stopAt = spin * (.55 + .225 * r), stopped = t >= stopAt;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(rx, -bh / 2 + 30, rw, bh - 60, 24); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.clip();
+    const sh = 150; let off;
+    if (stopped) { const q = clamp01((t - stopAt) / .18); off = -Math.sin(q * Math.PI) * 26 * (1 - q); }
+    else off = ((t * 2600 + r * 300) % sh);
+    const center = rx + rw / 2;
+    if (stopped) { reelSym(ctx, target[r], center, off, won); reelSym(ctx, SYM[(r + 3) % SYM.length], center, off - sh, false, .5); reelSym(ctx, SYM[(r + 5) % SYM.length], center, off + sh, false, .5); }
+    else { ctx.globalAlpha = .85; for (let j = -2; j <= 2; j++) reelSym(ctx, SYM[(j + 8 + Math.floor(t * 17 + r * 3)) % SYM.length], center, off + j * sh - sh / 2, false, .9, true); ctx.globalAlpha = 1; }
+    const sg = ctx.createLinearGradient(0, -bh / 2 + 30, 0, bh / 2 - 30); sg.addColorStop(0, 'rgba(60,20,40,.45)'); sg.addColorStop(.25, 'rgba(60,20,40,0)'); sg.addColorStop(.75, 'rgba(60,20,40,0)'); sg.addColorStop(1, 'rgba(60,20,40,.45)'); ctx.fillStyle = sg; ctx.fillRect(rx, -bh / 2, rw, bh);
+    ctx.restore(); ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.beginPath(); ctx.roundRect(rx, -bh / 2 + 30, rw, bh - 60, 24); ctx.stroke();
+  }
+  if (won) { const q = clamp01(tw / .5); ctx.strokeStyle = `rgba(255,60,90,${.9 * (1 - q * .4)})`; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-bw / 2 + 20, 0); ctx.lineTo(bw / 2 - 20, 0); ctx.stroke(); }
+  // JACKPOT over the cabinet, the amount under it
+  if (won) {
+    const k1 = back(tw / .22), k2 = back((tw - .12) / .25), wob = Math.sin(tw * 9) * .03;
+    ctx.save(); ctx.translate(0, -bh / 2 - 175); ctx.scale(.2 + .8 * k1 + wob, .2 + .8 * k1 - wob); ctx.rotate(-.04); goldText(ctx, jp.title || 'JACKPOT', 190, .12); ctx.restore();
+    if (tw > .12) { ctx.save(); ctx.translate(0, bh / 2 + 165); ctx.scale(.2 + .8 * k2, .2 + .8 * k2); goldText(ctx, jp.amount || '+$1,000,000', 150, .13); ctx.restore(); }
+  }
+  ctx.restore();
+  // coins flying out, and a white flash on the win
+  if (won && !gone) {
+    for (let i = 0; i < 34; i++) { const an = i * 2.399 + (i % 3) * .2, sp = 900 + (i * 137 % 700), q = tw * (.9 + (i % 5) * .08); if (q > 2.2) continue;
+      const x = cx + Math.cos(an) * sp * q, y = cy + Math.sin(an) * sp * q * .8 + 900 * q * q; if (y > H + 80) continue;
+      ctx.save(); ctx.translate(x, y); ctx.scale(Math.abs(Math.cos(tw * 9 + i)) * .9 + .1, 1); ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = '#c97a10'; ctx.font = '900 34px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 2); ctx.restore(); }
+    if (tw < .2) { ctx.fillStyle = `rgba(255,255,240,${.85 * (1 - tw / .2)})`; ctx.fillRect(0, 0, 1080, H); }
+  }
+  ctx.restore();
+}
+function reelSym(ctx, s, x, y, glowOn, scale = 1, blur = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale * (blur ? 1.35 : 1));
+  if (glowOn) { ctx.shadowColor = 'rgba(255,60,90,.9)'; ctx.shadowBlur = 30; }
+  if (s === '7') { ctx.font = '900 150px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = INK; ctx.strokeText('7', 0, 6); ctx.fillStyle = '#e2283f'; ctx.fillText('7', 0, 6); ctx.lineWidth = 5; ctx.strokeStyle = '#ffd23a'; ctx.strokeText('7', 0, 6); }
+  else if (s === '$') { ctx.font = '900 130px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 14; ctx.strokeStyle = INK; ctx.strokeText('$', 0, 6); ctx.fillStyle = '#2fae5a'; ctx.fillText('$', 0, 6); }
+  else if (s === 'BAR') { ctx.fillStyle = INK; ctx.fillRect(-80, -34, 160, 68); ctx.fillStyle = '#ffffff'; ctx.font = '900 54px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('BAR', 0, 3); }
+  else { ctx.font = '900 110px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = s === '♦' ? '#3a7be0' : s === '♣' ? '#2a8a4a' : '#e2283f'; ctx.fillText(s, 0, 6); }
+  ctx.restore();
+}
+
