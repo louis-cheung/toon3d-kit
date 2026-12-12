@@ -112,3 +112,49 @@ function smallYacht(g, x, z, len, ry, seed) {   // a simpler moored yacht for th
   return y;
 }
 
+register('marina-yacht', {
+  kind: 'set', tags: ['yacht', 'boat', 'marina', 'party', 'sea', 'water', 'dusk', 'night', 'rich', 'rich-system', 'outdoor'], aliases: ['yacht', 'yacht-party', 'superyacht'],
+  desc: 'A white superyacht at a marina at dusk with a party on its aft deck (Rich System Ep 3 v2). The yacht lies along x, bow +x, stern at x -12; its main deck is the floor (y 0) and the water is at y -2. Aft party deck x -11.6..-3.2, z -2.7..2.7: teak planks, a glass rail round the stern and sides, a white U sofa across the stern with navy/coral/gold cushions, a cocktail table with an ice bucket and a bottle, a bar with an LED strip against the cabin\'s aft wall (glass sliding doors, the warm cabin behind), a DJ table with glowing pads and two speakers on the port side, gold and pink balloons, an overhang with downlights over the bar end, festoon lights from the radar arch down to the stern rail. The hull: white with a navy boot stripe, a gold pinstripe, lit portholes and a cyan underwater glow; a tinted window band down the cabin, an upper deck with a rail and the arch. The dock runs along x at z -6.6 (port side) with lamp posts, bollards and two more yachts moored along it; across the water the marina lights, a far shore and a city skyline, all dressed wide for 16:9. The sky glows pink and orange on the horizon astern (-x) and goes deep navy overhead with the first stars. Animated: the water shimmers and the festoon bulbs twinkle. Cameras: main = wide (side view from the water, the whole yacht, like the thought cloud), drone (high, from astern), deck (on the party deck looking aft to the sunset), deckRev (from the stern sofa looking forward at the bar), rail (low by the starboard rail, the sea behind), bow. Spots: deck (mid party deck), dance1..dance6 (round it), bar, barStool, dj, sofa (seated, stern), rail (starboard rail), stern, upper (upper deck).',
+  opts: { name: "text on the stern quarter ('' = none)", party: 'false = no balloons and festoon lights (a quiet deck)', glow: 'where the afterglow is strongest, as a fraction of the way round the backdrop (.5 = astern, -x)' },
+  build: ({ name = '', party = true, glow: glowAt = .5 } = {}) => {
+    const g = new THREE.Group(), anim = [];
+    // ---- sky backdrop and the water
+    const sky = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 120, 64, 1, true), new THREE.MeshBasicMaterial({ map: skyWall(glowAt), side: THREE.BackSide, toneMapped: false, fog: false }));
+    sky.position.y = WATER + 1 + (120 * .62 - 60); sky.rotation.y = Math.PI / 2; sky.userData.noInk = true; g.add(sky);   // the painted horizon (v .62) just above the water line
+    const wt = waterTex(); const water = put(g, G.plane(400, 400), glow(0xffffff, { map: wt }), { rx: -Math.PI / 2, y: WATER, noInk: true, shadow: false });
+    // the afterglow's reflection on the water astern, and light streaks under the yacht and the dock lamps
+    const streak = (x0, z0, w, len, col, op, ry = 0) => { const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const s = put(g, G.plane(w, len), m, { rx: -Math.PI / 2, x: x0, y: WATER + .02, z: z0, noInk: true, shadow: false }); s.rotation.z = ry; return s; };
+    
+    const ripples = []; const rr = rng(3);
+    for (let i = 0; i < 110; i++) { const x0 = -14 - rr() * 120, spread = 1.2 + (-x0 - 14) * .07; const s = streak(x0, (rr() - .5) * spread, .25, 1.2 + rr() * 2.6, 0xffb070, .5, 0); ripples.push({ s, ph: rr() * 6, x0 }); }   // the sun's broken reflection astern: dashes across the water, wider far away
+    for (let i = 0; i < 9; i++) streak(-9 + i * 1.6, 3.4, .2, 1.6, 0xffd98a, .25);                       // portholes on the water, starboard
+    for (let i = 0; i < 9; i++) streak(-9 + i * 1.6, -3.4, .2, 1.6, 0xffd98a, .25);
+    const under = [streak(-2, 3.6, 22, 1.6, 0x3fd0ff, .35), streak(-2, -3.6, 22, 1.6, 0x3fd0ff, .35)];   // underwater lights
+    anim.push((sec) => { wt.offset.set(sec * .01, sec * .004); ripples.forEach(({ s, ph, x0 }) => { s.material.opacity = .25 + .3 * Math.sin(sec * 2 + ph); s.position.x = x0 + Math.sin(sec * .8 + ph) * .6; }); under.forEach((u, i) => { u.material.opacity = .28 + .08 * Math.sin(sec * 1.5 + i); }); });
+
+    // ---- the yacht
+    const Y = group(g);
+    hullMesh(Y, name);
+    put(Y, G.box(.6, .25, 5.0), toon(0xe9ecf6), { x: STERN - .25, y: -1.7, noInk: false });   // swim platform
+    // deck
+    const deckM = toon(0xffffff, { map: deckTex() }); put(Y, G.box(11.2, .06, 5.6), deckM, { x: -6.6, y: DECK - .03, noInk: true, shadow: false }).receiveShadow = true;
+    put(Y, G.box(6, .06, 4.4), deckM, { x: 4, y: DECK + .04, noInk: true, shadow: false });
+    // cabin x -3.2..8: white walls, the tinted window band, glass doors aft
+    const white = toon(0xf6f6fa);
+    put(Y, G.rbox(9.2, 2.5, 5.0, .12), white, { x: 1.4, y: 1.25 });
+    for (const s of [-1, 1]) put(Y, G.box(8.4, .8, .04), toon(0xffffff, { map: windowBand() }), { x: 1.5, y: 1.5, z: s * 2.51, noInk: true });
+    put(Y, G.box(.04, 2.0, 3.6), toon(0xffffff, { map: windowBand() }), { x: -3.22, y: 1.1, noInk: true });   // the glass doors
+    for (const zz of [-1.8, 0, 1.8]) put(Y, G.box(.08, 2.1, .06), toon(0xd9dce6), { x: -3.24, y: 1.08, z: zz });
+    // upper deck (a roof that runs aft over the bar end), its rail and the radar arch
+    put(Y, G.rbox(11.0, .2, 5.2, .06), white, { x: .5, y: 2.6 });
+    put(Y, G.rbox(5.0, 1.3, 4.0, .2), white, { x: 2.2, y: 3.35 }); put(Y, G.box(5.1, .45, 4.05), toon(0xffffff, { map: windowBand() }), { x: 2.2, y: 3.45, noInk: true });
+    for (let i = 0; i < 5; i++) { const dl = put(Y, G.cyl(.09, .09, .03, 14), glow(0xfff0c8), { x: -4.4 + (i % 2) * .4, y: 2.49, z: -1.8 + i * .9, noInk: true, shadow: false }); }   // downlights
+    const chrome = toon(0xe9ecf6);
+    for (const s of [-1, 1]) { put(Y, G.cyl(.09, .11, 2.2, 12), chrome, { x: 3.9, y: 3.7 + .7, z: s * 1.7, rz: -.25 }); }
+    put(Y, G.cyl(.1, .1, 3.6, 12), chrome, { x: 3.62, y: 5.3, rx: Math.PI / 2 }); put(Y, G.cyl(.4, .5, .18, 18), chrome, { x: 3.62, y: 5.55 }); put(Y, G.box(1.2, .08, .2), toon(0x26337e), { x: 3.62, y: 5.75 });   // arch + radar
+    // rails round the aft deck
+    railRun(Y, [STERN + .3, -2.7], [STERN + .3, 2.7], 1.0, 6); railRun(Y, [STERN + .3, 2.7], [-3.2, 2.7], 1.0, 8); railRun(Y, [STERN + .3, -2.7], [-3.2, -2.7], 1.0, 8);
+    for (const s of [-1, 1]) { railRun(Y, [-3.2, s * 2.82], [6, s * 2.6], .9, 8); railRun(Y, [-4.9, s * 2.5], [5.8, s * 2.5], .85, 9, 2.7); }
+    railRun(Y, [-4.9, -2.5], [-4.9, 2.5], .85, 4, 2.7);
+    // bar against the cabin's aft wall
