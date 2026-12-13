@@ -132,3 +132,27 @@ function reelSym(ctx, s, x, y, glowOn, scale = 1, blur = false) {
   ctx.restore();
 }
 
+/** The thought-bubble icon (Rich System Ep 3 v2, 2026-11-15): a small white comic cloud with an ink outline beside a head while that
+ *  character only THINKS a line (line.think in the episode; the player calls this, nothing changes for other lines). Two little puffs
+ *  trail down toward the head, three dots pulse inside (or glyph: '$', '!', any short text). It pops in at the line's start, bobs, and
+ *  pops out at its end. head = [x, y] screen px of the top of the head; o = shot.thinkIcon: { side (1 = screen right of the head, -1 left),
+ *  dx, dy (px at 1080 wide), size (1 = about 150 px wide), glyph, color (the dots, ink) }. age = seconds into the line, left = seconds to its end. */
+export function drawThink(ctx, head, age, left, meta, o = {}) {
+  if (!head) return; const W = meta.w / 1080, sd = o.side ?? 1, sz = o.size ?? 1, H = meta.h / W;
+  const k = back(age / .22) * clamp01(left / .14), bob = Math.sin(age * 4.2) * 6;
+  let x = head[0] / W + sd * (o.dx ?? 150) * sz, y = head[1] / W + (o.dy ?? -50) * sz + bob;
+  const R = 74 * sz; x = Math.max(R + 30, Math.min(1080 - 140 - R, x)); y = Math.max(170 + R, Math.min(H - 340 - R, y));
+  const hx = head[0] / W, hy = head[1] / W + 30;
+  ctx.save(); ctx.scale(W, W); ctx.globalAlpha = clamp01(age / .08) * clamp01(left / .1);
+  // trail puffs from the head up to the cloud
+  for (const [u, r] of [[.28, 11], [.55, 17]]) { const px = hx + (x - hx) * u, py = hy + (y - hy) * u; const kk = back((age - u * .1) / .2) * k;
+    ctx.beginPath(); ctx.arc(px, py, r * sz * kk + .01, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 6 * sz; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.translate(x, y); ctx.scale(.2 + .8 * k, .2 + .8 * k); ctx.rotate(-.05 * sd);
+  const B = [[-.52, .08, .42], [-.22, -.3, .46], [.22, -.32, .48], [.55, -.02, .42], [.32, .3, .4], [-.2, .32, .42]];
+  ctx.fillStyle = INK; for (const [bx, by, br] of B) { ctx.beginPath(); ctx.arc(bx * R * 1.15, by * R, br * R + 7, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#ffffff'; for (const [bx, by, br] of B) { ctx.beginPath(); ctx.arc(bx * R * 1.15, by * R, br * R, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(200,205,235,.55)'; ctx.beginPath(); ctx.ellipse(0, R * .3, R * .7, R * .16, 0, 0, Math.PI); ctx.fill();   // a soft drawn shade under the cloud
+  if (o.glyph) { ctx.font = `900 ${Math.round(R * .95)}px Helvetica, Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.strokeText(o.glyph, 0, 4); ctx.fillStyle = o.color || '#ffc93a'; ctx.fillText(o.glyph, 0, 4); }
+  else for (let i = 0; i < 3; i++) { const ph = clamp01(Math.sin(age * 7 - i * .9) * .5 + .5); ctx.beginPath(); ctx.arc((i - 1) * R * .38, -R * .02 - ph * 7, R * (.1 + .03 * ph), 0, 7); ctx.fillStyle = o.color || INK; ctx.fill(); }
+  ctx.restore();
+}
