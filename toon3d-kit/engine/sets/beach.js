@@ -73,3 +73,22 @@ register('beach-resort', {
     { const t = group(g, { x: 0, z: .1 }); put(t, G.cyl(.24, .24, .04, 20), toon(0xb07a48), { y: .5 }); put(t, G.cyl(.03, .04, .5, 8), toon(0x7a5232), { y: .25 }); put(t, G.cyl(.16, .2, .03, 16), toon(0x7a5232), { y: .015 }); }
     if (o.drinks !== false) for (const [x, z, st] of [[-.08, .05, 0xff5a7a], [.1, .16, 0xffd23f]]) { const d = raw('coconut-drink', { straw: st, umbrella: st === 0xff5a7a ? 0x3fc1ff : 0xff5a7a }); d.position.set(x, .52, z); d.rotation.y = x * 4; g.add(d); }
     put(g, G.plane(2.6, 3.0), new THREE.MeshBasicMaterial({ color: 0x9aa8d8, transparent: true, opacity: .22, depthWrite: false, toneMapped: false }), { rx: -PI / 2, x: .1, y: .006, z: -.9, noInk: true, shadow: false });   // the umbrella's cool shade on the sand
+    // ---- light ----
+    const SKY = golden ? [[0, '#3f78d0'], [.5, '#8fc0f0'], [.8, '#ffd8a0'], [1, '#ffc08a']] : [[0, '#2f8fe8'], [.5, '#62c0f8'], [.85, '#b8ecff'], [1, '#e8fbff']];
+    const light = golden ? { base: 'day', hemi: [0xffe9cc, 0xd8b880, 1.3], sun: [0xffc890, 2.8, [-8, 6, 8]], fill: [0xb8d8ff, .5], sky: SKY }
+      : { base: 'day', hemi: [0xffffff, 0xe8d0a0, 1.45], sun: [0xfff6e4, 3.0, [4, 12, 7]], fill: [0xbfe6ff, .55], sky: SKY };
+    return { root: g, light, shadowSize: 14, fog: [golden ? 0xffd8b0 : 0xc8f0ff, 40, 220], lights: [],
+      cameras: {
+        main: { pos: [0, 2.0, 7.0], look: [0, 1.1, -3], fov: 46 },            // the loungers under the umbrella, the water and the villa behind
+        wide: { pos: [0, 3.2, 11], look: [0, 1.4, -6], fov: 50 },             // establishing: the loungers, the umbrella, the palms, the water and the villa
+        two: { pos: [.0, 1.45, 4.3], look: [0, .85, -.2], fov: 40 },          // the couple on the loungers, the table and drinks between them
+        her: { pos: [1.55, 1.25, 2.4], look: [.85, 1.0, -.45], fov: 36 },     // a close single on HER (screen right lounger)
+        him: { pos: [-1.55, 1.25, 2.4], look: [-.85, 1.0, -.45], fov: 36 },   // a close single on HIM (screen left lounger)
+        sea: { pos: [0, 1.7, 2.5], look: [3, 1.6, -30], fov: 46 } },           // past them to the villa (insert)
+      spots: { loungerL: [-LX, .02, -.05], loungerR: [LX, .02, -.05], standL: [-LX - .65, 0, .8], standR: [LX + .65, 0, .8], table: [0, .52, .1], shore: [0, 0, -4.2], umbrella: [-.1, 0, -1.4] },
+      keys: { default: { kind: 'spot', at: [3, 10, 8], target: [0, 0, -.5], color: 0xfff2dc, power: 1800, reach: 10, dist: 40, angle: .55, penumbra: .7, shadow: true },
+        him: { kind: 'spot', at: [-2, 7, 5], target: [-LX, .6, 0], color: 0xfff0d8, power: 900, reach: 3.5, dist: 20, angle: .4, penumbra: .6, shadow: true },
+        her: { kind: 'spot', at: [2, 7, 5], target: [LX, .6, 0], color: 0xfff0d8, power: 900, reach: 3.5, dist: 20, angle: .4, penumbra: .6, shadow: true } },
+      mood: { shadow: 'blue' } };
+  },
+});
