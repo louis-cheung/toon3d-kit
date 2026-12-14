@@ -20,7 +20,12 @@ export async function loadEpisode(path, opts = {}) {
   // voice/built.json (written by tools/voice.py) makes shot lengths, captions and mouths follow the real audio
   let built = null; try { const r = await fetch(path.replace(/[^/]+$/, 'voice/built.json'), { cache: 'no-store' }); if (r.ok) built = await r.json(); } catch (e) { /* not voiced yet */ }
   if (built && built.shots.length !== ep.SHOTS.length) built = null;
-  const shots = ep.SHOTS.map((s0, i) => { const s = withVoice(s0, built?.shots[i]); const n = fps === base ? Math.round(s.sec * fps) : Math.round(s.sec * base) * (fps / base); const o = { ...s, i, start, n }; start += n; return o; });
+  // from (2026-12-14, trial-d-mini, off by default): shot.from = a shot second; the shot plays from that second to its end and the frames
+  // before it are skipped (a window of a longer shot, cut on one of its camera cuts). The shot clock is unchanged (every key, cut and
+  // line keeps its shot seconds): n is the visible frame count, skip the frames left out, N the full count. Without it nothing changes.
+  const shots = ep.SHOTS.map((s0, i) => { const s = withVoice(s0, built?.shots[i]); const n = fps === base ? Math.round(s.sec * fps) : Math.round(s.sec * base) * (fps / base);
+    const skip = s.from ? Math.min(n - 1, Math.max(0, Math.ceil(s.from * fps - 1e-6))) : 0;
+    const o = { ...s, i, start, n: n - skip, ...(skip ? { skip, N: n } : {}) }; start += n - skip; return o; });
   // carryLine (The Turkey remake, 2026-11-22, off by default): a line-less shot right after a shot whose last take runs past its end (the
   // voice shot's negative hold) picks that take up: its captions, speaker tag and mouth continue on this shot's clock, so one take can be
   // split across a cut (Nora's "Dad, he can't / breathe in there!" over the rain reaction cut). The audio is already placed by voice.py.

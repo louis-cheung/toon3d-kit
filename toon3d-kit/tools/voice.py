@@ -46,11 +46,14 @@ ep_path = pathlib.Path(A.episode).resolve(); out = ep_path.parent / 'voice'; tak
 
 
 def load_episode(p):
-    """Episode files are ES modules with no imports: copy to a temp .mjs and let node print them as JSON."""
-    with tempfile.TemporaryDirectory() as d:
-        m = pathlib.Path(d) / 'ep.mjs'; shutil.copy(p, m)
+    """Copy the episode to a .mjs and let node print META and SHOTS as JSON. The copy sits next to the episode (as in review.py), so an episode
+    that imports another (trial versions, episodes/trial-no-phones, 2026-12-14) resolves its relative imports; an episode with no imports
+    loads exactly as before."""
+    m = pathlib.Path(p).resolve().parent / '.voice-episode.mjs'; shutil.copy(p, m)
+    try:
         js = "import(process.argv[1]).then(m=>console.log(JSON.stringify({META:m.META,SHOTS:m.SHOTS})))"
         return json.loads(subprocess.run(['node', '-e', js, str(m)], check=True, capture_output=True, text=True).stdout)
+    finally: m.unlink(missing_ok=True)
 
 
 def clean(text): return re.sub(r'\s+', ' ', BLEEP.sub('', text).replace('*', '')).strip()   # [bleep] is a mix mark, never read aloud
