@@ -48,3 +48,28 @@ register('beach-resort', {
     timeHook(g, (sec) => { wt.offset.set(sec * .012, sec * .05); wt2.offset.set(-sec * .02, sec * .08);
       const k = Math.sin(sec * .9); foam.position.z = -5.2 + k * .45; foam.material.opacity = .85 + .15 * k; foam.material.map.offset.x = sec * .01; foam2.position.z = -7.2 + Math.sin(sec * .9 - 1.4) * .6; });
     // ---- the far back: villas, islands, a boat, clouds ----
+    const hut = raw('beach-hut', { pier: 10 }); hut.position.set(7, 0, -38); hut.rotation.y = -.25; g.add(hut);
+    const hut2 = raw('beach-hut', { pier: 6 }); hut2.position.set(17, 0, -55); hut2.rotation.y = -.4; hut2.scale.setScalar(.9); g.add(hut2);
+    for (const [x, z, r, c] of [[-40, -150, 26, 0x3f8a4a], [-10, -170, 18, 0x4f9a52], [30, -160, 30, 0x3a7f46], [60, -175, 22, 0x4a8f50]]) put(g, G.sph(r, 24, 12), toon(c), { x, y: -r * .72, z, s: [1.8, 1, 1], noInk: true });
+    if (o.boat !== false) { const b = group(g, { x: -13, z: -32 }); put(b, G.rbox(3, .5, 1, .2), toon(0xffffff), { y: .2 }); put(b, G.cyl(.05, .05, 4, 8), toon(0xc49a6a), { y: 2.2 });
+      const sail = new THREE.Shape(); sail.moveTo(0, 0); sail.lineTo(1.6, 0); sail.lineTo(0, 3.4); sail.closePath(); put(b, new THREE.ShapeGeometry(sail), toon(0xfff6e6, { side: THREE.DoubleSide }), { x: .05, y: .6 });
+      timeHook(b, (sec) => { b.rotation.z = Math.sin(sec * 1.1) * .04; b.position.y = Math.sin(sec * 1.3) * .05; }); }
+    const cm = new THREE.MeshBasicMaterial({ map: cloudTex(), transparent: true, depthWrite: false, toneMapped: false, fog: false });
+    for (const [x, y, z, s] of [[-30, 26, -140, 22], [10, 34, -150, 30], [45, 24, -135, 18], [-60, 30, -150, 26], [70, 38, -160, 28]]) { const c = put(g, G.plane(s, s / 2), cm, { x, y, z, noInk: true, shadow: false }); c.renderOrder = -1; }
+    // ---- palms, grass, shells ----
+    for (const [x, z, h, lean, ry, sd] of [[-3.6, -2.2, 6.2, 1.6, PI, 1], [3.4, -3.0, 6.8, 1.8, 0, 2], [6.8, 1.2, 5.6, 1.2, -.3, 3], [-7.4, .6, 6.4, 1.5, PI + .2, 4], [-11, -3.5, 7, 1.7, PI - .3, 5], [11.5, -2.5, 6.6, 1.6, .4, 6], [15, 3, 6, 1.2, .1, 7], [-15, 2.5, 6.4, 1.4, PI, 8]]) {
+      const p = raw('palm-tree', { h, lean, ry, seed: sd }); p.position.set(x, 0, z); g.add(p); }
+    const R = rng(17), grass = toon(0x6fae4a);
+    for (let i = 0; i < 18; i++) { const x = (R() < .5 ? -1 : 1) * (4.5 + R() * 9), z = -2 + R() * 9; const c = group(g, { x, z }); for (let k = 0; k < 6; k++) put(c, G.cone(.03, .45 + R() * .3, 4), grass, { x: (R() - .5) * .25, y: .2, z: (R() - .5) * .25, rz: (R() - .5) * .7, rx: (R() - .5) * .5 }); }
+    for (let i = 0; i < 14; i++) { const x = (R() - .5) * 14, z = -4 + R() * 9; if (Math.abs(x) < 2.2 && z > -1.5 && z < 2.2) continue; put(g, G.sph(.06, 10, 8), toon(R() < .5 ? 0xffd9c8 : 0xfff2e2), { x, y: .02, z, s: [1, .45, .8], ry: R() * 3 }); }   // shells
+    { const s = group(g, { x: 1.9, y: .012, z: 2.6, ry: .4 }); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; put(s, G.cone(.045, .2, 6), toon(0xff7a4a), { x: Math.cos(a) * .08, z: Math.sin(a) * .08, rx: PI / 2, rz: -a + PI / 2, s: [1, 1, .35] }); } put(s, G.sph(.05, 10, 8), toon(0xff7a4a), { s: [1, .35, 1] }); }   // a starfish
+    const fp = new THREE.MeshBasicMaterial({ color: 0xd9b884, transparent: true, opacity: .6, depthWrite: false, toneMapped: false });
+    for (let i = 0; i < 16; i++) { const t = i / 15, x = (i % 2 ? .12 : -.12) + 1.2 * Math.sin(t * 2), z = 9 - t * 7.5; put(g, G.plane(.1, .2), fp, { rx: -PI / 2, x: x + 2.8, y: .003, z, noInk: true, shadow: false }); }   // footprints up to the loungers
+    // ---- the loungers, umbrella, table, drinks ----
+    const LX = .8, LZ = 0;
+    for (const [s, col] of [[-1, 0x2fb8c8], [1, 0xff8a5a]]) { const l = raw('beach-lounger', { cushion: col }); l.position.set(s * LX, 0, LZ); g.add(l);
+      for (const d of [-1, 1]) put(g, G.rbox(.1, .02, .24, .01), toon(s < 0 ? 0x2f6fe0 : 0xff4f8a), { x: s * LX + d * .07 + s * .45, y: .012, z: LZ + 1.15, ry: d * .2 }); }   // flip-flops at the foot
+    if (o.umbrella !== false) { const u = raw('beach-umbrella', { tilt: .1 }); u.position.set(-.1, 0, -1.4); g.add(u); }
+    { const t = group(g, { x: 0, z: .1 }); put(t, G.cyl(.24, .24, .04, 20), toon(0xb07a48), { y: .5 }); put(t, G.cyl(.03, .04, .5, 8), toon(0x7a5232), { y: .25 }); put(t, G.cyl(.16, .2, .03, 16), toon(0x7a5232), { y: .015 }); }
+    if (o.drinks !== false) for (const [x, z, st] of [[-.08, .05, 0xff5a7a], [.1, .16, 0xffd23f]]) { const d = raw('coconut-drink', { straw: st, umbrella: st === 0xff5a7a ? 0x3fc1ff : 0xff5a7a }); d.position.set(x, .52, z); d.rotation.y = x * 4; g.add(d); }
+    put(g, G.plane(2.6, 3.0), new THREE.MeshBasicMaterial({ color: 0x9aa8d8, transparent: true, opacity: .22, depthWrite: false, toneMapped: false }), { rx: -PI / 2, x: .1, y: .006, z: -.9, noInk: true, shadow: false });   // the umbrella's cool shade on the sand
