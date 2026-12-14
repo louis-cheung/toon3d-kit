@@ -6,13 +6,15 @@ looked fine on 4-8 sampled frames.
 
 Reads <render>/frames/f*.jpg (render.py's own frame dump -- no re-encode needed). Flags:
   - black / white frames      mean luma outside [0.02, 0.98]
-  - frozen spans              >= 12 consecutive frames with near-zero motion (STYLE.md: "every shot moves";
-                               a flat hold reads as a freeze -- this is the same frozen-span rule the repo's
-                               short_qa.py and SKILL.md's "Readability traps" call out)
+  - frozen spans              >= 12 consecutive frames where NOTHING moves, faces included. Since 2026-12-14 (idleHold, STYLE.md
+                               "Hold, act, hold") a held body is on purpose while mouths and blinks keep going, so motion is the
+                               largest change in any one block of a 16x30 grid (270x480 sample, 16 px blocks; a mouth or a blink
+                               moves one block), not the whole-frame mean, which a hold with a talking mouth fell under.
+                               --whole-frame brings back the old whole-frame mean check (threshold .004 on 64x114).
   - pop frames                one frame far from both neighbours (a single bad/glitched frame)
   - clipped audio / too quiet mix.wav peak and RMS, if given
 
-Frames are checked at a small downsample (64x114) for speed -- this is a motion/exposure scan, not a
+Exposure and pop frames are checked at a small downsample (64x114), the freeze at 270x480 -- a motion/exposure scan, not a
 pixel-perfect compare.
 """
 import sys, glob, argparse
@@ -20,6 +22,8 @@ import numpy as np
 from PIL import Image
 
 DOWN = (64, 114)  # w, h
+MOTION = (270, 480)  # w, h: the freeze check's sample (a talking mouth at phone size is a few pixels here)
+BLOCK = 16  # px of MOTION per grid block (16 x 30 blocks)
 
 def load_small(path):
     im = Image.open(path).convert('RGB')
@@ -36,7 +40,9 @@ def main():
     a.add_argument('--audio')
     a.add_argument('--fps', type=float, default=30)
     a.add_argument('--frozen-frames', type=int, default=12, help='consecutive near-still frames to flag (default 12, matches the bridge QA threshold)')
-    a.add_argument('--frozen-thresh', type=float, default=0.004, help='mean abs luma diff below this counts as "no motion"')
+    a.add_argument('--frozen-thresh', type=float, default=None, help='motion below this counts as "no motion" (default .02: the largest '
+                   '16 px block mean change; with --whole-frame .004: the whole-frame mean change)')
+    a.add_argument('--whole-frame', action='store_true', help='the old freeze check (before 2026-12-14): whole-frame mean change on 64x114')
     a.add_argument('--pop-thresh', type=float, default=0.12, help='mean abs luma diff above this vs both neighbours flags a pop frame')
     A = a.parse_args()
 
@@ -56,13 +62,13 @@ def main():
     # per-pixel RGB diff (not just mean luma) so a blink or a small head/camera move still counts as motion
     diffs = np.array([np.abs(frames_small[i + 1] - frames_small[i]).mean() for i in range(len(frames_small) - 1)])
     run_start = None
-    for i in range(len(diffs)):
-        still = diffs[i] < A.frozen_thresh
+    for i in range(len(motion)):
+        still = motion[i] < thresh
         if still and run_start is None: run_start = i
-        if (not still or i == len(diffs) - 1) and run_start is not None:
+        if (not still or i == len(motion) - 1) and run_start is not None:
             run_len = i - run_start + (0 if still else 0) + 1
             if run_len >= A.frozen_frames:
-                issues.append((run_start, 'frozen span', f'{run_len} frames (~{run_len / A.fps:.1f}s) with no motion'))
+                issues.append((run_start, 'frozen span', f'{run_len} frames (~{run_len / A.fps:.1f}s) with no motion' + ('' if A.whole_frame else ', faces included')))
             run_start = None
 
     # A real pop/glitch frame differs from both neighbours, but ITS neighbours look like a continuous
