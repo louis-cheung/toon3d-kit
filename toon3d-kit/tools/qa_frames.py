@@ -31,6 +31,19 @@ def load_small(path):
     im = im.resize(DOWN)
     return np.asarray(im).astype(np.float64) / 255.0
 
+def load_motion(path):
+    im = Image.open(path).convert('RGB')
+    im.draft('RGB', MOTION)
+    im = im.resize(MOTION)
+    return np.asarray(im).astype(np.float32) / 255.0
+
+def block_motion(a, b):
+    """The largest block-mean change between two frames: per pixel the biggest RGB channel change, averaged in BLOCK x BLOCK blocks."""
+    d = np.abs(b - a).max(axis=2)
+    h, w = d.shape
+    g = d[:h // BLOCK * BLOCK, :w // BLOCK * BLOCK].reshape(h // BLOCK, BLOCK, w // BLOCK, BLOCK).mean(axis=(1, 3))
+    return float(g.max())
+
 def luma(rgb):
     return 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
 
