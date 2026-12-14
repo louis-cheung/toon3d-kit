@@ -43,3 +43,28 @@ register('coconut-drink', {
     if (o.flower !== false) { const f = group(g, { x: rimR * .1, y: rimY - .004, z: rimR * .75, rx: .5 }), pm = toon(o.flower ?? 0xff4f8a);
       for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; put(f, G.sph(.014 * k, 10, 8), pm, { x: Math.cos(a) * .014 * k, z: Math.sin(a) * .014 * k, s: [1, .35, 1.3], ry: -a }); } put(f, G.sph(.005 * k, 8, 6), toon(0xffd23f), { y: .004 }); }
     return selfInk(g, .004);
+  },
+});
+
+// =====================================================================================================================
+// fork-box: a small cardboard box of plastic forks
+// =====================================================================================================================
+function forkBoxTex(label, sub) {
+  return ctex(512, 320, (x, w, h) => { x.fillStyle = '#c99a62'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(120,80,40,.25)'; for (let i = 0; i < 26; i++) x.fillRect(0, i * 13, w, 2);   // corrugated card
+    x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(36, 40, w - 72, h - 80, 18); x.fill(); x.lineWidth = 6; x.strokeStyle = '#2a2233'; x.stroke();
+    x.fillStyle = '#e2463b'; x.fillRect(36, 40, w - 72, 46); x.fillStyle = '#ffffff'; x.font = '900 34px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(sub, w / 2, 64);
+    x.fillStyle = '#2a2233'; x.font = '900 104px Helvetica, Arial'; x.fillText(label.split('\n')[0], w / 2 + 34, 148, w - 170); x.font = '900 70px Helvetica, Arial'; x.fillText(label.split('\n')[1] || '', w / 2 + 34, 228, w - 170);
+    x.save(); x.translate(92, 190); x.rotate(-.2); x.fillStyle = '#2a2233'; x.fillRect(-7, -10, 14, 70); x.fillRect(-20, -54, 40, 46); x.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) x.fillRect(-12 + i * 10, -54, 4, 26); x.restore();   // a fork icon
+  }, { key: 'forkbox' + label + sub });
+}
+register('fork-box', {
+  tags: ['party', 'cutlery', 'fork', 'box', 'wedding', 'cheap', 'joke', 'red-flag-tea'], aliases: ['box-of-forks', 'forks-box'],
+  desc: 'A small open cardboard box of white plastic forks: corrugated kraft card, open flaps, a big white label "300 CT / FORKS" with a red VALUE PACK strip and a fork icon on the front (+z), a bunch of forks sticking up out of it at odd angles. Origin at the bottom centre; about 24 x 14 x 13 cm.',
+  opts: { label: 'label text, \\n splits two lines ("300 CT\\nFORKS")', sub: 'red strip text ("VALUE PACK")', n: 'forks sticking out (11)', size: 'scale (1)' },
+  inkWidth: .006,
+  build: (o = {}) => {
+    const g = g0(), k = o.size ?? 1, W = .24 * k, D = .14 * k, H = .13 * k, card = toon(0xc99a62), lab = toon(0xffffff, { map: forkBoxTex(o.label ?? '300 CT\nFORKS', o.sub ?? 'VALUE PACK') });
+    const box = new THREE.BoxGeometry(W, H, D);
+    put(g, box, [card, card, toon(0x3a2a1a), card, lab, card], { y: H / 2 });   // the top face dark: you look into the open box
+    for (const [sx, sz, rx, rz, w, d] of [[0, 1, -1, 0, W, .07], [0, -1, 1, 0, W, .07], [1, 0, 0, 1, .07, D], [-1, 0, 0, -1, .07, D]]) {   // open flaps standing up and out (never over the label)
+      const f = group(g, { x: sx * W / 2, y: H, z: sz * D / 2, rx: rx * .95, rz: rz * .95 }); put(f, G.box(w, .004, d), card, { x: sx * w / 2, z: sz * d / 2 }); }

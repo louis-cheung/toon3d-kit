@@ -74,6 +74,15 @@ def main():
 
     # per-pixel RGB diff (not just mean luma) so a blink or a small head/camera move still counts as motion
     diffs = np.array([np.abs(frames_small[i + 1] - frames_small[i]).mean() for i in range(len(frames_small) - 1)])
+    if A.whole_frame:
+        motion, thresh = diffs, A.frozen_thresh if A.frozen_thresh is not None else 0.004
+    else:   # 2026-12-14: a frame is still only when every block is still (mouths, blinks, eyes and hands count)
+        prev, m = None, []
+        for p in paths:
+            cur = load_motion(p)
+            if prev is not None: m.append(block_motion(prev, cur))
+            prev = cur
+        motion, thresh = np.array(m), A.frozen_thresh if A.frozen_thresh is not None else 0.02
     run_start = None
     for i in range(len(motion)):
         still = motion[i] < thresh
