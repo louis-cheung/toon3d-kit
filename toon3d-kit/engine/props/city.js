@@ -22,3 +22,27 @@ register('truck', { tags: ['vehicle', 'delivery', 'logistics'], aliases: ['lorry
     put(g, G.box(.04, .45, 1), toon(0x9fd6ff), { x: 1.86, y: 1.15 }); for (const x of [-1.3, -.2, 1.35]) for (const s of [-1, 1]) put(g, G.cyl(.26, .26, .16, 18), toon(PAL.black), { x, y: .26, z: s * .58, rx: Math.PI / 2 });
     if (label) put(g, G.plane(2.2, .6), glow(0xffffff, { map: textTex(label, { fg: '#2b3a8a', key: 'tr' + label }) }), { x: -.5, y: 1.2, z: .61, noInk: true }); return g; } });
 
+register('street-lamp', { tags: ['street', 'city', 'light', 'night'], aliases: ['lamppost', 'streetlight'], desc: 'Curved street lamp with glowing head.', opts: { h: '' },
+  build: ({ h = 3.6 } = {}) => { const g = g0(), k = toon(0x2e3040); put(g, G.cyl(.06, .09, h, 10), k, { y: h / 2 }); put(g, G.torus(.35, .05, 16, Math.PI), k, { x: .35, y: h });
+    put(g, G.cone(.22, .22, 16), k, { x: .7, y: h - .1 }); put(g, G.sph(.11, 12, 8), glow(0xfff0b8), { x: .7, y: h - .22, noInk: true }); return g; } });
+
+register('bench', { tags: ['street', 'park', 'furniture'], desc: 'Park bench. Seats left / mid / right (cast seat: { prop, name }).', opts: {},
+  build: () => { const g = g0(), w = toon(PAL.wood), k = toon(PAL.black); for (let i = 0; i < 3; i++) put(g, G.box(1.6, .05, .12), w, { y: .45, z: -.12 + i * .13 }); for (let i = 0; i < 2; i++) put(g, G.box(1.6, .12, .04), w, { y: .65 + i * .16, z: -.24, rx: -.15 });
+    for (const s of [-1, 1]) { put(g, G.box(.05, .45, .4), k, { x: s * .7, y: .22 }); put(g, G.box(.05, .5, .05), k, { x: s * .7, y: .7, z: -.24 }); }
+    g.userData.seats = { left: { at: [-.42, .475, .2], depth: .42, width: .6 }, mid: { at: [0, .475, .2], depth: .42, width: .6 }, right: { at: [.42, .475, .2], depth: .42, width: .6 } }; return g; } });
+
+register('building', {
+  tags: ['city', 'skyline', 'tower', 'office'], aliases: ['tower', 'skyscraper', 'office-building'], desc: 'Box tower with lit windows texture. Background or hero.',
+  opts: { w: '', h: '', d: '', base: 'facade color hex string', seed: '', lit: 'window density 0..1', sign: 'rooftop text' },
+  build: ({ w = 3, h = 12, d = 3, base = '#2a3a8a', seed = 1, lit = .35, sign = '' } = {}) => {
+    const g = g0(), t = windowsTex(seed, { base, density: lit, cols: Math.max(3, Math.round(w * 2)), rows: Math.max(4, Math.round(h * 1.4)) });
+    const m = toon(0xffffff, { map: t }); put(g, G.box(w, h, d), m, { y: h / 2 }); put(g, G.box(w + .1, .2, d + .1), toon(0x3a3f5a), { y: h + .1 });
+    if (sign) put(g, G.plane(w * .9, w * .25), glow(0xffffff, { map: textTex(sign, { fg: '#ffffff', bg: '#111522', key: 'bs' + sign }) }), { y: h + .5, z: d / 2, noInk: true }); return g;
+  },
+});
+
+register('skyline', { tags: ['city', 'background', 'night'], aliases: ['city-backdrop'], desc: 'Row of towers for backgrounds (unlit, cheap). Put it 10-30 m away.', opts: { n: 'count (18)', seed: '', spread: 'width (28)', dim: 'color multiplier (1)' },
+  build: ({ n = 18, seed = 3, spread = 28, base = '#232a6e', dim = 1, minH = 4, maxH = 16 } = {}) => { const g = g0(), r = rng(seed);
+    for (let i = 0; i < n; i++) { const h = minH + r() * (maxH - minH), w = 1.4 + r() * 2.2; const m = new THREE.MeshBasicMaterial({ map: windowsTex(i + seed * 31, { base, cols: 5, rows: 18 }), color: new THREE.Color(dim, dim, dim) });
+      const b = put(g, G.box(w, h, 2), m, { x: -spread / 2 + i * spread / n + r() * .6, y: h / 2, z: -r() * 8, noInk: true, shadow: false }); } return g; } });
+

@@ -168,3 +168,28 @@ register('beach-lounger', {
     const g = g0(), L = o.len ?? 1.9, W = .66, wood = toon(o.wood ?? 0xb07a48), woodD = toon(new THREE.Color(hex(o.wood ?? 0xb07a48)).multiplyScalar(.75).getHex()), BY = .3, ang = o.recline ?? .95;
     const cush = toon(0xffffff, { map: stripeTex(o.cushion ?? 0x2fb8c8, o.alt ?? 0xffffff, 8, 'c') });
     for (const s of [-1, 1]) { put(g, G.box(.06, .07, L), wood, { x: s * (W / 2 - .03), y: BY }); for (const z of [L / 2 - .12, -L / 2 + .12]) put(g, G.box(.06, BY, .06), woodD, { x: s * (W / 2 - .03), y: BY / 2, z }); }
+    for (const s of [-1, 1]) put(g, G.cyl(.06, .06, .04, 14), toon(0x2a2430), { x: s * (W / 2 + .02), y: .06, z: L / 2 - .12, rz: PI / 2 });
+    for (let i = 0; i < 9; i++) put(g, G.box(W - .1, .02, .07), wood, { y: BY + .04, z: -L / 2 + .55 + i * .14 });   // slats of the flat part
+    put(g, G.rbox(W - .06, .09, L - .64, .03), cush, { y: BY + .1, z: .3 });
+    // backrest: rises from its hinge toward -z and up
+    const br = group(g, { y: BY + .05, z: -L / 2 + .6 }); br.rotation.x = ang;
+    for (const s of [-1, 1]) put(br, G.box(.05, .05, .62), wood, { x: s * (W / 2 - .05), z: -.31 });
+    put(br, G.rbox(W - .06, .09, .6, .03), cush, { y: .07, z: -.31 });
+    put(br, G.rbox(W - .2, .08, .18, .04), toon(0xffffff), { y: .14, z: -.52 });   // a little head pillow
+    return g;
+  },
+});
+register('beach-umbrella', {
+  tags: ['beach', 'umbrella', 'parasol', 'resort', 'shade', 'bali', 'red-flag-tea'], aliases: ['parasol', 'sun-umbrella'],
+  desc: 'A big striped beach umbrella: eight panels alternating two colours, a scalloped fringe, a wooden pole stuck in the sand, a little knob on top, a slight tilt. The canopy flutters a touch. Origin at the foot of the pole.',
+  opts: { colors: '[a, b] ([0xff5a4a, 0xfff6e6])', r: 'canopy radius (1.35)', h: 'height (2.3)', tilt: 'lean (rad, .12)' },
+  inkWidth: .014,
+  build: (o = {}) => {
+    const g = g0(), r = o.r ?? 1.35, h = o.h ?? 2.3, [ca, cb] = o.colors || [0xff5a4a, 0xfff6e6], tilt = group(g, { rz: o.tilt ?? .12 });
+    put(tilt, G.cyl(.025, .03, h, 10), toon(0xc49a6a), { y: h / 2 });
+    const can = group(tilt, { y: h });
+    const cone = new THREE.ConeGeometry(r, .42, 8, 1, true); put(can, cone, toon(0xffffff, { map: stripeTex(ca, cb, 8, 'u'), side: THREE.DoubleSide }), { y: .16 });
+    for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; put(can, G.sph(.07, 8, 6), toon(i % 2 ? cb : ca), { x: Math.cos(a) * r * .97, y: -.06, z: Math.sin(a) * r * .97, s: [1, .55, .5], ry: -a, noInk: true }); }   // the fringe: no outline, or it reads as bubbles
+    put(can, G.sph(.05, 10, 8), toon(0xc49a6a), { y: .4 });
+    timeHook(g, (sec) => { can.rotation.z = Math.sin(sec * 2.1) * .012; can.rotation.x = Math.sin(sec * 1.7 + 1) * .01; });
+    return g;
