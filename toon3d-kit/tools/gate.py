@@ -13,6 +13,11 @@ The gate opens only when all of this is true for the episode file exactly as it 
   3. no fix was marked blocking by 2 or more of them (blocking = a viewer can't follow or read it).
 Editing episode.js shuts it again: re-run tools/stills.py and tools/review.py, then record the new scores.
 There is no override flag. Stills (render.py --stills, tools/stills.py) are never gated.
+
+Trials (Louis, 2026-12-15: "Two rounds in a row"): an internal trial that never posts sets `trial: true` in its META. Record
+the shots blocked by 2 of 3 verifiers with --blocked-shots 0a,3b (instead of --blocking). A shot then shuts the gate only
+when it was also blocked in the round before (history in review/gate-history.json, kept across fixes). A round with new
+blockers and no earlier round stays shut until one more round of three fresh verifiers. Real episodes are unchanged.
 """
 import argparse, hashlib, json, pathlib, re, statistics, sys, time
 
@@ -34,6 +39,8 @@ def sha(ep):
     if not extra: return h.hexdigest()
     for q in extra: h.update(str(q.name).encode()); h.update(q.read_bytes())
     return h.hexdigest()
+def is_trial(ep): return bool(re.search(r"\btrial\s*:\s*true", pathlib.Path(ep).read_text(errors='ignore')))
+def hist_path(ep): return pathlib.Path(ep).resolve().parent / 'review' / 'gate-history.json'
 def path(ep): return pathlib.Path(ep).resolve().parent / 'review' / 'gate.json'
 def load(ep):
     p = path(ep)
@@ -59,6 +66,7 @@ def problems(ep):
     if not s: out.append(f'No verifier scores recorded. Have {VERIFIERS} fresh agents read review/BRIEF.md, then run tools/gate.py with one --scores each.')
     elif len(g.get('scoreSets') or []) < VERIFIERS: out.append(f"Only {len(g.get('scoreSets') or [])} verifier score set(s) on record; RULES 20 needs {VERIFIERS}. Re-run {VERIFIERS} fresh verifiers and record all of them.")
     elif g.get('blocking'): out.append(f"{g['blocking']} fix(es) marked blocking by 2 or more verifiers. One fix round, new stills, new review.")
+    elif g.get('trialPending'): out.append(f"Trial: shots {g['trialPending']} blocked for the first time. Run one more round of {VERIFIERS} fresh verifiers (fixed or not); only a shot blocked two rounds in a row shuts the gate.")
     return out
 
 def parse_scores(text):
@@ -68,7 +76,7 @@ def parse_scores(text):
     return {k: s[k] for k in AREAS}
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--scores', action='append'); a.add_argument('--blocking', type=int, default=0); A = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--scores', action='append'); a.add_argument('--blocking', type=int, default=0); a.add_argument('--blocked-shots', default=None); A = a.parse_args()
     if A.scores:
         g = load(A.episode)
         if g.get('sha') != sha(A.episode): raise SystemExit('Scores not recorded: tools/review.py has not run on this version of the episode file.')

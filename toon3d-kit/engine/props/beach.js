@@ -143,3 +143,28 @@ register('sweat-drops', {
   desc: 'Panic sweat: big cartoon drops (blue with an ink outline and a white shine) that pop out round the top of a head from `start` and fly off to the sides, a new one every gap seconds, always facing the camera. Attach to { cast, hand: "headPt" } (at [0, 0, 0]: the head centre). Pairs with the panic face.',
   opts: { start: 'sec it starts (0)', until: 'sec it stops (forever)', gap: 'sec between drops (.22)', size: 'drop height m in head space (.16)', spread: 'radius round the head (.55)' },
   build: (o = {}) => {
+    const g = g0(), N = 8, sz = o.size ?? .16, rad = o.spread ?? .55, t0 = o.start ?? 0, t1 = o.until ?? 1e9, gap = o.gap ?? .22, life = gap * 3.2;
+    const m = new THREE.MeshBasicMaterial({ map: dropTex(), transparent: true, depthWrite: false, toneMapped: false }), list = [];
+    for (let i = 0; i < N; i++) { const q = put(g, new THREE.PlaneGeometry(sz * .75, sz), m, { noInk: true, shadow: false }); q.userData.billboard = true; q.renderOrder = 7; list.push(q); }
+    const SIDE = [.95, -.9, .55, -.6, 1.15, -1.1, .75, -.8];
+    g.userData.update = (sec) => { for (let i = 0; i < N; i++) { const q = list[i], u = sec - t0; q.visible = false; if (u < 0 || sec > t1) continue;
+      const cyc = Math.floor((u - i * gap) / (N * gap)), age = u - i * gap - cyc * N * gap; if (u - i * gap < 0 || age > life) continue;
+      const a = SIDE[i], k = age / life, s = Math.min(1, age / .06) * (1 - Math.max(0, k - .75) / .25);
+      q.visible = s > .02; q.position.set(Math.sin(a) * rad * (.85 + k * .7), rad * (.55 + Math.cos(a) * .25) + k * .12 - k * k * .5, .08); q.scale.setScalar(Math.max(.05, s)); q.rotation.z = -a * .6; } };
+    g.userData.update(t0 + .5); return g;   // a few drops in the air for the build pose (thumbnails); the player sets the real time every frame
+  },
+});
+
+// =====================================================================================================================
+// beach pieces: lounger, umbrella, palm, overwater hut
+// =====================================================================================================================
+function stripeTex(a, b, n = 8, key = '') { return ctex(256, 64, (x, w, h) => { for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? css(b) : css(a); x.fillRect(i * w / n, 0, w / n + 1, h); } }, { key: 'stripes' + a + b + n + key }); }
+register('beach-lounger', {
+  tags: ['beach', 'furniture', 'lounger', 'sunbed', 'resort', 'bali', 'red-flag-tea'], aliases: ['sun-lounger', 'sunbed'],
+  desc: 'A resort sun lounger: a teak frame on short legs with wheels at the foot, a slatted bed and a backrest raised at the head (-z end), a thick striped cushion. The sitter faces +z with the head end behind. Bed top (cushion) at y .40; a reclined bean (pose lounge) sits with its root at the lounger origin + seat (set spots give it).',
+  opts: { cushion: 'stripe colour (0x2fb8c8)', alt: 'second stripe (0xffffff)', wood: 'frame colour (0xb07a48)', recline: 'backrest angle rad (.95)', len: 'length (1.9)' },
+  inkWidth: .012,
+  build: (o = {}) => {
+    const g = g0(), L = o.len ?? 1.9, W = .66, wood = toon(o.wood ?? 0xb07a48), woodD = toon(new THREE.Color(hex(o.wood ?? 0xb07a48)).multiplyScalar(.75).getHex()), BY = .3, ang = o.recline ?? .95;
+    const cush = toon(0xffffff, { map: stripeTex(o.cushion ?? 0x2fb8c8, o.alt ?? 0xffffff, 8, 'c') });
+    for (const s of [-1, 1]) { put(g, G.box(.06, .07, L), wood, { x: s * (W / 2 - .03), y: BY }); for (const z of [L / 2 - .12, -L / 2 + .12]) put(g, G.box(.06, BY, .06), woodD, { x: s * (W / 2 - .03), y: BY / 2, z }); }
