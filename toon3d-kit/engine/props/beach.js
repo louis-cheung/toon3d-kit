@@ -93,3 +93,28 @@ function portraitTex(o) {
     // the groom (young dad): navy tux, dark swoop, a little behind
     if (groom) { const gx = w * .7, gy = h * .36, r = 74;
       x.fillStyle = '#26304e'; x.strokeStyle = INK; x.lineWidth = 8; x.beginPath(); x.ellipse(gx, gy + 190, 92, 130, 0, 0, 7); x.fill(); x.stroke();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(gx - 26, gy + 70); x.lineTo(gx, gy + 170); x.lineTo(gx + 26, gy + 70); x.closePath(); x.fill(); x.fillStyle = '#c8283c'; x.beginPath(); x.moveTo(gx - 16, gy + 82); x.lineTo(gx + 16, gy + 82); x.lineTo(gx, gy + 96); x.closePath(); x.fill();
+      head(gx, gy, r, (cx, cy, rr, side) => { if (side !== 'front') return; x.fillStyle = '#3a2416'; x.beginPath(); x.moveTo(cx - rr, cy - rr * .1); x.quadraticCurveTo(cx - rr * .9, cy - rr * 1.25, cx + rr * .2, cy - rr * 1.05); x.quadraticCurveTo(cx + rr * 1.05, cy - rr * .9, cx + rr, cy - rr * .15); x.quadraticCurveTo(cx + rr * .4, cy - rr * .62, cx - rr * .2, cy - rr * .48); x.quadraticCurveTo(cx - rr * .7, cy - rr * .4, cx - rr, cy - rr * .1); x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); }, eyesHappy); }
+    // the bride (young mom): the dress, the veil, curls, a bouquet
+    const bx = groom ? w * .38 : w * .5, by = h * .34, r = 80;
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.strokeStyle = INK; x.lineWidth = 5; x.beginPath(); x.moveTo(bx - 60, by - 70); x.quadraticCurveTo(bx - 150, by + 120, bx - 120, by + 300); x.lineTo(bx + 120, by + 300); x.quadraticCurveTo(bx + 150, by + 120, bx + 60, by - 70); x.closePath(); x.fill(); x.stroke();   // the veil behind
+    x.fillStyle = ivory; x.lineWidth = 8; x.beginPath(); x.moveTo(bx - 60, by + 92); x.quadraticCurveTo(bx - 70, by + 170, bx - 150, by + 360); x.lineTo(bx + 150, by + 360); x.quadraticCurveTo(bx + 70, by + 170, bx + 60, by + 92); x.closePath(); x.fill(); x.stroke();   // skirt
+    x.beginPath(); x.ellipse(bx, by + 140, 70, 78, 0, 0, 7); x.fill(); x.stroke();   // bodice
+    if (dress === 'vintage') { for (const s of [-1, 1]) { x.beginPath(); x.ellipse(bx + s * 70, by + 92, 34, 30, 0, 0, 7); x.fill(); x.stroke(); }   // puff sleeves
+      x.strokeStyle = 'rgba(190,160,110,.8)'; x.lineWidth = 2.5; for (let j = 0; j < 9; j++) for (let i = 0; i < 6; i++) { const cx = bx - 110 + i * 44 + (j % 2) * 22, cy = by + 110 + j * 28; if (Math.abs(cx - bx) > 60 + j * 10) continue; for (let p = 0; p < 5; p++) { const a = p / 5 * PI * 2; x.beginPath(); x.ellipse(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, 4, 2.2, a, 0, 7); x.stroke(); } }   // lace flowers
+      x.fillStyle = '#e9c9a0'; x.strokeStyle = INK; x.lineWidth = 4; x.fillRect(bx - 66, by + 200, 132, 16); x.strokeRect(bx - 66, by + 200, 132, 16); }   // the sash
+    x.fillStyle = '#4f9e4a'; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(bx + Math.cos(i) * 30, by + 230 + Math.sin(i) * 14, 20, 9, i, 0, 7); x.fill(); }
+    for (const [dx, dy, c] of [[0, 220, '#ffc2cf'], [-22, 228, '#ffffff'], [22, 230, '#ff8fa8'], [-10, 242, '#ffffff'], [12, 244, '#ffc2cf']]) { x.fillStyle = c; x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.arc(bx + dx, by + dy, 15, 0, 7); x.fill(); x.stroke(); }   // the bouquet
+    head(bx, by, r, (cx, cy, rr, side) => { x.fillStyle = hair; x.strokeStyle = INK; x.lineWidth = 6;
+      if (side === 'back') { for (let i = 0; i < 9; i++) { const a = PI * (.9 + i * .15); x.beginPath(); x.arc(cx + Math.cos(a) * rr * 1.05, cy + Math.sin(a) * rr * .95 + rr * .25, rr * .3, 0, 7); x.fill(); x.stroke(); } return; }
+      for (let i = 0; i < 7; i++) { const a = PI * (1.12 + i * .13); x.beginPath(); x.arc(cx + Math.cos(a) * rr * .82, cy + Math.sin(a) * rr * .82, rr * .28, 0, 7); x.fill(); x.stroke(); }
+      for (let i = 0; i < 5; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#ffd6de'; x.beginPath(); x.arc(cx - rr * .5 + i * rr * .25, cy - rr * 1.02, rr * .1, 0, 7); x.fill(); x.lineWidth = 3; x.stroke(); } }, eyesHappy);   // curls, a flower comb
+    // the years: a warm fade, soft vignette, a few scuffs
+    x.fillStyle = `rgba(214,170,110,${fade * .5})`; x.fillRect(0, 0, w, h);
+    const v = x.createRadialGradient(w / 2, h / 2, w * .3, w / 2, h / 2, w * .75); v.addColorStop(0, 'rgba(90,50,20,0)'); v.addColorStop(1, `rgba(90,50,20,${.25 + fade * .3})`); x.fillStyle = v; x.fillRect(0, 0, w, h);
+    const R = rng(9); x.strokeStyle = 'rgba(255,250,235,.5)'; x.lineWidth = 1.5; for (let i = 0; i < 14; i++) { const px = R() * w, py = R() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (R() - .5) * 40, py + (R() - .5) * 12); x.stroke(); }
+    if (o.year) { x.fillStyle = 'rgba(255,170,60,.85)'; x.font = '900 34px Courier New, monospace'; x.textAlign = 'right'; x.fillText(o.year, w - 26, h - 26); }   // the date stamp in the corner
+  }, { key: 'portrait' + JSON.stringify([dress, hair, fade, groom, o.year]) });
+}
+register('wedding-photo', {
+  tags: ['photo', 'frame', 'wedding', 'family', 'memory', 'prop', 'red-flag-tea'], aliases: ['framed-photo', 'old-wedding-photo'],
