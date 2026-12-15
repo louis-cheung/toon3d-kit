@@ -46,3 +46,21 @@ register('skyline', { tags: ['city', 'background', 'night'], aliases: ['city-bac
     for (let i = 0; i < n; i++) { const h = minH + r() * (maxH - minH), w = 1.4 + r() * 2.2; const m = new THREE.MeshBasicMaterial({ map: windowsTex(i + seed * 31, { base, cols: 5, rows: 18 }), color: new THREE.Color(dim, dim, dim) });
       const b = put(g, G.box(w, h, 2), m, { x: -spread / 2 + i * spread / n + r() * .6, y: h / 2, z: -r() * 8, noInk: true, shadow: false }); } return g; } });
 
+register('house', { tags: ['home', 'village', 'suburb', 'outdoor'], aliases: ['cottage'], desc: 'Small house with pitched roof, door and windows.', opts: { color: 'wall', roof: 'roof color' },
+  build: ({ color = 0xe8d6b8, roof = 0x9a4a32 } = {}) => { const g = g0(); put(g, G.box(4, 2.8, 3.4), toon(color), { y: 1.4 });
+    const rf = new THREE.CylinderGeometry(2.6, 2.6, 4.4, 3, 1); put(g, rf, toon(roof), { y: 3.35, rz: Math.PI / 2, s: [1, 1, .62] });
+    put(g, G.box(.9, 1.8, .06), toon(0x5a2e22), { y: .9, z: 1.72 }); for (const s of [-1, 1]) { put(g, G.box(.8, .7, .06), glow(0xfff0b8), { x: s * 1.3, y: 1.6, z: 1.72, noInk: true }); put(g, G.box(.9, .08, .1), toon(PAL.offwhite), { x: s * 1.3, y: 1.22, z: 1.75 }); }
+    put(g, G.box(.4, 1, .4), toon(0x8a4a32), { x: 1.2, y: 3.6, z: -.5 }); return g; } });
+
+register('warehouse', {
+  tags: ['factory', 'industry', 'datacenter', 'campus', 'aerial'], aliases: ['factory', 'data-center', 'plant'], desc: 'Huge flat-roof building with rooftop units (aerial campus shots). Optional roof logo text.',
+  opts: { w: '(14)', d: '(9)', h: '(2.4)', roofText: 'text painted on roof', glowDoor: 'true' },
+  build: ({ w = 14, d = 9, h = 2.4, roofText = '', glowDoor = true, color = 0xf0f1f6 } = {}) => {
+    const g = g0(); put(g, G.box(w, h, d), toon(color), { y: h / 2 });
+    for (let i = 0; i < Math.floor(w / 1.2); i++) for (let j = 0; j < Math.floor(d / 1.5); j++) put(g, G.box(.35, .22, .35), toon(0xd6d9e4), { x: -w / 2 + .8 + i * 1.2, y: h + .11, z: -d / 2 + .9 + j * 1.5, noInk: true });
+    if (roofText) put(g, G.plane(w * .3, w * .18), glow(0xffffff, { map: textTex(roofText, { bg: '#16161c', fg: '#e8e8ee', w: 512, h: 300, font: 'bold 150px Helvetica', key: 'roof' + roofText }) }), { y: h + .25, rx: -Math.PI / 2, noInk: true });
+    for (let i = 0; i < 4; i++) put(g, G.box(.9, 1.4, .05), toon(0x9aa0b4), { x: -w / 3 + i * w / 4.5, y: .7, z: d / 2 + .02, noInk: true });
+    if (glowDoor) put(g, G.box(1.2, 1.6, .06), glow(0xd9ff9a), { y: .8, z: d / 2 + .03, noInk: true }); return g;
+  },
+});
+
