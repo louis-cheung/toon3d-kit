@@ -68,3 +68,28 @@ register('fork-box', {
     put(g, box, [card, card, toon(0x3a2a1a), card, lab, card], { y: H / 2 });   // the top face dark: you look into the open box
     for (const [sx, sz, rx, rz, w, d] of [[0, 1, -1, 0, W, .07], [0, -1, 1, 0, W, .07], [1, 0, 0, 1, .07, D], [-1, 0, 0, -1, .07, D]]) {   // open flaps standing up and out (never over the label)
       const f = group(g, { x: sx * W / 2, y: H, z: sz * D / 2, rx: rx * .95, rz: rz * .95 }); put(f, G.box(w, .004, d), card, { x: sx * w / 2, z: sz * d / 2 }); }
+    const fork = mergeGeometries([new THREE.BoxGeometry(.012, .004, .1).translate(0, 0, -.03), new THREE.BoxGeometry(.022, .004, .03).translate(0, 0, .03),
+      ...[0, 1, 2, 3].map((i) => new THREE.BoxGeometry(.0035, .004, .03).translate(-.0085 + i * .0057, 0, .058))].map((p) => p.toNonIndexed()));
+    const R = rng(5), fm = toonGloss(0xffffff, { cut: .9, gloss: .8 }), N = o.n ?? 11;
+    for (let i = 0; i < N; i++) { const f = put(g, fork, fm, { x: (R() - .5) * W * .75, y: H - .02 * k + R() * .03 * k, z: (R() - .5) * D * .6, s: k });
+      f.rotation.set(-PI / 2 + (R() - .5) * .9, R() * PI * 2, (R() - .5) * .5); f.rotateX(0); }
+    selfInk(g, .004);
+    return g;
+  },
+});
+
+// =====================================================================================================================
+// wedding-photo: the mom's framed old wedding photo (young mom in the same lace dress), drawn in code
+// =====================================================================================================================
+function portraitTex(o) {
+  const dress = o.dress ?? 'vintage', hair = css(o.hair ?? 0xa0622e), fade = o.fade ?? .45, groom = o.groom !== false;
+  return ctex(512, 640, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#9fb8d0'); g.addColorStop(1, '#d8c8b0'); x.fillStyle = g; x.fillRect(0, 0, w, h);   // a studio backdrop
+    x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(w / 2, h * .4, w * .42, h * .36, 0, 0, 7); x.fill();
+    const INK = '#2a1e24', ivory = dress === 'vintage' ? '#fbf3e3' : '#ffffff';
+    const head = (cx, cy, r, hairFn, face) => { if (hairFn) hairFn(cx, cy, r, 'back'); x.fillStyle = '#ffffff'; x.lineWidth = 9; x.strokeStyle = INK; x.beginPath(); x.ellipse(cx, cy, r, r * 1.04, 0, 0, 7); x.fill(); x.stroke(); if (hairFn) hairFn(cx, cy, r, 'front'); face(cx, cy, r); };
+    const eyesHappy = (cx, cy, r) => { x.lineWidth = 7; x.strokeStyle = INK; for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * r * .34, cy + r * .02, r * .14, PI * 1.15, PI * 1.85); x.stroke(); }
+      x.beginPath(); x.moveTo(cx - r * .26, cy + r * .32); x.quadraticCurveTo(cx, cy + r * .58, cx + r * .26, cy + r * .32); x.stroke(); x.fillStyle = 'rgba(255,140,170,.6)'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(cx + s * r * .5, cy + r * .3, r * .12, r * .07, 0, 0, 7); x.fill(); } };
+    // the groom (young dad): navy tux, dark swoop, a little behind
+    if (groom) { const gx = w * .7, gy = h * .36, r = 74;
+      x.fillStyle = '#26304e'; x.strokeStyle = INK; x.lineWidth = 8; x.beginPath(); x.ellipse(gx, gy + 190, 92, 130, 0, 0, 7); x.fill(); x.stroke();
