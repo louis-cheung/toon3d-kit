@@ -118,3 +118,28 @@ def tense(L, bars):   # Dm, a heartbeat pulse and a pad that leans on the flat s
             if L.rng.random() < .35: L.add(L.hat(), t0 + s / 4, .02)
     return 3600
 
+
+def march(L, bars):   # F major, kick on 1 and 3, snare roll into 2 and 4, brass pad
+    chords = [[53, 57, 60], [58, 62, 65], [60, 64, 67], [53, 57, 60]]
+    for b in range(bars):
+        c = chords[b % 4]; t0 = b * 4
+        for m in c: L.add(L.pad(m, 4, 1800), t0, .09)
+        for s in range(4):
+            L.add(L.pluck(c[0] - 12 if s % 2 == 0 else c[2] - 12, .9, 3), t0 + s, .5)
+            if s % 2 == 0: L.add(L.kick(), t0 + s, .45)
+            else: L.add(L.snare(), t0 + s, .22); L.add(L.snare(), t0 + s - .25, .09)
+        for k, m in enumerate([c[0] + 12, c[1] + 12, c[2] + 12, c[1] + 12]): L.add(L.pluck(m, .5), t0 + k + .5, .1)
+    return 6000
+
+
+def palace(L, bars):   # D pentatonic (D E F# A B) over a low drone, plucked like a zither, with grace notes
+    scale = [62, 64, 66, 69, 71, 74, 76, 78, 81]; r = L.rng
+    for b in range(0, bars, 2): L.add(L.pad(38, 8, 500), b * 4, .1); L.add(L.pad(45, 8, 600), b * 4, .06)
+    i = 4
+    for b in range(bars):
+        t0 = b * 4
+        for s in [0, 1, 1.5, 2.5, 3] if b % 2 == 0 else [0, .5, 1.5, 3]:
+            i = int(np.clip(i + r.choice([-2, -1, -1, 1, 1, 2]), 0, len(scale) - 1)); m = scale[i]
+            if r.random() < .3: L.add(L.pluck(m + 2, .2, 9), t0 + s - .08, .07)       # quick slide in from above
+            L.add(L.pluck(m, 2.5, 4), t0 + s, .2)
+        L.add(L.bass(38 if b % 4 < 2 else 33, 3), t0, .35)

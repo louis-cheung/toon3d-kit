@@ -82,7 +82,18 @@ if __name__ == '__main__':
         if g.get('sha') != sha(A.episode): raise SystemExit('Scores not recorded: tools/review.py has not run on this version of the episode file.')
         if len(A.scores) < VERIFIERS: raise SystemExit(f'Scores not recorded: RULES 20 needs {VERIFIERS} fresh verifiers, one --scores each (got {len(A.scores)}).')
         sets = [parse_scores(t) for t in A.scores]; med = {k: statistics.median_low([x[k] for x in sets]) for k in AREAS}
-        g.update(scores=med, scoreSets=sets, blocking=A.blocking, scoredAt=time.strftime('%Y-%m-%d %H:%M')); path(A.episode).write_text(json.dumps(g, indent=1))
+        blocking, pending = A.blocking, []
+        if A.blocked_shots is not None:
+            if not is_trial(A.episode): raise SystemExit('--blocked-shots is for trials only (META trial: true). Real episodes use --blocking.')
+            now = sorted({x.strip() for x in A.blocked_shots.split(',') if x.strip()})
+            hp = hist_path(A.episode); hist = json.loads(hp.read_text()) if hp.exists() else []
+            prev = set(hist[-1]['blocked']) if hist else None
+            twice = [x for x in now if prev is not None and x in prev]
+            blocking = len(twice); pending = [x for x in now if prev is None and x not in twice]
+            hist.append({'round': len(hist) + 1, 'blocked': now, 'at': time.strftime('%Y-%m-%d %H:%M')}); hp.write_text(json.dumps(hist, indent=1))
+            print(f"trial round {len(hist)}: blocked now {now or 'none'}; blocked two rounds in a row: {twice or 'none'}")
+        elif is_trial(A.episode): raise SystemExit('This is a trial (META trial: true): record blockers with --blocked-shots 0a,3b (empty string for none).')
+        g.update(scores=med, scoreSets=sets, blocking=blocking, trialPending=pending, scoredAt=time.strftime('%Y-%m-%d %H:%M')); path(A.episode).write_text(json.dumps(g, indent=1))
         print('median: ' + ' | '.join(f'{k} {med[k]}' for k in AREAS))
         low = [f'{k} {med[k]}' for k in AREAS if med[k] < MIN]
         if low: print(f"note: median under {MIN} ({', '.join(low)}); recorded, not blocking. Only blocking fixes shut the gate.")
