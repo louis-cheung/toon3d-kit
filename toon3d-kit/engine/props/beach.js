@@ -218,3 +218,27 @@ register('palm-tree', {
     put(crown, G.sph(.22, 12, 10), toon(0x6a8a3a), { y: -.05 });
     for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + .4; put(crown, G.sph(.13, 12, 10), toon(0x6a4a24), { x: Math.cos(a) * .17, y: -.22, z: Math.sin(a) * .17 }); }
     const fr = crown.children.filter((c) => c.isGroup), sway = o.sway ?? 1;
+    timeHook(g, (sec) => { crown.rotation.z = Math.sin(sec * .9) * .03 * sway; for (const f of fr) f.rotation.x = Math.sin(sec * 1.6 + f.userData.ph) * .06 * sway; });
+    return g;
+  },
+});
+function thatchTex() { return ctex(256, 128, (x, w, h) => { x.fillStyle = '#c99a52'; x.fillRect(0, 0, w, h); const R = rng(4); for (let j = 0; j < 6; j++) { x.fillStyle = 'rgba(90,60,20,.35)'; x.fillRect(0, j * 22 + 18, w, 4); } for (let i = 0; i < 400; i++) { x.strokeStyle = R() < .5 ? 'rgba(110,70,25,.5)' : 'rgba(240,210,140,.5)'; x.lineWidth = 1.5; const px = R() * w, py = R() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (R() - .5) * 3, py + 12); x.stroke(); } }, { key: 'thatch' }); }
+register('beach-hut', {
+  tags: ['beach', 'hut', 'bungalow', 'overwater', 'villa', 'resort', 'bali', 'tropical', 'red-flag-tea'], aliases: ['overwater-hut', 'water-villa'],
+  desc: 'An overwater villa: a wooden bungalow on stilts with a steep thatched roof, a lit doorway and windows, a deck with a ladder into the water and a long boardwalk pier toward -x. Built to be seen far back on the water. Origin at the water line under the hut.',
+  opts: { pier: 'boardwalk length (8)', lit: 'window glow (true)' },
+  inkWidth: .03,
+  build: (o = {}) => {
+    const g = g0(), wood = toon(0xa8703e), dark = toon(0x6a4422), thatch = toon(0xffffff, { map: thatchTex() });
+    for (const x of [-1.6, 0, 1.6]) for (const z of [-1.4, 1.4]) put(g, G.cyl(.08, .08, 1.6, 8), dark, { x, y: .5, z });
+    put(g, G.box(4.6, .14, 3.6), wood, { y: 1.3 });
+    put(g, G.box(3.4, 1.9, 2.6), toon(0xe8c890), { y: 2.3, z: -.2 });
+    const roof = put(g, new THREE.ConeGeometry(3.0, 2.2, 4, 1), thatch, { y: 4.3, z: -.2, ry: PI / 4, s: [1.15, 1, 1] });
+    put(g, G.box(.8, 1.3, .05), glow(o.lit === false ? 0x5a3a22 : 0xffd89a), { y: 2.05, z: 1.12, noInk: true });
+    for (const s of [-1, 1]) put(g, G.box(.6, .55, .05), glow(o.lit === false ? 0x6a8aa8 : 0xffe6b0), { x: s * 1.05, y: 2.5, z: 1.12, noInk: true });
+    for (let i = 0; i < 9; i++) put(g, G.cyl(.03, .03, .55, 6), wood, { x: -2.2 + i * .55, y: 1.6, z: 1.75 });
+    put(g, G.box(4.6, .05, .05), wood, { y: 1.88, z: 1.75 });
+    const P = o.pier ?? 8; put(g, G.box(P, .1, .9), wood, { x: -2.3 - P / 2, y: 1.2 }); for (let i = 0; i <= P; i += 2) for (const z of [-.4, .4]) put(g, G.cyl(.05, .05, 1.3, 6), dark, { x: -2.3 - i, y: .55, z });
+    return g;
+  },
+});
