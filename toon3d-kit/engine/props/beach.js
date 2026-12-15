@@ -193,3 +193,28 @@ register('beach-umbrella', {
     put(can, G.sph(.05, 10, 8), toon(0xc49a6a), { y: .4 });
     timeHook(g, (sec) => { can.rotation.z = Math.sin(sec * 2.1) * .012; can.rotation.x = Math.sin(sec * 1.7 + 1) * .01; });
     return g;
+  },
+});
+function frondGeo(len, wid) {   // one palm frond: a long leaf of zig-zag leaflets, drooping
+  const s = new THREE.Shape(); s.moveTo(0, 0); const n = 9;
+  for (let i = 1; i <= n; i++) { const t = i / n; s.lineTo(t * len - len * .03, wid * (1 - t * .7) * (i % 2 ? 1.25 : .7)); }
+  s.lineTo(len, 0); for (let i = n; i >= 1; i--) { const t = i / n; s.lineTo(t * len - len * .03, -wid * (1 - t * .7) * (i % 2 ? 1.25 : .7)); } s.closePath();
+  const geo = new THREE.ShapeGeometry(s, 4); const P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), t = x / len; P.setXYZ(i, x, -t * t * len * .45, y); }   // droop
+  geo.computeVertexNormals(); return geo;
+}
+register('palm-tree', {
+  tags: ['nature', 'tree', 'palm', 'beach', 'tropical', 'bali', 'outdoor', 'red-flag-tea'], aliases: ['palm', 'coconut-palm'],
+  desc: 'A leaning coconut palm: a curved trunk of stacked rings (a lighter band on each), a crown of drooping zig-zag fronds in two greens with a lit top, a cluster of coconuts. The fronds sway. Origin at the trunk foot; lean sets which way it curves.',
+  opts: { h: 'height (6)', lean: 'how far the top leans along +x (m, 1.4)', ry: 'turn the lean', seed: '', sway: '(1)' },
+  inkWidth: .018,
+  build: (o = {}) => {
+    const g = g0(), h = o.h ?? 6, lean = o.lean ?? 1.4, R = rng(o.seed ?? 2), trunk = group(g, { ry: o.ry ?? 0 }), bark = toon(0x9a6a3e), band = toon(0xc8955a);
+    const at = (t) => [lean * t * t, h * t, 0], N = 14;
+    for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, r = .2 - .08 * t0; const m = put(trunk, G.cyl(r * .92, r, 1, 12), bark); rodTo(m, at(t0), at(t1)); const b = put(trunk, G.torus(r * .97, .022, 14), band); const p = at(t0); b.position.set(...p); b.rotation.x = PI / 2; b.userData.noInk = true; }
+    const top = at(1), crown = group(trunk, { x: top[0], y: top[1], z: top[2] });
+    const fm = [toon(0x3f9a4a, { side: THREE.DoubleSide }), toon(0x5fb851, { side: THREE.DoubleSide })];
+    for (let i = 0; i < 11; i++) { const a = i / 11 * PI * 2 + R() * .3, f = group(crown, { ry: a }); f.rotation.z = .15 + R() * .35; put(f, frondGeo(1.9 + R() * .6, .26), fm[i % 2], { s: [1, 1, 1] }); f.userData.ph = R() * 6; }
+    put(crown, G.sph(.22, 12, 10), toon(0x6a8a3a), { y: -.05 });
+    for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + .4; put(crown, G.sph(.13, 12, 10), toon(0x6a4a24), { x: Math.cos(a) * .17, y: -.22, z: Math.sin(a) * .17 }); }
+    const fr = crown.children.filter((c) => c.isGroup), sway = o.sway ?? 1;
