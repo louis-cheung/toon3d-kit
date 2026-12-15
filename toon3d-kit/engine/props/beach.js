@@ -118,3 +118,28 @@ function portraitTex(o) {
 }
 register('wedding-photo', {
   tags: ['photo', 'frame', 'wedding', 'family', 'memory', 'prop', 'red-flag-tea'], aliases: ['framed-photo', 'old-wedding-photo'],
+  desc: 'The mom\'s framed old wedding photo, drawn in code: young mom (white bean face, short warm curls, a flower comb, a veil) in the same ivory lace dress with puff sleeves and a champagne sash, holding a bouquet, the young dad beside her in a navy tux; a warm faded studio print with a vignette, scuffs and an orange date stamp, in a carved gold frame with a cream mat. The photo faces +z; origin at the bottom centre of the frame. Holdable: attach to { cast, hand: "holdR" } at [-.17, -.24, .03] with pose hold_photo (both hands hold it up at the chest, picture to the front).',
+  opts: { dress: "'vintage' (default: matches bean-fiancee wedding: true) | 'plain' (a simple white gown)", groom: 'false = the bride alone', hair: 'her hair colour (0xa0622e, the mom)', fade: 'how faded 0..1 (.45)', year: "date stamp text (\"'89\"); '' = none", w: 'frame width m (.4)', frame: 'frame colour (0xd8a83a gold)' },
+  inkWidth: .008,
+  build: (o = {}) => {
+    const g = g0(), W = o.w ?? .4, H = W * 1.25, F = W * .09, gold = toonGloss(o.frame ?? 0xd8a83a, { cut: .9, gloss: 1 });
+    for (const [x, y, w, h] of [[0, H - F / 2, W, F], [0, F / 2, W, F], [-W / 2 + F / 2, H / 2, F, H], [W / 2 - F / 2, H / 2, F, H]]) put(g, G.rbox(w, h, .03, .008), gold, { x, y });
+    for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, sy = i < 2 ? 1 : -1; put(g, G.sph(.016, 10, 8), gold, { x: sx * (W / 2 - F / 2), y: H / 2 + sy * (H / 2 - F / 2), z: .016 }); }   // carved corner knobs
+    put(g, G.box(W - F * 1.6, H - F * 1.6, .012), toon(0xf4ead2), { y: H / 2, z: -.004 });   // the mat
+    put(g, G.plane(W - F * 2.4, H - F * 2.4), toon(0xffffff, { map: portraitTex({ year: "'89", ...o }), emissive: 0x222018 }), { y: H / 2, z: .0035, noInk: true });
+    put(g, G.box(W - F, H - F, .008), toon(0x5a3a22), { y: H / 2, z: -.016 });   // the back board
+    return selfInk(g, .006);
+  },
+});
+
+// =====================================================================================================================
+// sweat-drops: panic sweat flying off a head
+// =====================================================================================================================
+let dropT = null;
+function dropTex() { if (dropT) return dropT; dropT = ctex(96, 128, (x, w, h) => { x.lineJoin = 'round'; x.fillStyle = '#8fd3ff'; x.strokeStyle = '#241726'; x.lineWidth = 7; x.beginPath(); x.moveTo(w / 2, 8); x.quadraticCurveTo(w - 10, h * .62, w / 2, h - 8); x.quadraticCurveTo(10, h * .62, w / 2, 8); x.fill(); x.stroke();
+  x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(w * .38, h * .62, 7, 12, -.3, 0, 7); x.fill(); }, { key: 'sweatdrop' }); return dropT; }
+register('sweat-drops', {
+  kind: 'fx', tags: ['fx', 'sweat', 'panic', 'nervous', 'reaction', 'red-flag-tea'], aliases: ['panic-sweat', 'sweat'],
+  desc: 'Panic sweat: big cartoon drops (blue with an ink outline and a white shine) that pop out round the top of a head from `start` and fly off to the sides, a new one every gap seconds, always facing the camera. Attach to { cast, hand: "headPt" } (at [0, 0, 0]: the head centre). Pairs with the panic face.',
+  opts: { start: 'sec it starts (0)', until: 'sec it stops (forever)', gap: 'sec between drops (.22)', size: 'drop height m in head space (.16)', spread: 'radius round the head (.55)' },
+  build: (o = {}) => {
