@@ -93,3 +93,28 @@ def night(L, bars):   # Am7 Fmaj7 G Em7, 84 bpm feel
     return 5200
 
 
+def playful(L, bars):   # C Am F G, bouncing off-beat plucks
+    chords = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]
+    for b in range(bars):
+        c = chords[b % 4]; t0 = b * 4
+        for s in range(4):
+            L.add(L.bass(c[0] - 12 + (7 if s == 2 else 0), .5), t0 + s, .5)
+            for m in c: L.add(L.pluck(m + 12, .5), t0 + s + .5, .12)
+        for s in range(8): L.add(L.hat(), t0 + s / 2, .045 if s % 2 else .02)
+        L.add(L.kick(), t0, .3); L.add(L.kick(), t0 + 2, .3)
+        tune = [c[2] + 12, c[1] + 12, c[2] + 12, c[0] + 24] if b % 2 == 0 else [c[0] + 24, c[2] + 12, c[1] + 12, c[1] + 12]
+        for k, m in enumerate(tune): L.add(L.bell(m, .9), t0 + [0, .75, 1.5, 2.5][k], .07)
+    return 7000
+
+
+def tense(L, bars):   # Dm, a heartbeat pulse and a pad that leans on the flat second
+    for b in range(bars):
+        t0 = b * 4; root = 38 + (1 if b % 4 == 3 else 0)
+        for m in (root + 12, root + 19, root + 24 + 3): L.add(L.pad(m, 4, 900), t0, .1)
+        for s in range(8): L.add(L.bass(root, .4), t0 + s / 2, .42 if s % 4 == 0 else .2)
+        for s in (0, .5): L.add(L.kick(), t0 + s * .75, .3)
+        if b % 2: L.add(L.bell(root + 36 + 3, 3), t0 + 2.5, .05)
+        for s in range(16):
+            if L.rng.random() < .35: L.add(L.hat(), t0 + s / 4, .02)
+    return 3600
+
