@@ -44,3 +44,52 @@ class Loop:
         # tools/bed.py turns it off and renders one long take instead.
         self.beat = 60 / bpm; self.meter = meter; self.n = int(round(bars * meter * self.beat * SR)); self.x = np.zeros(self.n); self.rng = np.random.default_rng(seed); self.wrap = True
 
+    def add(self, sound, at_beats, gain=1.0):
+        i = int(at_beats * self.beat * SR)
+        if not self.wrap:
+            i = max(0, i); m = max(0, min(len(sound), self.n - i)); self.x[i:i + m] += sound[:m] * gain; return
+        i %= self.n; idx = (i + np.arange(len(sound))) % self.n; np.add.at(self.x, idx, sound * gain)
+
+    def t(self, beats): return np.arange(int(beats * self.beat * SR)) / SR
+
+    # ---- instruments (each returns a mono array) ----
+    def keys(self, m, beats):
+        t = self.t(beats); f = hz(m); return (np.sin(2 * np.pi * f * t) + .35 * np.sin(4 * np.pi * f * t) + .12 * np.sin(6 * np.pi * f * t)) * np.exp(-t * 1.6) * (1 + .15 * np.sin(2 * np.pi * 5 * t)) * np.minimum(1, t / .004)
+
+    def bass(self, m, beats):
+        t = self.t(beats); f = hz(m); return (np.sin(2 * np.pi * f * t) + .2 * np.sin(4 * np.pi * f * t)) * np.minimum(1, t / .01) * np.exp(-t * 2.2)
+
+    def bell(self, m, beats):
+        t = self.t(beats); f = hz(m); return (np.sin(2 * np.pi * f * t) + .25 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 6)) * np.exp(-t * 3) * np.minimum(1, t / .002)
+
+    def pluck(self, m, beats, bright=6):
+        t = self.t(beats); f = hz(m); x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (2.5 + k * bright * .5)) / k for k in range(1, 8)); return x * np.minimum(1, t / .002)
+
+    def pad(self, m, beats, cutoff=1400):
+        t = self.t(beats); f = hz(m); x = sum(2 * ((f * d * t) % 1) - 1 for d in (1, 1.006, .994, 2.003)) / 4
+        return lowpass(x, cutoff) * np.minimum(1, t / (.25 * beats * self.beat)) * np.minimum(1, (t[-1] - t) / (.2 * beats * self.beat) + 1e-3)
+
+    def kick(self):
+        t = np.arange(int(.2 * SR)) / SR; return np.sin(2 * np.pi * np.cumsum(110 * np.exp(-t * 25) + 45) / SR) * np.exp(-t / .07) * np.minimum(1, t / .002)
+
+    def snare(self):
+        t = np.arange(int(.16 * SR)) / SR; n = self.rng.uniform(-1, 1, len(t)); return (n - lowpass(n, 1500)) * np.exp(-t / .045) * .8 + np.sin(2 * np.pi * 190 * t) * np.exp(-t / .03) * .5
+
+    def hat(self):
+        t = np.arange(int(.05 * SR)) / SR; n = self.rng.uniform(-1, 1, len(t)); return (n - lowpass(n, 6000)) * np.exp(-t / .015)
+
+
+def night(L, bars):   # Am7 Fmaj7 G Em7, 84 bpm feel
+    chords = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 62]]
+    for b in range(bars):
+        c = chords[b % 4]; t0 = b * 4
+        for k, m in enumerate(c): L.add(L.keys(m, 4), t0 + k * .017, .16)
+        for k, m in enumerate(c): L.add(L.keys(m + 12 if k % 2 else m, 1.4), t0 + 2.5 + k * .014, .07)
+        for s, a in [(0, .5), (1.5, .3), (2, .4), (3.5, .25)]: L.add(L.bass(c[0] - 12, .9), t0 + s, a)
+        for s in range(8): L.add(L.hat(), t0 + s / 2, .05 if s % 2 else .03)
+        for s in (0, 2.5): L.add(L.kick(), t0 + s, .35)
+    for m, st in [(76, .5), (79, 1.5), (81, 2.5), (79, 6), (76, 9.5), (74, 10.5), (72, 14.5), (74, 15.5), (76, 18.5), (79, 22), (77, 26.5), (76, 27.5)]:
+        if st < bars * 4: L.add(L.bell(m, 2.2), st, .06)
+    return 5200
+
+
