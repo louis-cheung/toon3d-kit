@@ -143,3 +143,28 @@ def palace(L, bars):   # D pentatonic (D E F# A B) over a low drone, plucked lik
             if r.random() < .3: L.add(L.pluck(m + 2, .2, 9), t0 + s - .08, .07)       # quick slide in from above
             L.add(L.pluck(m, 2.5, 4), t0 + s, .2)
         L.add(L.bass(38 if b % 4 < 2 else 33, 3), t0, .35)
+        if b % 4 == 3: [L.add(L.pluck(scale[k], 1.5, 5), t0 + 3 + k * .06, .07) for k in range(2, 8)]   # a strum up to close the phrase
+        L.add(L.bell(86, 3), t0 + 2, .03)
+    return 6500
+
+
+def tail(x, ms=30):
+    """Fade the last ms of a note so a short note never clicks off."""
+    n = min(len(x), int(ms / 1000 * SR)); x = x.copy(); x[-n:] *= np.linspace(1, 0, n); return x
+
+
+def low(L, bars):   # A minor, 3/4: oom on 1, a soft pah-pah on 2 and 3, a lonely detuned keyboard tune that droops at the end
+    # A lament bass walking down (A G F E, then A G D E): the sad-clown waltz. Small: no drums, low and narrow, a little wobble.
+    prog = [(45, [57, 60, 64]), (43, [57, 60, 64]), (41, [57, 60, 65]), (40, [56, 59, 62]),
+            (45, [57, 60, 64]), (43, [57, 60, 64]), (38, [57, 62, 65]), (40, [56, 59, 62])]
+    tune = [[(76, 0, 1.5), (74, 1.5, .5), (72, 2, 1)], [(71, 0, 2), (69, 2, 1)], [(72, 0, 1), (69, 1, 1), (65, 2, 1)], [(68, 0, 2.5), (64, 2.5, .5)],
+            [(76, 0, 1), (77, 1, .5), (76, 1.5, .5), (74, 2, 1)], [(72, 0, 1.5), (71, 1.5, .5), (69, 2, 1)], [(77, 0, 1), (74, 1, 1), (71, 2, 1)],
+            [(71, 0, 1), (70, 1, .34), (69, 1.34, .33), (68, 1.67, 1.33)]]   # the droop: a little chromatic slide down onto G#
+    m3 = L.meter
+    for b in range(bars):
+        bass, ch = prog[b % 8]; t0 = b * m3
+        L.add(tail(L.bass(bass, 1.1)), t0, .42)                                                        # oom
+        for s in (1, 2):                                                                               # pah, pah (soft, short)
+            for k, m in enumerate(ch): L.add(tail(L.keys(m, .55)), t0 + s + k * .012, .05 if s == 1 else .04)
+        for m, st, ln in tune[b % 8]:
+            sw = (L.rng.random() - .5) * .04                                                           # a little rubato
