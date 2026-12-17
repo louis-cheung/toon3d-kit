@@ -373,3 +373,28 @@ def chord(deg):
 def _root(deg): return 0 if deg == 57 else FMAJ[deg - 1]
 
 
+# 4-bar phrases, two chords a bar. The antecedent stops on V (a question), the consequent lands on I (the answer).
+PHRASES = {'A': ([1, 1, 4, 1, 2, 5, 5, 5], [1, 1, 4, 1, 2, 57, 1, 1]),
+           'B': ([6, 4, 2, 5, 1, 6, 2, 5], [4, 4, 1, 6, 2, 57, 1, 1])}
+CELLS = [[(0, 1), (1, 1), (2, 2)], [(0, .5), (.5, .5), (1, .5), (1.5, .5), (2, 1), (3, 1)], [(0, 1.5), (1.5, .5), (2, 1), (3, 1)],
+         [(0, 1), (1, .5), (1.5, .5), (2, 1), (3, .5), (3.5, .5)], [(0, 2), (2, 1), (3, 1)], [(0, .75), (.75, .25), (1, 1), (2, 1), (3, 1)]]
+RUN = [(k * .5, .5) for k in range(8)]
+
+
+def _theme(r):
+    """A theme: rhythm cells and contours for the first two bars (repeated, so the ear catches it) and a third bar."""
+    c1, c3 = r.choice(len(CELLS), 2, replace=False)
+    dirs = lambda n: [int(r.choice([-1, -1, 1, 1, 2, -2, 0])) for _ in range(n)]
+    return {'cells': [CELLS[c1], CELLS[c1], CELLS[c3] if r.random() < .5 else RUN], 'dirs': [dirs(8), dirs(8), [1] * 8 if r.random() < .6 else [-1] * 8]}
+
+
+def _vary(theme, r, bar2):
+    """The same theme, its first bar kept (that is the hook), the rest written again: no phrase comes back note for note."""
+    t = {'cells': list(theme['cells']), 'dirs': [list(d) for d in theme['dirs']]}
+    dirs = lambda n: [int(r.choice([-1, -1, 1, 1, 2, -2, 0])) for _ in range(n)]
+    if bar2: t['cells'][1] = CELLS[int(r.choice(len(CELLS)))]; t['dirs'][1] = dirs(8)
+    t['cells'][2] = RUN if r.random() < .35 else CELLS[int(r.choice(len(CELLS)))]
+    t['dirs'][2] = ([1] * 8 if r.random() < .5 else [-1] * 8) if t['cells'][2] is RUN else dirs(8)
+    return t
+
+
