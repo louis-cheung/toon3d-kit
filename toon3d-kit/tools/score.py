@@ -168,3 +168,28 @@ def low(L, bars):   # A minor, 3/4: oom on 1, a soft pah-pah on 2 and 3, a lonel
             for k, m in enumerate(ch): L.add(tail(L.keys(m, .55)), t0 + s + k * .012, .05 if s == 1 else .04)
         for m, st, ln in tune[b % 8]:
             sw = (L.rng.random() - .5) * .04                                                           # a little rubato
+            L.add(tail(L.keys(m, ln + .6)), t0 + st + sw, .13)
+            L.add(tail(L.keys(m + .14, ln + .6)), t0 + st + sw + .006, .06)                            # the out-of-tune double: honky-tonk, sad
+        if b % 4 == 3: L.add(tail(L.bell(88, 1.4)), t0 + 2.5, .025)                                  # one tiny high plink to end each phrase
+    return 3200
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The house sound (Louis, 2026-11-15): "a Minecraft type of theme music, very calm" and "more sad music as well".
+# Calm, sparse felt piano in the spirit of ambient game scores: slow, lots of space, simple slightly off-balance tunes,
+# a soft synth pad that comes and goes, a big quiet room. Through-composed from a seed, so it never loops audibly and every
+# episode gets its own piece in the same style. calm (F major) and sad (D minor) share their notes, so a crossfade between
+# them stays in tune. No drums in either.
+# ---------------------------------------------------------------------------------------------------------------------
+_PIANO = {}
+
+
+def piano(m, dur, vel=.45, bright=.6):
+    """A soft felt-piano note: inharmonic partials, two detuned strings, a two-stage decay, a little hammer thump and a
+    damper release `dur` seconds after the strike. Cached, because the tunes reuse their notes."""
+    key = (m, round(dur * 4) / 4, round(vel * 20) / 20, bright)
+    if key in _PIANO: return _PIANO[key]
+    f0 = hz(m); n = int(min(dur + 1.4, 7.5) * SR); t = np.arange(n) / SR
+    pitch = 2 ** ((m - 60) / 24); B = .00022 * 2 ** ((m - 60) / 18); x = np.zeros(n)
+    for k in range(1, 15):
+        fk = k * f0 * np.sqrt(1 + B * k * k)
