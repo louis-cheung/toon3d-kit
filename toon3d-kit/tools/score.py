@@ -329,3 +329,47 @@ def strings(m, dur, vel=.4, att=.1):
     return lowpass(x / 5, 1200 + 2400 * vel) * _env(t, dur, att, .25) * vel * .75
 
 
+@_cached
+def pizz(m, vel=.5):
+    """A plucked string (pizzicato): bright for an instant, then a round, short ring."""
+    t = _tt(.9 if m < 55 else .55); f = hz(m); dk = 2 ** ((m - 48) / 24)
+    x = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (6 + 4 * k) * dk) / k ** 1.3 for k in range(1, 9))
+    return x * np.minimum(1, t / .002) * vel * .8
+
+
+@_cached
+def reed(m, dur, vel=.4):
+    """A clarinet: odd harmonics, woody, very little vibrato."""
+    t = _tt(dur + .1); ph = 2 * np.pi * np.cumsum(hz(m) * _vib(t, 4.6, .002, .25, m)) / SR
+    x = np.sin(ph) + .42 * np.sin(3 * ph) + .2 * np.sin(5 * ph) + .08 * np.sin(7 * ph) + .07 * np.sin(2 * ph)
+    return lowpass(x, 2600) * _env(t, dur, .035, .08) * vel * .5
+
+
+@_cached
+def bassoon(m, dur, vel=.4):
+    """A soft bassoon for the bass line: a reedy low saw, short and round."""
+    t = _tt(dur + .08); ph = np.cumsum(np.full(len(t), hz(m))) / SR
+    x = lowpass((2 * (ph % 1) - 1) + .3 * np.sin(2 * np.pi * ph), 750)
+    return x * _env(t, dur, .025, .07) * vel * .9
+
+
+@_cached
+def glock(m, vel=.3):
+    """A glockenspiel ping for the sparkle on a cadence."""
+    t = _tt(1.4); f = hz(m)
+    x = np.sin(2 * np.pi * f * t) + .3 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 7) + .12 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 12)
+    return x * np.exp(-t * 2.4) * np.minimum(1, t / .001) * vel * .5
+
+
+FMAJ = [5, 7, 9, 10, 0, 2, 4]   # F G A Bb C D E: degree 1..7
+
+
+def chord(deg):
+    """Pitch classes of a diatonic chord in F. 57 = V7."""
+    if deg == 57: return [0, 4, 7, 10]
+    return [FMAJ[(deg - 1 + i) % 7] for i in (0, 2, 4)]
+
+
+def _root(deg): return 0 if deg == 57 else FMAJ[deg - 1]
+
+
