@@ -309,3 +309,23 @@ def _env(t, dur, a, r): return np.minimum(1, t / a) * np.clip((dur + r - t) / r,
 def _vib(t, rate, depth, delay=.2, seed=0): return 1 + depth * np.sin(2 * np.pi * rate * t + seed) * np.clip((t - delay) / .35, 0, 1)
 
 
+@_cached
+def flute(m, dur, vel=.5):
+    """A wooden concert flute: nearly pure tone, a little breath, a soft chiff at the start, vibrato that blooms late."""
+    t = _tt(dur + .12); ph = 2 * np.pi * np.cumsum(hz(m) * _vib(t, 5.1, .0045, .15, m)) / SR
+    x = np.sin(ph) + .2 * np.sin(2 * ph) + .08 * np.sin(3 * ph) + .025 * np.sin(4 * ph)
+    nz = np.random.default_rng(m).standard_normal(len(t)); breath = lowpass(nz, 2600) * .05 * (1 + .5 * np.sin(ph / 2))
+    swell = 1 + .12 * np.clip(t / max(dur, .1), 0, 1)
+    return ((x * swell + breath) * _env(t, dur, .04, .09) + nz * np.exp(-t / .01) * .08) * vel * .55
+
+
+@_cached
+def strings(m, dur, vel=.4, att=.1):
+    """A small, soft violin section: five detuned players with their own vibrato, darker when played softly."""
+    t = _tt(dur + .3); x = np.zeros(len(t)); r = np.random.default_rng(int(m * 7))
+    for d in (-8, -3, 0, 3, 8):
+        ph = np.cumsum(hz(m) * 2 ** (d / 1200) * _vib(t, 5.2 + r.random() * .7, .004, .12, r.random() * 6)) / SR
+        x += 2 * (ph % 1) - 1
+    return lowpass(x / 5, 1200 + 2400 * vel) * _env(t, dur, att, .25) * vel * .75
+
+
