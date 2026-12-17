@@ -193,3 +193,26 @@ def piano(m, dur, vel=.45, bright=.6):
     pitch = 2 ** ((m - 60) / 24); B = .00022 * 2 ** ((m - 60) / 18); x = np.zeros(n)
     for k in range(1, 15):
         fk = k * f0 * np.sqrt(1 + B * k * k)
+        if fk > 7000: break
+        a = k ** -1.1 * np.exp(-(k - 1) * (.36 - .2 * vel) * (1.5 - bright))
+        env = .62 * np.exp(-t * (1.6 + .3 * k) * pitch) + .38 * np.exp(-t * (.28 + .1 * k) * pitch)
+        x += a * env * (np.sin(2 * np.pi * fk * t) + .85 * np.sin(2 * np.pi * fk * 1.0008 * t + k))
+    h = int(.025 * SR); nz = np.random.default_rng(m).uniform(-1, 1, h); nz = np.convolve(nz, np.ones(24) / 24, 'same')
+    x[:h] += nz * np.exp(-np.arange(h) / (.005 * SR)) * 1.2 * vel
+    off = int(dur * SR)
+    if off < n: x[off:] *= np.exp(-np.arange(n - off) / (.22 * SR))
+    x *= np.minimum(1, t / .004) * vel / 2.4
+    x[-int(.03 * SR):] *= np.linspace(1, 0, int(.03 * SR))
+    _PIANO[key] = x
+    return x
+
+
+def bowed(m, seconds, cutoff=1100):
+    """A soft bowed low string (cello-ish) for the sad bed: two detuned saws, slow attack and release, a late vibrato."""
+    t = np.arange(int(seconds * SR)) / SR
+    f = hz(m) * (1 + .0035 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t / 1.2)); ph = np.cumsum(f) / SR
+    x = (2 * (ph % 1) - 1) + .6 * (2 * ((ph * 1.004) % 1) - 1)
+    env = np.minimum(1, t / .6) * np.minimum(1, (t[-1] - t) / .8 + 1e-3)
+    return lowpass(x, cutoff) * env
+
+
