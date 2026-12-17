@@ -216,3 +216,25 @@ def bowed(m, seconds, cutoff=1100):
     return lowpass(x, cutoff) * env
 
 
+def reverb(x, wet=.35, rt=3.0, seed=11):
+    """A big soft room: convolution with a dark, exponentially decaying noise tail (a 25 ms pre-delay)."""
+    n = int(rt * SR); t = np.arange(n) / SR; r = np.random.default_rng(seed)
+    ir = lowpass(r.standard_normal(n), 3000) * np.exp(-6.9 * t / rt); ir[:int(.025 * SR)] = 0; ir /= np.sqrt(np.sum(ir ** 2))
+    L = 1 << int(np.ceil(np.log2(len(x) + n)))
+    y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[:len(x)]
+    return x * (1 - wet * .4) + y * wet
+
+
+# chord = (bass note, three or four voiced tones, pitch-class swaps for the tune over it)
+HOUSE = {
+    'calm': dict(bpm=66, bright=.55, lo=65, hi=84, steps=[-2, -1, -1, 0, 1, 1, 2], scale=[0, 2, 4, 5, 7, 9, 10], tonic=5, wet=.34,
+                 A=[(41, [57, 60, 64], {}), (40, [55, 60, 62], {}), (38, [53, 57, 60], {}), (46, [57, 62, 65], {})],
+                 B=[(46, [57, 62, 65], {}), (45, [53, 60, 65], {}), (43, [58, 62, 65], {}), (48, [53, 55, 60], {})]),
+    'sad': dict(bpm=56, bright=.45, lo=62, hi=79, steps=[-2, -1, -1, -1, 0, 1, 2], scale=[0, 2, 3, 5, 7, 8, 10], tonic=2, wet=.4,
+                A=[(38, [53, 57, 62], {}), (46, [53, 58, 62], {}), (43, [55, 58, 62], {}), (45, [57, 61, 64], {0: 1})],
+                B=[(48, [53, 57, 62], {}), (46, [57, 62, 65], {}), (43, [55, 58, 64], {}), (45, [57, 61, 64], {0: 1})]),
+}
+RHYTHMS = [[(0, 3), (3, 1), (4, 4)], [(0, 1.5), (1.5, .5), (2, 2), (4, 4)], [(1, 1), (2, 1), (3, 5)], [(0, 2), (2, 2), (4, 2), (6, 2)],
+           [(0, 4), (4, 1), (5, 3)], [(2, 6)], [(0, 1), (1, 1), (2, 1), (3, 1), (4, 4)], [(.5, .5), (1, 2.5), (4, 1.5), (5.5, 2.5)]]
+
+
