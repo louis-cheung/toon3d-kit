@@ -263,3 +263,26 @@ def _house(L, bars, mood):
         else: L.add(piano(tones[-1], hold / 2, .2, P['bright']), t0 + 2 + jit())
         if inten >= 2 or (sad and inten >= 1):   # the pad (calm) or a low bowed string (sad) under the line
             if sad: L.add(bowed(bass + 12, M * L.beat + .6), t0, .05)
+            else: [L.add(L.pad(m, M + .5, 1100), t0, .018) for m in (bass + 12, tones[0], tones[2])]
+        # right hand: one phrase every two bars, from the theme shapes, starting on a chord tone
+        if b % 2 == 0 and inten >= 1 and r.random() > .15:
+            rhythm, contour = shapes[int(r.choice([0, 0, 1, 1, 2]))]
+            ct = [m + 12 * o for m in tones for o in (1, 2) if P['lo'] <= m + 12 * o <= P['hi']]
+            i = near(min(ct, key=lambda m: abs(m - scale[cur]))) if ct else cur; up = 12 if inten == 3 and scale[i] + 12 <= P['hi'] + 7 else 0
+            for k, (st, ln) in enumerate(rhythm):
+                if k: i = int(np.clip(i + contour[k % len(contour)] + (-1 if sad and r.random() < .25 else 0), 0, len(scale) - 1))
+                m = scale[i]; pc = (m % 12)
+                bass2, tones2, swap2 = P[prog][(b + int(st >= M)) % 4]
+                m += swap2.get(pc, pc) - pc
+                vel = .4 + .1 * (k == 0) + .06 * r.random() + .05 * (inten >= 2)
+                L.add(piano(m + up, ln * L.beat + .3, vel, P['bright'] + .1), t0 + st + jit())
+            cur = i
+        if r.random() < .12 and inten: L.add(piano(scale[-1] + (12 if not sad else 0), 1.5, .14, .8), t0 + M - 1 + jit())   # a far, high note
+    L.x = reverb(L.x, P['wet'], 3.2 if sad else 2.8, seed=3)
+    return 4200 if sad else 5200
+
+
+def calm(L, bars): return _house(L, bars, 'calm')
+def sad(L, bars): return _house(L, bars, 'sad')
+
+
