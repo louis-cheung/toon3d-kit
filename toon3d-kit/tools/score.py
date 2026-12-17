@@ -238,3 +238,28 @@ RHYTHMS = [[(0, 3), (3, 1), (4, 4)], [(0, 1.5), (1.5, .5), (2, 2), (4, 4)], [(1,
            [(0, 4), (4, 1), (5, 3)], [(2, 6)], [(0, 1), (1, 1), (2, 1), (3, 1), (4, 4)], [(.5, .5), (1, 2.5), (4, 1.5), (5.5, 2.5)]]
 
 
+def _house(L, bars, mood):
+    P = HOUSE[mood]; r = L.rng; M = L.meter; sad = mood == 'sad'
+    scale = [o * 12 + P['tonic'] + d for o in range(2, 8) for d in P['scale']]; scale = [m for m in scale if P['lo'] - 3 <= m <= P['hi'] + 3]
+    near = lambda m: min(range(len(scale)), key=lambda i: abs(scale[i] - m))
+    # three phrase shapes (a rhythm and a contour) make the theme; the piece keeps coming back to them, varied
+    shapes = [(RHYTHMS[i], [int(r.choice(P['steps'])) for _ in range(8)]) for i in r.choice(len(RHYTHMS), 3, replace=False)]
+    # (progression, intensity) per 4-bar line: 0 chords only, 1 tune, 2 tune + pad, 3 tune an octave up + pad.
+    # Drawn from its own generator for a fixed 100 lines, so the piece is the same whatever length is rendered.
+    rf = np.random.default_rng(int(r.integers(1 << 30))); form = [('A', 0), ('A', 1)]
+    while len(form) < 100 or len(form) * 4 < bars + 4:
+        form += [('A', int(rf.choice([1, 2]))), ('B', int(rf.choice([1, 2, 2]))), ('A', int(rf.choice([2, 3]))), ('B', int(rf.choice([0, 1])))]
+    cur = near((P['lo'] + P['hi']) // 2)
+    for b in range(bars):
+        prog, inten = form[b // 4]; bass, tones, swap = P[prog][b % 4]; t0 = b * M
+        jit = lambda: (r.random() - .5) * .03
+        # left hand: the bass (and a soft octave under it), then the chord, struck or broken, held with the pedal
+        L.add(piano(bass, M * L.beat + .5, .3, P['bright']), t0 + jit())
+        if inten >= 2: L.add(piano(bass - 12, 3, .1, .4), t0 + .02)
+        pat = r.choice(['block', 'broken', 'broken', 'sparse'] if inten else ['block', 'sparse'])
+        hold = M * L.beat
+        if pat == 'block': [L.add(piano(m, hold, .2 + .04 * k, P['bright']), t0 + .03 * (k + 1)) for k, m in enumerate(tones)]
+        elif pat == 'broken': [L.add(piano(m, hold - k * L.beat, .2 + .03 * k, P['bright']), t0 + 1 + k + jit()) for k, m in enumerate(tones[:3])]
+        else: L.add(piano(tones[-1], hold / 2, .2, P['bright']), t0 + 2 + jit())
+        if inten >= 2 or (sad and inten >= 1):   # the pad (calm) or a low bowed string (sad) under the line
+            if sad: L.add(bowed(bass + 12, M * L.beat + .6), t0, .05)
