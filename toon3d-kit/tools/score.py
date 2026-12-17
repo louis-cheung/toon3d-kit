@@ -286,3 +286,26 @@ def calm(L, bars): return _house(L, bars, 'calm')
 def sad(L, bars): return _house(L, bars, 'sad')
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# The orchestra (Louis, 2026-11-15, second pass): the calm piano was "a little too sad ... the entire video is pretty
+# upbeat". He wants "Mozart ... the old classic music vibes" as the default, and "a happier one ... some flute ... a whole
+# orchestra type of beat, but ... more toned down". Both are in F major, the relative key of `sad` (D minor), so any
+# crossfade between the three stays in tune. Written like a Classical-era piece: 4-bar question and answer phrases
+# (a half cadence, then a full one), a theme that comes back, Alberti bass, oom-pah pizzicato, a trill before the cadence.
+# ---------------------------------------------------------------------------------------------------------------------
+_NOTE = {}
+
+
+def _cached(fn):
+    def w(*a):
+        k = (fn.__name__,) + tuple(round(v, 3) if isinstance(v, float) else v for v in a)
+        if k not in _NOTE: _NOTE[k] = fn(*a)
+        return _NOTE[k]
+    return w
+
+
+def _tt(sec): return np.arange(max(1, int(sec * SR))) / SR
+def _env(t, dur, a, r): return np.minimum(1, t / a) * np.clip((dur + r - t) / r, 0, 1)
+def _vib(t, rate, depth, delay=.2, seed=0): return 1 + depth * np.sin(2 * np.pi * rate * t + seed) * np.clip((t - delay) / .35, 0, 1)
+
+
