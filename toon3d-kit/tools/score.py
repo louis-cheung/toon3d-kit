@@ -398,3 +398,28 @@ def _vary(theme, r, bar2):
     return t
 
 
+def _melody(r, theme, prog, scale, start, answer, trill):
+    """Notes (beat, length, midi) for one 4-bar phrase over `prog` (8 half-bar chords)."""
+    near = lambda m: min(range(len(scale)), key=lambda j: abs(scale[j] - m))
+    i = start; out = []
+    for bar in range(3):
+        for k, (st, ln) in enumerate(theme['cells'][bar]):
+            ct = chord(prog[bar * 2 + (st >= 2)]); d = theme['dirs'][bar][k % 8]
+            if k == 0 and bar == 0: pass
+            elif (st in (0, 2) or ln >= 1) and theme['cells'][bar] is not RUN:   # strong: a chord tone, in the contour's direction
+                cand = [j for j in range(len(scale)) if scale[j] % 12 in ct]
+                up = [j for j in cand if j > i]; dn = [j for j in cand if j < i]
+                i = (min(up) if up else max(dn)) if d > 0 else (max(dn) if dn else min(up)) if d < 0 else min(cand, key=lambda j: abs(j - i))
+            else: i += (1 if d >= 0 else -1)
+            if i < 1 or i > len(scale) - 2: i = int(np.clip(i, 1, len(scale) - 2)); theme['dirs'][bar][k % 8] *= -1
+            out.append((bar * 4 + st, ln, scale[i]))
+    # the cadence bar: the answer goes 3-2-1 down onto F; the question stops on a note of C (G or E or C)
+    if answer:
+        t = [j for j in range(2, len(scale)) if scale[j] % 12 == 9]; a = min(t, key=lambda j: abs(j - i)); notes = [(12, 1, scale[a]), (13, 1, scale[a - 1]), (14, 2, scale[a - 2])]
+        if trill:   # a trill on the 2, Mozart's favourite way to say "here comes the end"
+            notes = [notes[0]] + [(13 + q * .125, .125, scale[a - 1 + (q % 2 == 0)]) for q in range(8)] + [notes[2]]
+        out += notes
+    else:
+        g = [j for j in range(len(scale) - 2) if scale[j] % 12 in (7, 4)]; e = min(g, key=lambda j: abs(j - i))
+        out += [(12, 1, scale[e + 2]), (13, 1, scale[e + 1]), (14, 2, scale[e])]
+    return out, i
