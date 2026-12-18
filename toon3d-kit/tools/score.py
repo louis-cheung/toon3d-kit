@@ -423,3 +423,22 @@ def _melody(r, theme, prog, scale, start, answer, trill):
         g = [j for j in range(len(scale) - 2) if scale[j] % 12 in (7, 4)]; e = min(g, key=lambda j: abs(j - i))
         out += [(12, 1, scale[e + 2]), (13, 1, scale[e + 1]), (14, 2, scale[e])]
     return out, i
+
+
+def _bar_halves(prog, bar): return prog[bar * 2], prog[bar * 2 + 1]
+
+
+def _voice(pcs, lo, hi):
+    """Close voicing of the pitch classes between lo and hi."""
+    return sorted(m for m in range(lo, hi) if m % 12 in pcs)[:4]
+
+
+ORCH = {   # per period, who plays the tune and what goes under it (cycled through the piece)
+    'classical': [dict(tune='piano', under=['alberti']), dict(tune='strings', under=['alberti', 'cello']),
+                  dict(tune='reed', under=['alberti', 'pad']), dict(tune='piano', under=['alberti', 'pad', 'cello'], double='strings')],
+    'happy': [dict(tune='flute', under=['oompah']), dict(tune='flute', under=['oompah', 'pad'], double='reed'),
+              dict(tune='strings_stacc', under=['oompah', 'bassoon'], sparkle=True), dict(tune='flute', under=['oompah', 'pad', 'bassoon'], double='reed', sparkle=True)],
+}
+CLASSIC = {'classical': dict(bpm=104, lo=65, hi=86, wet=.22, rt=2.2, order='AABA'), 'happy': dict(bpm=118, lo=69, hi=91, wet=.2, rt=1.8, order='AABA')}
+
+
