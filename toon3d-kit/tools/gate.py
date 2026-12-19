@@ -1,18 +1,21 @@
-"""The render gate (RULES 20): template/render.py refuses a frame render until the stills have passed.
+"""The gate (RULES 20): one still reviewer opens the render; one motion reviewer on the rendered cut opens delivery.
 
-  .venv/bin/python tools/gate.py episodes/<slug>/episode.js                                   # show the gate, exit 1 if shut
-  .venv/bin/python tools/gate.py episodes/<slug>/episode.js --scores "story 8 | staging 8 | ..." --scores "..." --scores "..."   # three verifiers
-  .venv/bin/python tools/gate.py episodes/<slug>/episode.js --scores "..." --scores "..." --scores "..." --blocking 2
-      # --blocking counts the fixes marked blocking by at least 2 of the 3 verifiers on the same shot (the director counts them)
+  .venv/bin/python tools/gate.py episodes/<slug>/episode.js                                   # show both gates, exit 1 if the render gate is shut
+  .venv/bin/python tools/gate.py episodes/<slug>/episode.js --scores "story 8 | staging 8 | ..." --blocking N
+      # the still reviewer (review/BRIEF.md from tools/review.py): its SCORES line and its BLOCKING fixes the director accepts
+  .venv/bin/python tools/gate.py episodes/<slug>/episode.js --motion "contact 8 | travel 8 | ..." --cut <cut.mp4> --blocking N
+      # the motion reviewer (review/motion/MOTION-BRIEF.md from tools/motion_review.py on that cut)
+  .venv/bin/python tools/gate.py episodes/<slug>/episode.js --deliver                         # exit 0 only when the cut passed
 
-The gate opens only when all of this is true for the episode file exactly as it is now:
-  1. tools/review.py ran its clip check on it and found no clipping (it writes review/gate.json),
-  2. three fresh verifiers' seven scores (STYLE.md 10b) were recorded here (one --scores each, run in parallel on the
-     same stills; Louis, 2026-11-24: "let's switch to 3"). The medians are recorded for comparison but never block
-     (RULES 20, 23; 2026-11-27: scores check clarity and craft, never taste),
-  3. no fix was marked blocking by 2 or more of them (blocking = a viewer can't follow or read it).
-Editing episode.js shuts it again: re-run tools/stills.py and tools/review.py, then record the new scores.
-There is no override flag. Stills (render.py --stills, tools/stills.py) are never gated.
+Render gate (template/render.py refuses frames until it is open, draft --scale renders included), for the episode file as it is now:
+  1. tools/review.py ran its clip check and found no clipping (it writes review/gate.json),
+  2. one fresh still reviewer's seven scores are recorded (extra sets are fine; the median is kept),
+  3. no BLOCKING still fix is open (blocking = a viewer can't follow or read it).
+Delivery gate (the cut may go to Louis): the render gate, plus one fresh motion reviewer's seven scores on a cut rendered from this
+exact episode file, with no BLOCKING motion fix open. Scores are recorded for comparison and never block (RULES 20, 23: they judge
+clarity and craft, never taste). A BLOCKING fix the director rejects is written in BUILD.md with the reason, not silently dropped.
+Editing episode.js (or a file it imports from its own folder) shuts both: new stills, tools/review.py, new reviews. No override flag.
+Stills (render.py --stills, tools/stills.py) are never gated.
 
 Trials (Louis, 2026-12-15: "Two rounds in a row"): an internal trial that never posts sets `trial: true` in its META. Record
 the shots blocked by 2 of 3 verifiers with --blocked-shots 0a,3b (instead of --blocking). A shot then shuts the gate only
