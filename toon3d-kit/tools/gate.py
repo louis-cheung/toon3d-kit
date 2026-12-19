@@ -17,10 +17,10 @@ clarity and craft, never taste). A BLOCKING fix the director rejects is written 
 Editing episode.js (or a file it imports from its own folder) shuts both: new stills, tools/review.py, new reviews. No override flag.
 Stills (render.py --stills, tools/stills.py) are never gated.
 
-Trials (Louis, 2026-12-15: "Two rounds in a row"): an internal trial that never posts sets `trial: true` in its META. Record
-the shots blocked by 2 of 3 verifiers with --blocked-shots 0a,3b (instead of --blocking). A shot then shuts the gate only
-when it was also blocked in the round before (history in review/gate-history.json, kept across fixes). A round with new
-blockers and no earlier round stays shut until one more round of three fresh verifiers. Real episodes are unchanged.
+Trials (Louis, 2026-12-15: "Two rounds in a row"): an internal trial that never posts sets `trial: true` in its META. Record the
+shots the reviewer marked BLOCKING with --blocked-shots 0a,3b (instead of --blocking; "" for none). A shot then shuts its gate only
+when the same stage's reviewer also blocked it the round before (review/gate-history.json, kept across fixes). A round with new
+blockers and no earlier round of that stage stays shut until one more fresh review. Real episodes are unchanged.
 """
 import argparse, hashlib, json, pathlib, re, statistics, sys, time
 
@@ -36,12 +36,12 @@ def _local_imports(ep, seen=None):
         if q.exists() and q not in seen: seen.add(q); out += [q] + _local_imports(q, seen)
     return out
 def sha(ep):
-    """The episode file's hash, plus every file it imports from its own folder (2026-11-24: editing a shot file like
-    face-blend-test/build.js shut nothing before). With no local imports it is the plain file hash, so old stamps stay valid."""
+    """The episode file's hash, plus every file it imports from its own folder. With no local imports it is the plain file hash."""
     h = hashlib.sha256(pathlib.Path(ep).read_bytes()); extra = sorted(_local_imports(ep))
     if not extra: return h.hexdigest()
     for q in extra: h.update(str(q.name).encode()); h.update(q.read_bytes())
     return h.hexdigest()
+def newest_source(ep): return max([pathlib.Path(ep).resolve()] + _local_imports(ep), key=lambda q: q.stat().st_mtime).stat().st_mtime
 def is_trial(ep): return bool(re.search(r"\btrial\s*:\s*true", pathlib.Path(ep).read_text(errors='ignore')))
 def hist_path(ep): return pathlib.Path(ep).resolve().parent / 'review' / 'gate-history.json'
 def path(ep): return pathlib.Path(ep).resolve().parent / 'review' / 'gate.json'
@@ -49,27 +49,26 @@ def load(ep):
     p = path(ep)
     try: return json.loads(p.read_text()) if p.exists() else {}
     except ValueError: return {}
+def cut_id(mp4): st = pathlib.Path(mp4).stat(); return f'{st.st_size}:{int(st.st_mtime)}'
 
 def stamp_clip(ep, state, frames=0, shots=()):
-    """Called by tools/review.py. state: 'pass', 'fail' or 'not-run'. Scores recorded for an older episode file are dropped."""
+    """Called by tools/review.py. state: 'pass', 'fail' or 'not-run'. Reviews recorded for an older episode file are dropped."""
     g = load(ep); h = sha(ep)
     if g.get('sha') != h: g = {}
     g.update(sha=h, clip=state, clipFrames=frames, clipShots=list(shots), clipAt=time.strftime('%Y-%m-%d %H:%M'))
     path(ep).parent.mkdir(exist_ok=True); path(ep).write_text(json.dumps(g, indent=1)); return g
 
 def problems(ep):
-    """Why the gate is shut, as plain sentences. An empty list means the render may run."""
+    """Why the RENDER gate is shut, as plain sentences. Empty: the render may run. template/render.py calls this."""
     g = load(ep)
     if not g: return ['No stills review on record. Run tools/stills.py, then tools/review.py.']
-    if g.get('sha') != sha(ep): return ['The episode file changed after its stills review. Re-run tools/stills.py and tools/review.py, then record new scores.']
+    if g.get('sha') != sha(ep): return ['The episode file changed after its stills review. Re-run tools/stills.py and tools/review.py, then a fresh still review.']
     out = []
     if g.get('clip') == 'fail': out.append(f"Clipping in shots {g.get('clipShots')}. Fix it and re-run tools/review.py.")
     elif g.get('clip') != 'pass': out.append('The clip check did not run. Re-run tools/review.py without --no-clip.')
-    s = g.get('scores')
-    if not s: out.append(f'No verifier scores recorded. Have {VERIFIERS} fresh agents read review/BRIEF.md, then run tools/gate.py with one --scores each.')
-    elif len(g.get('scoreSets') or []) < VERIFIERS: out.append(f"Only {len(g.get('scoreSets') or [])} verifier score set(s) on record; RULES 20 needs {VERIFIERS}. Re-run {VERIFIERS} fresh verifiers and record all of them.")
-    elif g.get('blocking'): out.append(f"{g['blocking']} fix(es) marked blocking by 2 or more verifiers. One fix round, new stills, new review.")
-    elif g.get('trialPending'): out.append(f"Trial: shots {g['trialPending']} blocked for the first time. Run one more round of {VERIFIERS} fresh verifiers (fixed or not); only a shot blocked two rounds in a row shuts the gate.")
+    if not g.get('scores'): out.append('No still review recorded. One fresh shot-verifier reads review/BRIEF.md, then tools/gate.py --scores "<SCORES line>" --blocking N.')
+    elif g.get('blocking'): out.append(f"{g['blocking']} BLOCKING still fix(es) open. One fix round, new stills, new review.")
+    elif g.get('trialPending'): out.append(f"Trial: shots {g['trialPending']} blocked for the first time. Run one more fresh still review (fixed or not); only a shot blocked two rounds in a row shuts the gate.")
     return out
 
 def parse_scores(text):

@@ -44,10 +44,10 @@ function withVoice(s, b) {
   const same = b && b.lines.length === s.lines.length && b.lines.every((l, k) => l.words.map((w) => w[0]).join(' ') === s.lines[k].text.split(/\s+/).join(' '));
   if (s.cues && (!same || !b.cues)) throw new Error('Voice cues need a current voice build. Run tools/voice.py.');
   let talk, sec;
-  if (same) { talk = b.lines.map((l, k) => ({ ...l, expr: s.lines[k].expr, ...(s.lines[k].think ? { think: true } : {}), ...(s.lines[k].lipsync ? { lipsync: s.lines[k].lipsync } : {}) })); sec = b.sec; }   // think (Ep 3 v2): a line he only thinks; lipsync: see the cast loop
+  if (same) { talk = b.lines.map((l, k) => ({ ...l, expr: s.lines[k].expr, ...(s.lines[k].think ? { think: true } : {}), ...(s.lines[k].lipsync ? { lipsync: s.lines[k].lipsync } : {}), ...(s.lines[k].tag ? { tag: true } : {}) })); sec = b.sec; }   // think (Ep 3 v2): a line he only thinks; lipsync: see the cast loop
   else {
     let t = s.lead ?? .12; talk = s.lines.map((l) => { const ws = l.text.split(/\s+/), dur = .0652 * l.text.replace(/[^A-Za-z0-9]/g, '').length + .567;
-      const o = { who: l.who, start: t, dur, expr: l.expr, ...(l.think ? { think: true } : {}), ...(l.lipsync ? { lipsync: l.lipsync } : {}), words: ws.map((w, k) => [w, k / ws.length * dur * .92]) }; t += dur + (l.pauseAfter ?? .16); return o; });
+      const o = { who: l.who, start: t, dur, expr: l.expr, ...(l.think ? { think: true } : {}), ...(l.lipsync ? { lipsync: l.lipsync } : {}), ...(l.tag ? { tag: true } : {}), words: ws.map((w, k) => [w, k / ws.length * dur * .92]) }; t += dur + (l.pauseAfter ?? .16); return o; });
     sec = Math.max(t + .12, s.minSec || 0);
   }
   return { ...resolveTiming(s, b?.cues || {}), sec, talk, caption: s.lines.map((l) => l.text).join(' '), words: talk.flatMap((l) => l.words.map(([w, t]) => [w, l.start + t])) };
