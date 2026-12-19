@@ -71,7 +71,19 @@ def problems(ep):
     elif g.get('trialPending'): out.append(f"Trial: shots {g['trialPending']} blocked for the first time. Run one more fresh still review (fixed or not); only a shot blocked two rounds in a row shuts the gate.")
     return out
 
-def parse_scores(text):
+def cut_problems(ep):
+    """Why the DELIVERY gate is shut: the render gate, then the motion review of a cut rendered from this episode file."""
+    out = problems(ep)
+    if out: return out
+    m = load(ep).get('motion')
+    if not m: return ['No motion review recorded. Render, run tools/motion_review.py on the cut, one fresh shot-verifier in motion mode, then tools/gate.py --motion "<MOTION line>" --cut <mp4> --blocking N.']
+    q = pathlib.Path(m['cut'])
+    if not q.exists() or cut_id(q) != m.get('cutId'): out.append(f'The reviewed cut {q.name} is gone or was re-rendered after its motion review. Run tools/motion_review.py on it again.')
+    elif m.get('blocking'): out.append(f"{m['blocking']} BLOCKING motion fix(es) open. One fix round, new stills and still review, new render, new motion review.")
+    elif m.get('trialPending'): out.append(f"Trial: spans {m['trialPending']} blocked for the first time in motion. One more fresh motion review; only a span blocked two rounds in a row shuts the gate.")
+    return out
+
+def parse(text, areas, flag):
     s = {k: int(v) for k, v in re.findall(r'([a-z]+)\s+(\d+)', text.lower())}
     missing = [k for k in AREAS if k not in s]
     if missing: raise SystemExit(f'--scores is missing: {", ".join(missing)}')

@@ -15,10 +15,9 @@ It also runs the clip check (tools/clipcheck.py, PLAYBOOK 12 rule 38) over every
 through a seat, a table, a wall or another character marks those shots CLIP in red on the sheets, is listed in the brief, and makes
 this script exit 1. Clipping fails the stills: fix it before the scored review and before the full render. --no-clip skips it.
 
-Then a FRESH agent (never the one that built the episode) reads BRIEF.md and the sheets and answers with seven
-scores and at most five fixes. It costs two or three images and about 200 words, once per episode at the stills
-stage. Run it a second time only if a fix came back BLOCKING (scores are recorded, never blocking; RULES 20, 23). Everything frame-by-frame stays with the free
-scripts (tools/qa_frames.py, tools/look_metrics.py); this is the one step that needs eyes.
+Then ONE fresh shot-verifier (never the agent that built the episode) reads BRIEF.md and the sheets and answers with seven
+scores and its fixes; tools/gate.py records it and opens the render (RULES 20). Scores are recorded, never blocking (RULES 20, 23).
+Stills cannot show motion: after the render, tools/motion_review.py packs the moving cut for the motion reviewer.
 """
 import argparse, json, pathlib, re, subprocess, tempfile, shutil
 from PIL import Image, ImageDraw, ImageFont
