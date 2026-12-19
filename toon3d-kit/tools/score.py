@@ -467,3 +467,42 @@ def _orchestra(L, bars, mood):
                 elif tune == 'reed': L.add(reed(m, sec * .9, v), at)
                 elif tune == 'strings': L.add(strings(m, sec * .95, v * .9, .07), at)
                 elif tune == 'strings_stacc': L.add(strings(m, min(sec, b4) * .55, v * .9, .02), at)
+                if orch.get('double') == 'reed': L.add(reed(m - (3 if m % 12 in (9, 4) else 4), sec * .88, v * .55), at)   # a third below
+                if orch.get('double') == 'strings' and ln >= 1: L.add(strings(m - 12, sec, v * .45, .12), at)
+            if orch.get('sparkle') and half == 1: L.add(glock(notes[-1][2] + 12, .35), base + 14)
+            for bar in range(4):
+                for h, deg in enumerate(_bar_halves(prog, bar)):
+                    at = base + bar * 4 + h * 2; pcs = chord(deg); root = _root(deg)
+                    bass = 41 + (root - 5) % 12 - (12 if (root - 5) % 12 > 6 else 0)   # F2..C3 region
+                    if 'alberti' in orch['under']:
+                        bot = [m for m in range(50, 62) if m % 12 == root][0]
+                        third = [m for m in range(bot + 1, bot + 12) if m % 12 == pcs[1]][0]; fifth = [m for m in range(bot + 1, bot + 12) if m % 12 == pcs[2]][0]
+                        for q, m in enumerate([bot, fifth, third, fifth]): L.add(piano(m, b4 * .5 + .1, .14 + .04 * (q == 0), .7), at + q * .5 + jit())
+                    if 'cello' in orch['under']: L.add(strings(bass, 2 * b4 * .9, .35, .06), at)
+                    if 'pad' in orch['under']: [L.add(strings(m, 2 * b4, .2, .25), at) for m in _voice(pcs, 57, 70)[:3]]
+                    if 'oompah' in orch['under']:
+                        L.add(pizz(bass, .55), at)
+                        for m in _voice(pcs, 57, 69)[:3]: L.add(pizz(m, .2), at + 1 + jit())
+                    if 'bassoon' in orch['under']: L.add(bassoon(bass + 12, b4 * .45, .4), at + .02); L.add(bassoon(bass + 12 + 7 - 12, b4 * .45, .3), at + 1 + .02)
+        period += 1
+    L.x = reverb(L.x, P['wet'], P['rt'], seed=5)
+    return 9000
+
+
+def classical(L, bars): return _orchestra(L, bars, 'classical')
+def happy(L, bars): return _orchestra(L, bars, 'happy')
+
+
+MOODS = {'classical': (classical, CLASSIC['classical']['bpm']), 'happy': (happy, CLASSIC['happy']['bpm']),
+         'calm': (calm, HOUSE['calm']['bpm']), 'sad': (sad, HOUSE['sad']['bpm']),
+         'night': (night, 84), 'playful': (playful, 112), 'tense': (tense, 92), 'march': (march, 108), 'palace': (palace, 76), 'low': (low, 92)}
+METER = {'low': 3}   # beats per bar where it is not 4
+
+if __name__ == '__main__':
+    a = argparse.ArgumentParser(); a.add_argument('out', nargs='?'); a.add_argument('--mood', default='night', choices=list(MOODS)); a.add_argument('--bpm', type=float)
+    a.add_argument('--bars', type=int, default=8); a.add_argument('--seed', type=int, default=7); a.add_argument('--list', action='store_true'); A = a.parse_args()
+    if A.list or not A.out: print(__doc__); raise SystemExit
+    fn, bpm = MOODS[A.mood]; L = Loop(A.bpm or bpm, A.bars, A.seed, METER.get(A.mood, 4)); cutoff = fn(L, A.bars)
+    x = lowpass(L.x, cutoff); x = (x / max(1e-9, np.abs(x).max()) * .8).astype(np.float32)
+    out = pathlib.Path(A.out); out.parent.mkdir(parents=True, exist_ok=True); sf.write(out, x, SR)
+    print(f'{A.mood}: {len(x) / SR:.1f} s loop at {A.bpm or bpm:g} bpm -> {out}')

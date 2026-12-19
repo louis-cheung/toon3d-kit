@@ -52,7 +52,7 @@ def main():
     a.add_argument('render_dir')
     a.add_argument('--audio')
     a.add_argument('--fps', type=float, default=30)
-    a.add_argument('--frozen-frames', type=int, default=12, help='consecutive near-still frames to flag (default 12, matches the bridge QA threshold)')
+    a.add_argument('--frozen-frames', type=int, default=45, help='consecutive near-still frames to flag (default 45, 1.5 s: engine 2 holds are dead still on purpose, so only a long total freeze with no mouth or blink is flagged; was 12)')
     a.add_argument('--frozen-thresh', type=float, default=None, help='motion below this counts as "no motion" (default .02: the largest '
                    '16 px block mean change; with --whole-frame .004: the whole-frame mean change)')
     a.add_argument('--whole-frame', action='store_true', help='the old freeze check (before 2026-12-14): whole-frame mean change on 64x114')
