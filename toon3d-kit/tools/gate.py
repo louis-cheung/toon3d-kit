@@ -24,9 +24,9 @@ blockers and no earlier round stays shut until one more round of three fresh ver
 """
 import argparse, hashlib, json, pathlib, re, statistics, sys, time
 
-AREAS = ['story', 'staging', 'characters', 'colour', 'depth', 'variety', 'continuity']
-MIN = 6   # shown as a warning only since 2026-11-27; it no longer shuts the gate
-VERIFIERS = 3   # RULES 20, 2026-11-24: three fresh verifiers per round; the gate reads the median of each area
+AREAS = ['story', 'staging', 'characters', 'colour', 'depth', 'variety', 'continuity']        # still review (tools/review.py)
+MOTION = ['contact', 'travel', 'weight', 'continuity', 'acting', 'drift', 'focus']            # motion review (tools/motion_review.py)
+MIN = 6   # a median under it is printed as a note only; it never shuts a gate
 
 def _local_imports(ep, seen=None):
     """Files the episode imports from its own folder ('./x.js', followed recursively). Engine imports ('../../engine/...') are not included."""

@@ -442,3 +442,28 @@ ORCH = {   # per period, who plays the tune and what goes under it (cycled throu
 CLASSIC = {'classical': dict(bpm=104, lo=65, hi=86, wet=.22, rt=2.2, order='AABA'), 'happy': dict(bpm=118, lo=69, hi=91, wet=.2, rt=1.8, order='AABA')}
 
 
+def _orchestra(L, bars, mood):
+    P = CLASSIC[mood]; r = L.rng; b4 = L.beat
+    scale = [o * 12 + pc for o in range(3, 9) for pc in sorted(FMAJ)]; scale = sorted(m for m in scale if P['lo'] <= m <= P['hi'])
+    themes = {'A': _theme(r), 'B': _theme(r)}
+    jit = lambda: (r.random() - .5) * .016
+    home = {k: min([j for j in range(len(scale)) if scale[j] % 12 in chord(d)], key=lambda j: abs(j - (len(scale) // 2 - 1)))
+            for k, d in (('A', 1), ('B', 6))}
+    period = 0; used = {}
+    while period * 8 < bars:
+        part = P['order'][period % len(P['order'])]; orch = ORCH[mood][period % len(ORCH[mood])]; t0 = period * 8 * 4
+        dyn = .85 + .15 * (period % 4 == 3)
+        for half, prog in enumerate(PHRASES[part]):
+            base = t0 + half * 16
+            if base / 4 >= bars: break
+            used[part] = used.get(part, 0) + 1; th = themes[part] if used[part] == 1 else _vary(themes[part], r, bar2=used[part] > 2)
+            notes, _ = _melody(r, {'cells': list(th['cells']), 'dirs': [list(d) for d in th['dirs']]}, prog, scale,
+                               home[part], answer=half == 1, trill=(half == 1 and mood == 'classical' and period % 2 == 1))
+            for st, ln, m in notes:
+                v = (.5 + .1 * (st % 4 == 0) + .08 * (8 <= st < 12)) * dyn; at = base + st + jit(); sec = ln * b4
+                tune = orch['tune']
+                if tune == 'piano': L.add(piano(m, sec + .15, v * .9, .85), at)
+                elif tune == 'flute': L.add(flute(m, sec * .92, v), at)
+                elif tune == 'reed': L.add(reed(m, sec * .9, v), at)
+                elif tune == 'strings': L.add(strings(m, sec * .95, v * .9, .07), at)
+                elif tune == 'strings_stacc': L.add(strings(m, min(sec, b4) * .55, v * .9, .02), at)
