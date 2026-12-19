@@ -43,3 +43,27 @@ const spriteMat = (map, color = 0xffffff) => new THREE.SpriteMaterial({ map, col
 /** A timed flare on `parent` at local point `at`. o: { times: [sec, ...], size (star height m), dur (s), particles (n), color, spread (m), spin }.
  *  Returns update(sec). The star swells fast, turns a little and fades; particles burst out radially and fade. */
 function flare(parent, at, o) {
+  const times = [].concat(o.times ?? []).filter((v) => v != null), dur = o.dur ?? .7, size = o.size ?? .08, n = o.particles ?? 0, r = rng(o.seed ?? 5);
+  const star = new THREE.Sprite(spriteMat(starTex(), o.color ?? 0xffffff)); star.position.set(...at); star.renderOrder = 30; star.visible = false; parent.add(star);
+  const halo = n ? new THREE.Sprite(spriteMat(haloTex(), o.haloColor ?? 0xfff0c0)) : null; if (halo) { halo.position.set(...at); halo.renderOrder = 29; halo.visible = false; parent.add(halo); }
+  const P = []; for (let i = 0; i < n; i++) { const s = new THREE.Sprite(spriteMat(twinkTex(), i % 3 ? 0xffffff : 0xfff1b0)); s.renderOrder = 31; s.visible = false; parent.add(s);
+    const a = (i / n) * Math.PI * 2 + r() * .5, el = (r() - .5) * 1.2; P.push({ s, d: [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el) * .9 + .15, Math.sin(el) * .6], sp: .6 + r() * .6, sz: .25 + r() * .25, del: r() * .12 }); }
+  return (sec) => {
+    let k = -1; for (const t0 of times) if (sec >= t0 && sec < t0 + dur) k = (sec - t0) / dur;
+    star.visible = k >= 0; if (halo) halo.visible = k >= 0;
+    if (k >= 0) { const env = k < .16 ? easeOut(k / .16) : 1 - easeOut((k - .16) / .84) * 1; const s = size * (.25 + .95 * env);
+      star.scale.set(s, s, 1); star.material.rotation = (o.spin ?? .9) * k; star.material.opacity = Math.min(1, env * 1.3);
+      if (halo) { halo.scale.setScalar(size * 1.4 * (.4 + env)); halo.material.opacity = .65 * env; } }
+    for (const p of P) { const q = k < 0 ? -1 : (k - p.del) / (1 - p.del); p.s.visible = q >= 0 && q < 1; if (!p.s.visible) continue;
+      const d = (o.spread ?? size * 1.4) * easeOut(q) * p.sp; p.s.position.set(at[0] + p.d[0] * d, at[1] + p.d[1] * d, at[2] + p.d[2] * d);
+      const ss = size * p.sz * .6 * (q < .2 ? q / .2 : 1 - (q - .2) / .8); p.s.scale.set(ss, ss, 1); p.s.material.rotation = q * 2; }
+  };
+}
+let haloT = null;
+function haloTex() { if (haloT) return haloT; haloT = ctex(128, 128, (x, W) => { const c = W / 2, r = x.createRadialGradient(c, c, 0, c, c, c); r.addColorStop(0, 'rgba(255,248,220,.9)'); r.addColorStop(.4, 'rgba(255,230,170,.3)'); r.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = r; x.fillRect(0, 0, W, W); }, { key: 'ring-halo' }); return haloT; }
+/** Idle twinkle: a small star that blinks on now and then (never frozen). Returns update(sec). */
+function twinkle(parent, at, size, seed = 1) {
+  const s = new THREE.Sprite(spriteMat(starTex())); s.position.set(...at); s.renderOrder = 28; parent.add(s); const ph = seed * 1.7;
+  return (sec) => { const w = Math.pow(Math.max(0, Math.sin(sec * 2.3 + ph)), 14) + .5 * Math.pow(Math.max(0, Math.sin(sec * 3.7 + ph * 2)), 22); s.visible = w > .02; const z = size * (.3 + .7 * w); s.scale.set(z, z, 1); s.material.opacity = Math.min(1, w * 1.4); s.material.rotation = sec * .4; };
+}
+

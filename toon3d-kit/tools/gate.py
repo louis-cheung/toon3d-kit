@@ -90,7 +90,15 @@ def parse(text, areas, flag):
     return {k: s[k] for k in AREAS}
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('episode'); a.add_argument('--scores', action='append'); a.add_argument('--blocking', type=int, default=0); a.add_argument('--blocked-shots', default=None); A = a.parse_args()
+    a = argparse.ArgumentParser(description='The render and delivery gate (RULES 20).')
+    a.add_argument('episode'); a.add_argument('--scores', action='append', help='the still reviewer\'s SCORES line')
+    a.add_argument('--motion', action='append', help='the motion reviewer\'s MOTION line'); a.add_argument('--cut', help='the MP4 the motion reviewer saw')
+    a.add_argument('--blocking', type=int, default=0); a.add_argument('--blocked-shots', default=None); a.add_argument('--deliver', action='store_true', help='exit 0 only if the cut may go to Louis')
+    A = a.parse_args(); ep = A.episode
+    if A.scores and A.motion: raise SystemExit('Record one review at a time: --scores (stills) or --motion (the cut).')
+    if A.scores or A.motion:
+        g = load(ep)
+        if g.get('sha') != sha(ep): raise SystemExit('Not recorded: tools/review.py has not run on this version of the episode file.')
     if A.scores:
         g = load(A.episode)
         if g.get('sha') != sha(A.episode): raise SystemExit('Scores not recorded: tools/review.py has not run on this version of the episode file.')
