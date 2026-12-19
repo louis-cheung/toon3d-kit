@@ -67,3 +67,28 @@ function twinkle(parent, at, size, seed = 1) {
   return (sec) => { const w = Math.pow(Math.max(0, Math.sin(sec * 2.3 + ph)), 14) + .5 * Math.pow(Math.max(0, Math.sin(sec * 3.7 + ph * 2)), 22); s.visible = w > .02; const z = size * (.3 + .7 * w); s.scale.set(z, z, 1); s.material.opacity = Math.min(1, w * 1.4); s.material.rotation = sec * .4; };
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// ring parts
+// ---------------------------------------------------------------------------------------------------------------------
+/** One strand of a twisted band: a closed helix wrapped around the band circle (ring in the XY plane, hole facing +z). */
+class TwistCurve extends THREE.Curve {
+  constructor(R, off, k, ph) { super(); this.R = R; this.off = off; this.k = k; this.ph = ph; }
+  getPoint(u, t = new THREE.Vector3()) { const a = u * Math.PI * 2, b = this.k * a + this.ph, rr = this.R + this.off * Math.cos(b); return t.set(rr * Math.cos(a), rr * Math.sin(a), this.off * Math.sin(b)); }
+}
+/** A short white highlight streak riding the front of a band (the sticker's white shine), from angle a0 over arc. */
+function streak(parent, R, tube, a0 = 1.85, arc = .75, z = 0) {
+  const geo = new THREE.TorusGeometry(R, tube * .3, 6, 28, arc); const m = put(parent, geo, glow(0xffffff), { rz: a0, z: tube * .78 + z, noInk: true, shadow: false }); m.renderOrder = 3; return m;
+}
+/** The band of a ring. kind 'twist' (two gold strands, the $40 ring) or 'plain'. Returns the group. */
+function band(parent, { R, tube, kind = 'plain', metal = 'gold', twists = 9, gloss = .9 }) {   // gloss (opt-in): lower = less white sheen
+  const [body, hi] = METAL[metal] || METAL.gold, mat = toonGloss(body, { cut: .93, gloss }), b = group(parent);
+  if (kind === 'twist') {
+    const sr = tube * .62, off = tube * .6;
+    for (const ph of [0, Math.PI]) put(b, new THREE.TubeGeometry(new TwistCurve(R, off, twists, ph), 420, sr, 8, true), mat);
+    streak(b, R + off * .3, tube, 1.9, .55, .002); streak(b, R + off * .3, tube * .8, -.5, .3, .002);
+  } else {
+    put(b, new THREE.TorusGeometry(R, tube, 14, 72), mat);
+    streak(b, R, tube, 1.95, .7); streak(b, R, tube * .8, -.55, .35);
+  }
+  b.userData.hi = hi; return b;
+}
