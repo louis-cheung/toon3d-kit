@@ -67,3 +67,28 @@ export function fastIcon(x, name, size = 100) {
 }
 export const FAST_ICONS = Object.keys(ICONS);
 
+// =====================================================================================================================
+// phone-pay: a phone-chat phone (same case, hand and light options) showing our own generic payment app ('PAYUP' by default; violet header, no real brand).
+//   mode 'incoming': "<from> requested", the amount huge, a note pill, DECLINE / PAY. popAt: the request card pops in.
+//   mode 'compose' : "Request from <to>", the amount and note typed in (amountAt / noteAt typing spans, or drafts), REQUEST pressed at
+//                    sentAt (it turns green, "Requested!"). Logical screen 600 x 1200.
+// =====================================================================================================================
+export const PAYREQ_DEFAULTS = { mode: 'incoming', app: 'PAYUP', from: 'MIA', to: 'MIA', amount: '$312.00', note: 'dinner + extras', appColor: '#6b4de6', avatarColor: '#f08aa0', popAt: null, sentAt: null, declineAt: null };
+const PSW = 600;
+function pAvatar(x, cx, cy, r, name, color) {
+  x.fillStyle = color; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.lineWidth = Math.max(4, r * .13); x.strokeStyle = INK; x.stroke();
+  x.fillStyle = '#ffffff'; x.font = `900 ${Math.round(r * 1.15)}px Helvetica, Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((name || '?')[0].toUpperCase(), cx, cy + r * .06);
+}
+function typed(text, span, sec) { if (!span) return text; const k = c01((sec - span[0]) / Math.max(.01, span[1] - span[0])); return text.slice(0, Math.ceil(text.length * k)); }
+export function drawPayReq(x, st) {
+  const sec = st.sec, col = st.appColor || '#6b4de6';
+  x.fillStyle = col; x.fillRect(0, 80, PSW, 130); x.fillStyle = '#ffffff'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = '900 64px Helvetica, Arial'; x.fillText(st.app || 'PAYUP', 36, 146);
+  x.font = 'bold 34px Helvetica, Arial'; x.textAlign = 'right'; x.fillText(st.mode === 'compose' ? 'New request' : 'Requests', PSW - 34, 148);
+  x.fillStyle = '#efe9fb'; x.fillRect(0, 210, PSW, 990);
+  if (st.mode === 'compose') {
+    pAvatar(x, PSW / 2, 330, 74, st.to, st.avatarColor); x.fillStyle = INK; x.textAlign = 'center'; x.font = 'bold 40px Helvetica, Arial'; x.fillText('Request from', PSW / 2, 448); x.font = '900 60px Helvetica, Arial'; x.fillText(st.to, PSW / 2, 506);
+    const amt = typed(st.amount, st.amountAt, sec), note = st.draft != null && st.draft !== '' ? st.draft : typed(st.note, st.noteAt, sec);
+    x.font = '900 150px Helvetica, Arial'; x.fillText(amt || '$0', PSW / 2, 660, PSW - 40);
+    x.fillStyle = '#ffffff'; rr(x, 34, 770, PSW - 68, 130, 34); x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
+    x.fillStyle = note ? INK : '#b3aabd'; x.font = note ? '900 56px Helvetica, Arial' : 'bold 42px Helvetica, Arial'; x.fillText(note || "What's it for?", PSW / 2, 836, PSW - 110);
+    const typingNote = st.noteAt && sec >= st.noteAt[0] && sec < st.noteAt[1]; if (typingNote && Math.floor(sec * 2.4) % 2 === 0) { const w = x.measureText(note).width; x.fillStyle = col; x.fillRect(PSW / 2 + w / 2 + 6, 808, 7, 58); }
