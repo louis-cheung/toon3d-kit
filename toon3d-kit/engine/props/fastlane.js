@@ -192,3 +192,28 @@ register('terminal-hand', {
     let led = null;
     if (blink) { const lg = group(term, { y: .17 * size, rx: -.52 }); led = put(lg, G.sph(.007 * size, 10, 8), glow(blinkColor), { x: .04 * size, y: .085 * size, z: .02 * size, noInk: true, shadow: false }); }
     const grip = new THREE.Vector3(0, .3 * size, -.06 * size);   // the hand on the top back edge of the terminal's head, clear of its screen
+    g.userData.update = (sec) => {
+      term.userData.update?.(sec);
+      const k = sstep((sec - place[0]) / Math.max(.01, place[1] - place[0])), off = (1 - k) * reach, bounce = k >= 1 ? Math.max(0, .012 * Math.sin(c01((sec - place[1]) / .18) * Math.PI)) : 0;
+      term.position.copy(dir).multiplyScalar(off); term.position.y += bounce; term.visible = sec >= place[0] - .001;
+      const out = sstep((sec - place[1] - .08) / .45); arm.position.copy(term.position).add(grip).addScaledVector(dir, out * reach * outR); arm.visible = term.visible && out < 1;
+      if (led) led.visible = sec >= place[1] && ((sec - place[1]) % .7) < .42;
+    };
+    g.userData.update(0); return g;
+  },
+});
+
+// =====================================================================================================================
+// 2D overlays (player: shot.fl = { pill, pings, tallies, items }). Pure functions of the shot clock; drawn after the grade.
+// =====================================================================================================================
+function pillDraw(ctx, p, sec) {
+  const t0 = p.at ?? 0; if (sec < t0) return; const u = sec - t0, k = back(u / .28), a = c01(u / .08);
+  const px = p.px ?? 96, text = String(p.text ?? "who's right? 🚩"), y = p.y ?? 820;
+  ctx.save(); ctx.translate(540, y - 90 * (1 - out3(u / .2))); ctx.rotate((p.rot ?? -.035) + .12 * (1 - k)); ctx.scale(.35 + .65 * k, .35 + .65 * k); ctx.globalAlpha = a;
+  ctx.font = `900 ${px}px Helvetica, Arial`; const flag = p.flag ?? / ?🚩$/.test(text), label = flag ? text.replace(/ ?🚩$/, '') : text;
+  const tw = ctx.measureText(label).width, iw = flag ? px * 1.05 : 0, W = Math.min(940, tw + iw + px * 1.1), H = px * 1.75;
+  ctx.save(); ctx.shadowColor = 'rgba(20,8,30,.45)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 14; ctx.fillStyle = p.bg || '#ffffff'; rr(ctx, -W / 2, -H / 2, W, H, H / 2); ctx.fill(); ctx.restore();
+  ctx.lineWidth = 12; ctx.strokeStyle = INK; rr(ctx, -W / 2, -H / 2, W, H, H / 2); ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = p.rim || '#e2283b'; rr(ctx, -W / 2 + 14, -H / 2 + 14, W - 28, H - 28, (H - 28) / 2); ctx.stroke();
+  ctx.fillStyle = p.color || INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, -iw / 2, px * .05, 940 - iw - px);
+  if (flag) { ctx.save(); ctx.translate(W / 2 - px * .5 - iw / 2 - px * .05, -px * .05); ctx.rotate(Math.sin(u * 7) * .08); fastIcon(ctx, 'flag', px * 1.15); ctx.restore(); }
+  ctx.restore();
