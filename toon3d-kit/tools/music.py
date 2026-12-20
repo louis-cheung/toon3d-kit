@@ -176,3 +176,18 @@ def track(tid):
     raise SystemExit(f'no library track "{tid}" (tools/music.py find WORDS)')
 
 
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    s = sub.add_parser('scan'); s.add_argument('--fresh', action='store_true'); s.add_argument('--no-vocals', action='store_true')
+    sub.add_parser('show').add_argument('id'); sub.add_parser('find').add_argument('words', nargs='+')
+    A = ap.parse_args()
+    if A.cmd == 'scan': scan(A)
+    elif A.cmd == 'show': print(json.dumps(track(A.id)[0], indent=1))
+    else:
+        q = [w.lower() for w in A.words]
+        for t in load():
+            hay = ' '.join([t['id'], t['name'], *t['tags']]).lower()
+            if all(w in hay for w in q):
+                print(f"{t['id']:42s} {t.get('seconds', 0):6.0f}s {t.get('bpm') or '-':>4} bpm  {t.get('key', ''):9s} "
+                      f"words={t.get('vocal_words', '?'):<3} {t['rights']:8s} {', '.join(t['tags'])}")
