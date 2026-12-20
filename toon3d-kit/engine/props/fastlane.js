@@ -242,3 +242,28 @@ function pingsDraw(ctx, P, sec) {
   list.slice(-keep - 1).forEach((p, i, arr) => {
     const age = arr.length - 1 - i;   // 0 = newest
     let y = y0, sc = 1, a = 1, x = cx;
+    const u = sec - p.at, kin = out3(u / .22); x = cx + (p.side === 'R' ? 1 : -1) * (pop ? 70 : 900) * (1 - kin);
+    if (age > 0) { const pushK = out3((sec - arr[i + 1].at) / .2); const lvl = age - 1 + pushK; y = y0 - step * lvl - (lvl > 0 ? 0 : 0); sc = 1 - .1 * lvl; a = age >= keep ? 1 - pushK : 1 - .18 * lvl; x = cx; }
+    else { sc = 1 + .08 * Math.max(0, Math.sin(c01((u - .18) / .18) * Math.PI)); if (pop) { sc *= .72 + .28 * out3(u / .16); a = c01(u / .08); } }
+    if (a > .01) pingDraw(ctx, p, x, y, sc * S, a, sec);
+  });
+}
+// tallies: [{ label, side: 'L' | 'R', color, steps: [{at, value: number}], value, prefix ('$') }] boxes at the top corners (inside the safe zone)
+function talliesDraw(ctx, T, sec) {
+  for (const t of T) {
+    if (t.at != null && sec < t.at) continue; const k = t.at != null ? back((sec - t.at) / .25) : 1;
+    let v = t.value ?? 0, pop = 0, from = v, st = null;
+    for (const s of t.steps || []) if (sec >= s.at) { from = v; v = s.value; st = s; }
+    const dp = t.decimals ?? 0, rnd = (n) => (dp ? Math.round(n * 10 ** dp) / 10 ** dp : Math.round(n));   // decimals (FL-01 v2, default 0): $17.50
+    if (st) { const q = c01((sec - st.at) / .3); v = rnd(from + (v - from) * out3(q)); pop = Math.max(0, 1 - (sec - st.at) / .35); }
+    const W = 330, H = 128, X = t.side === 'R' ? 940 - W : 56, Y = t.y ?? 178, col = t.color || (t.side === 'R' ? '#3a6ee0' : '#ff4f8b');
+    ctx.save(); ctx.translate(X + W / 2, Y + H / 2); ctx.scale(k * (1 + .14 * pop), k * (1 + .14 * pop)); ctx.translate(-W / 2, -H / 2);
+    if (pop > 0) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 40 * pop; ctx.fillStyle = col; rr(ctx, 0, 0, W, H, 26); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = 'rgba(255,255,255,.96)'; rr(ctx, 0, 0, W, H, 26); ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = col; rr(ctx, 4, 4, W - 8, 40, [22, 22, 0, 0]); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 30px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.label || 'SHE WANTS', W / 2, 25, W - 30);
+    ctx.fillStyle = INK; ctx.font = '900 66px Helvetica, Arial'; ctx.fillText((t.prefix ?? '$') + (dp ? v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : v.toLocaleString('en-US')), W / 2, 88, W - 30);
+    ctx.restore();
+  }
+}
+// items: [{ at, icon, text, x (0..1 of the width), y (px), size (px, 150), until, rot }] an icon pops in with its label under it, then bobs
+function itemsDraw(ctx, I, sec) {
