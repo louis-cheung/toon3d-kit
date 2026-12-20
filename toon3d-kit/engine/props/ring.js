@@ -253,3 +253,28 @@ const BOXES = {   // body, darker body, lining/cushion, ribbon, bow
   navy: { body: 0x2b3576, ribbon: 0xe6c25a, cushion: 0xf3ece2, lining: 0xe8e0d2, bow: null, slot: 0xc8bba6 },
 };
 register('ring-box', {
+  inkWidth: .003, inkColor: RING_INK,
+  tags: ['ring', 'box', 'jewelry', 'proposal', 'engagement', 'gift', 'dating', 'red-flag-tea', 'louis'], aliases: ['ring-case', 'jewelry-box', 'proposal-box'],
+  desc: 'Ring box (source: ../references/from-louis/props/ring-box-pink-bow-sticker.webp and ring-box-white-pink-velvet.png): rounded satin box, thick dark-brown outline, soft cel shading and white highlight streaks. color "pink" (a pale ribbon band and a bow on the lid, cream cushion) or "white" (pink velvet cushion and lining) or "navy". The lid hinges at the back and opens on the shot clock with a little overshoot. A ring stands in the cushion slot (ring: "cheap" or "rock" plus ringOpts); tag: "$40" hangs the price tag from the ring over the front lip, swinging. Origin at the bottom centre, front faces +z.',
+  opts: { color: "'pink' | 'white' | 'navy'", size: 'box width in m (.14)', open: '0..1 static, or [t0, t1] opens over that span (default 1 = open)', closeAt: '[t0, t1] snaps it shut again', angle: 'open lid angle in rad (1.85)', ring: "'cheap' | 'rock' | null", ringOpts: 'options passed to the ring (stone, sparkle, glint, metal...)', tag: "'$40' or {text, swingAt, amp, kick} a tag on the ring, hanging over the front lip", swingAt: 'sec the tag gets a big swing', flash: 'sec: a soft glow and a few sparkles puff out of the box as it opens (off)', ringLift: 'raise the ring out of the cushion, as a fraction of the box width (0)', ringTilt: 'ring tilt back in rad (-.18)' },
+  build: (o = {}) => {
+    const C = BOXES[o.color] || BOXES.pink, w = o.size ?? .14, hb = w * .5, hl = w * .32, r = w * .12, g = g0(), updates = [];
+    const bodyM = toonGloss(C.body, { cut: .94, gloss: .55 }), ribM = C.ribbon ? toonGloss(C.ribbon, { cut: .94, gloss: .5 }) : null, velM = toon(C.cushion), linM = toon(C.lining), slotM = toon(C.slot);
+    const rb = (ww, hh, dd, rr) => G.rbox(ww - 1.2 * rr, hh - 1.2 * rr, dd, rr);   // G.rbox grows by its bevel; this one is true to size
+    const gleam = (parent, x, y, z, len) => { for (const [dx, k] of [[0, 1], [len * .34, .55]]) { const m = put(parent, G.box(w * .022, len * k, w * .01), glow(0xffffff), { x: x + dx, y: y - (1 - k) * len * .25, z, rz: -.6, noInk: true, shadow: false }); m.renderOrder = 2; } };   // two short diagonal strokes, the cartoon gloss mark
+    const rim = (parent, y, z, ww) => { const m = put(parent, G.box(ww, w * .014, w * .012), glow(0xffffff, { transparent: true, opacity: .75 }), { x: -w * .08, y, z, noInk: true, shadow: false }); m.renderOrder = 2; };   // a thin white shine along a top edge
+    // base: a rounded block with the top sunk in for the velvet
+    put(g, rb(w, hb, w, r), bodyM, { y: hb / 2 });
+    put(g, rb(w * .86, w * .05, w * .86, w * .02), velM, { y: hb - w * .004 });                          // velvet floor showing round the cushion
+    for (const sz of [-1, 1]) put(g, G.cap(w * .17, w * .52, 16), velM, { y: hb + w * .02, z: sz * w * .19, rz: Math.PI / 2, s: [1, 1, .95] });   // the two cushion rolls
+    put(g, G.box(w * .7, w * .03, w * .05), slotM, { y: hb + w * .07, noInk: true });                                                               // the dark slot between them
+    if (C.ribbon) { put(g, G.box(w * .2, hb * 1.004, w * 1.006), ribM, { y: hb / 2 - .0005, noInk: true }); }                                     // pale ribbon band round the base (front to back)
+    gleam(g, -w * .3, hb * .58, w / 2 + .002, hb * .42); rim(g, hb - w * .05, w / 2 + .002, w * .62);                                              // gloss marks on the front (top-left)
+    // lid: hinge at the back top edge
+    const hinge = group(g, { y: hb, z: -w / 2 }), lid = group(hinge, { z: w / 2 });
+    put(lid, rb(w, hl, w, r), bodyM, { y: hl / 2 + w * .004 });
+    put(lid, G.box(w * .82, w * .012, w * .82), linM, { y: w * .0, noInk: true });                          // satin lining on the underside (faces the camera when open)
+    if (C.ribbon) put(lid, G.box(w * .2, hl * 1.006, w * 1.008), ribM, { y: hl / 2 + w * .004, noInk: true });
+    gleam(lid, -w * .3, hl * .55, w / 2 + .002, hl * .5); rim(lid, hl - w * .03, w / 2 + .002, w * .6);
+    if (C.bow) { const bw = toonGloss(C.bow, { cut: .93, gloss: .6 }), bt = group(lid, { y: hl * .5 + w * .004, z: w / 2 + w * .01, rx: Math.PI / 2 });   // on the lid's front face: it crowns the box once the lid is open (the sticker), and faces you when it is shut   // the bow: two fat loops, two tails and a knot
+      for (const s of [-1, 1]) { const loop = put(bt, new THREE.TorusGeometry(w * .13, w * .05, 10, 24), bw, { x: s * w * .15, y: w * .07, z: 0, s: [1, .72, .8] }); loop.rotation.set(0, s * .35, s * .45);
