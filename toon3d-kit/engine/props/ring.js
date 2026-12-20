@@ -117,3 +117,28 @@ function setting(parent, { R, tube, stone = '12k', metal = 'gold', gem = 'diamon
   for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, px = Math.cos(a) * r * .96, pz = Math.sin(a) * r * .96;   // prongs: up from the cup, over the girdle, a ball tip
     const pr = put(s, G.cap(r * .075, r * .55, 6), mat, { x: px * .9, y: y0 - r * .05, z: pz * .9 }); pr.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35);
     put(s, G.sph(r * .1, 10, 8), toonGloss(0xffffff, { cut: .9 }), { x: px * .98, y: y0 + r * .2, z: pz * .98, noInk: true }); }
+  return { g: s, top: y0 + r * .36, y0, r };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the swinging price tag
+// ---------------------------------------------------------------------------------------------------------------------
+const tagTexCache = new Map();
+function tagTex(text, color) {
+  const k = text + color; if (tagTexCache.has(k)) return tagTexCache.get(k);
+  const t = ctex(512, 384, (x, W, H) => {   // a white card tag with a pointed top and a punched hole (the string goes through it)
+    const ink = '#2a1620', pts = [[W / 2, 18], [W - 30, 110], [W - 30, H - 30], [30, H - 30], [30, 110]];
+    x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fillStyle = '#fffaf0'; x.fill(); x.lineWidth = 20; x.strokeStyle = ink; x.stroke();
+    x.fillStyle = 'rgba(214,198,170,.55)'; x.beginPath(); x.moveTo(38, H - 92); x.lineTo(W - 38, H - 92); x.lineTo(W - 38, H - 38); x.lineTo(38, H - 38); x.fill();   // soft shadow band at the bottom
+    x.beginPath(); x.arc(W / 2, 72, 24, 0, 7); x.fillStyle = '#e8d7b8'; x.fill(); x.lineWidth = 9; x.strokeStyle = ink; x.stroke(); x.beginPath(); x.arc(W / 2, 72, 11, 0, 7); x.fillStyle = ink; x.fill();
+    x.font = '900 170px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 14; x.strokeStyle = '#ffffff'; x.strokeText(text, W / 2, 238, W - 90); x.fillStyle = color; x.fillText(text, W / 2, 238, W - 90);
+  }, { key: 'ring-tag:' + text + color });
+  tagTexCache.set(k, t); return t;
+}
+/** A tag hanging on a string from local point `from` of `parent`. It hangs world-down whatever the parent does and swings.
+ *  o: { text ('$40'), color (text red), w (tag width .085), len (string .055), amp (idle swing rad .32), swingAt (sec of a big kick), kick (rad .9), lead: [x, y, z] (a fixed first string segment
+ *  from `from` to `lead`, e.g. over the box's front lip; the tag then swings from `lead`) }. Returns update(sec). */
+function hangTag(parent, from, o = {}) {
+  const w = o.w ?? .085, h = w * .75, len = o.len ?? .055, strM = toon(0xf4ead2), string = (a, b) => {   // a thin cord between two local points
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), m = put(parent, G.cyl(w * .018, w * .018, d.length(), 5), strM, { noInk: true });
+    m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
