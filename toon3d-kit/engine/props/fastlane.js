@@ -92,3 +92,28 @@ export function drawPayReq(x, st) {
     x.fillStyle = '#ffffff'; rr(x, 34, 770, PSW - 68, 130, 34); x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
     x.fillStyle = note ? INK : '#b3aabd'; x.font = note ? '900 56px Helvetica, Arial' : 'bold 42px Helvetica, Arial'; x.fillText(note || "What's it for?", PSW / 2, 836, PSW - 110);
     const typingNote = st.noteAt && sec >= st.noteAt[0] && sec < st.noteAt[1]; if (typingNote && Math.floor(sec * 2.4) % 2 === 0) { const w = x.measureText(note).width; x.fillStyle = col; x.fillRect(PSW / 2 + w / 2 + 6, 808, 7, 58); }
+    const sent = st.sentAt != null && sec >= st.sentAt, press = st.sentAt != null ? c01(1 - Math.abs(sec - st.sentAt) / .15) : 0;
+    x.save(); x.translate(PSW / 2, 1040); x.scale(1 - .08 * press, 1 - .08 * press); x.fillStyle = sent ? '#2f9a5a' : col; rr(x, -230, -72, 460, 144, 72); x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+    x.fillStyle = '#ffffff'; x.font = '900 62px Helvetica, Arial'; x.textAlign = 'center'; x.fillText(sent ? 'Requested!' : 'REQUEST', 0, 4, 420); x.restore();
+    return;
+  }
+  // incoming: the request card pops in (scale and a little bounce)
+  const k = st.popAt != null ? c01((sec - st.popAt) / .3) : 1; if (k <= 0) { x.fillStyle = '#9a90b0'; x.font = 'bold 40px Helvetica, Arial'; x.textAlign = 'center'; x.fillText('No new requests', PSW / 2, 640); return; }
+  const s = .4 + .6 * back(k); x.save(); x.translate(PSW / 2, 650); x.scale(s, s); x.translate(-PSW / 2, -650);
+  x.save(); x.shadowColor = 'rgba(40,20,80,.3)'; x.shadowBlur = 30; x.fillStyle = '#ffffff'; rr(x, 22, 250, PSW - 44, 900, 46); x.fill(); x.restore(); x.lineWidth = 8; x.strokeStyle = INK; rr(x, 22, 250, PSW - 44, 900, 46); x.stroke();
+  pAvatar(x, PSW / 2, 368, 74, st.from, st.avatarColor); x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 56px Helvetica, Arial'; x.fillText(st.from + ' requested', PSW / 2, 498, PSW - 80);
+  x.font = '900 158px Helvetica, Arial'; x.fillStyle = '#d5322c'; x.fillText(st.amount, PSW / 2, 650, PSW - 70);
+  x.font = '900 46px Helvetica, Arial'; const nw = Math.min(PSW - 100, x.measureText(st.note).width + 64); x.fillStyle = '#efe9fb'; rr(x, PSW / 2 - nw / 2, 752, nw, 88, 44); x.fill(); x.lineWidth = 4; x.strokeStyle = '#c9bfe6'; x.stroke(); x.fillStyle = INK; x.fillText(st.note, PSW / 2, 798, PSW - 130);
+  const dk = st.declineAt != null ? c01(1 - Math.abs(sec - st.declineAt) / .15) : 0, declined = st.declineAt != null && sec >= st.declineAt;
+  x.save(); x.translate(168, 990); x.scale(1 - .1 * dk, 1 - .1 * dk); x.fillStyle = declined ? '#ffd9d6' : '#ffffff'; rr(x, -124, -62, 248, 124, 62); x.fill(); x.lineWidth = 8; x.strokeStyle = '#d5322c'; x.stroke(); x.fillStyle = '#d5322c'; x.font = '900 46px Helvetica, Arial'; x.fillText('DECLINE', 0, 3, 216); x.restore();
+  x.save(); x.translate(PSW - 168, 990); x.fillStyle = declined ? '#b9b2c2' : col; rr(x, -124, -62, 248, 124, 62); x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke(); x.fillStyle = '#ffffff'; x.font = '900 56px Helvetica, Arial'; x.fillText('PAY', 0, 3); x.restore();
+  x.restore();
+}
+function pStatus(x, clock) {
+  x.fillStyle = INK; x.font = '900 34px Helvetica, Arial'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(clock, 40, 44);
+  for (let i = 0; i < 4; i++) x.fillRect(430 + i * 14, 56 - (i + 1) * 7, 9, (i + 1) * 7);
+  x.lineWidth = 4; x.strokeStyle = INK; rr(x, 500, 30, 56, 28, 8); x.stroke(); x.fillRect(506, 36, 34, 16); x.fillRect(558, 38, 6, 12);
+}
+/** Cache key for the payreq screen: only what changes what is visible. */
+export function payReqKey(st) {
+  const s = st.sec, k = {};
