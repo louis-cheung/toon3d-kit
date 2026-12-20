@@ -157,3 +157,22 @@ def scan(args):
         t = dict(id=tid, md5=h, name=src.stem, path=str(src.relative_to(LIB)), copies=[str(p.relative_to(LIB)) for p in ps],
                  tags=tags, best='BEST' in tags, rights=rights(src.stem))
         t.update(analyse(x))
+        if not args.no_vocals and len(x): t['vocal_words'], t['heard'] = vocals(x)
+        tracks.append(t)
+        print(f'[{k + 1}/{len(groups)}] {tid}  {t.get("bpm")} bpm  {t.get("key")}  words={t.get("vocal_words")}', flush=True)
+        if (k + 1) % 20 == 0: save(tracks, old)
+    save(tracks)
+    print(f'wrote {OUT} ({len(tracks)} tracks)')
+
+
+def load():
+    return json.loads(OUT.read_text())['tracks']
+
+
+def track(tid):
+    """The library entry for an id (used by bed.py)."""
+    for t in load():
+        if t['id'] == tid: return t, LIB / t['path']
+    raise SystemExit(f'no library track "{tid}" (tools/music.py find WORDS)')
+
+
