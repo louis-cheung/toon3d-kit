@@ -167,3 +167,28 @@ register('table-phone', {
     g.userData.update(0); return g;
   },
 });
+
+// =====================================================================================================================
+// terminal-hand: a waiter's arm (white shirt sleeve, black cuff, ball hand) reaches in and sets a card terminal down at the origin.
+// =====================================================================================================================
+register('terminal-hand', {
+  tags: ['waiter', 'hand', 'arm', 'terminal', 'pay', 'restaurant', 'fastlane'], aliases: ['waiter-hand'],
+  desc: "A waiter's arm reaching into frame and setting a tap-to-pay card terminal down. Origin = where the terminal lands (on the table top); the arm comes from direction `from` (unit vector in the prop's space, default from +x and above). place: [t0, t1] the hand carries the terminal in and sets it down by t1 (a little bounce), then the arm pulls back out over the next .45 s; the terminal stays. terminal: card-terminal options (amount, merchant, paidAt). elbow (FL-01 round 1, off by default): { fore, to } = a bent arm: the forearm runs `fore` m along `from`, then an elbow ball and the upper arm runs on along `to` (out of frame). blink: true = a small light on the terminal blinks (it is alive in a held frame).",
+  opts: { place: '[t0, t1] carry in and set down (default [0, .5])', from: '[x, y, z] direction the arm comes from ([1, .45, .25])', reach: 'how far away it starts, m (1.1)', sleeve: 'sleeve colour (0xf6f3ec white shirt)', cuff: 'cuff colour (0x1c1830)', terminal: 'card-terminal options', size: 'terminal size (1)',
+    elbow: '{ fore: forearm length m (.4), to: [x, y, z] upper-arm direction } a bent arm (default: one straight sleeve)', blink: 'true = a blinking light on the terminal (off by default)', blinkColor: "the light's colour (0x3dff8a)", out: 'how far the arm pulls back after the set-down, in units of reach (1.3)' },
+  inkWidth: .006,
+  build: ({ place = [0, .5], from = [1, .45, .25], reach = 1.1, sleeve = 0xf6f3ec, cuff = 0x1c1830, terminal = {}, size = 1, elbow = null, blink = false, blinkColor = 0x3dff8a, out: outR = 1.3 } = {}) => {
+    const g = new THREE.Group(), term = raw('card-terminal', { merchant: 'THE BISTRO', amount: '$60.00', size, ...terminal }); g.add(term);
+    const fl = Math.hypot(...from), dir = new THREE.Vector3(from[0] / fl, from[1] / fl, from[2] / fl);
+    const arm = group(g), hand = put(arm, G.sph(.05, 18, 14), toon(PLUM), {});   // the ball hand grips the terminal's back edge
+    const sl = group(arm);
+    if (!elbow) { const len = 1.2; put(sl, G.cyl(.042, .046, len, 14), toon(sleeve), { y: len / 2 + .07 }); put(sl, G.cyl(.05, .05, .05, 14), toon(cuff), { y: .075 }); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); }
+    else {   // forearm (cuff + sleeve) along dir, an elbow ball, the upper arm along elbow.to
+      const fore = elbow.fore ?? .4, t = elbow.to || [0, 1, .3], tl = Math.hypot(...t), d2 = new THREE.Vector3(t[0] / tl, t[1] / tl, t[2] / tl), sm = toon(sleeve);
+      put(sl, G.cyl(.058, .058, .065, 14), toon(cuff), { y: .08 }); put(sl, G.cyl(.066, .074, fore, 14), sm, { y: .11 + fore / 2 }); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const ePos = dir.clone().multiplyScalar(.11 + fore); put(arm, G.sph(.078, 16, 12), sm, { x: ePos.x, y: ePos.y, z: ePos.z });
+      const up = group(arm); up.position.copy(ePos); put(up, G.cyl(.078, .086, 1.4, 14), sm, { y: .7 }); up.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d2);
+    }
+    let led = null;
+    if (blink) { const lg = group(term, { y: .17 * size, rx: -.52 }); led = put(lg, G.sph(.007 * size, 10, 8), glow(blinkColor), { x: .04 * size, y: .085 * size, z: .02 * size, noInk: true, shadow: false }); }
+    const grip = new THREE.Vector3(0, .3 * size, -.06 * size);   // the hand on the top back edge of the terminal's head, clear of its screen
