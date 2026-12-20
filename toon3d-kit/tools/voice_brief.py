@@ -41,3 +41,26 @@ def take_key(M, l, model=None):
 def sent_text(M, l):
     return "Director's notes, never to be spoken aloud.\n" + M.brief(l) + "\n\nNow say exactly this line, and nothing else:\n" + l['tts']
 
+def tts_once(M, l, label):
+    cfg = {'response_modalities': ['AUDIO'], 'speech_config': {'voice_config': {'prebuilt_voice_config': {'voice_name': M.VOICES[l['who']][0]}}}}
+    r = D.client().models.generate_content(model=M.MODEL, contents=[{'role': 'user', 'parts': [{'text': sent_text(M, l)}]}], config=cfg)
+    n = len(D.calls); x, sr = D._decode(r, label, M.MODEL, {'voice': M.VOICES[l['who']][0], 'text': l['tts'], 'sent': sent_text(M, l)})
+    return x, sr, D.calls[-1]
+
+def tts_retry(M, l, label):
+    for k in range(10):
+        try: return tts_once(M, l, label)
+        except Exception as e:
+            msg = str(e)
+            if k == 9 or any(s in msg for s in ('PERMISSION_DENIED', 'UNAUTHENTICATED', 'INVALID_ARGUMENT', 'NOT_FOUND')): raise
+            wait = 65 if ('429' in msg or 'RESOURCE_EXHAUSTED' in msg) else 5 * (k + 1)
+            print(f'  retry {label}: {msg[:70]} ({wait} s)', flush=True); time.sleep(wait)
+
+# ---------- verbatim check, the way voice.py's measured_words and alignment judge a take ----------
+def heard_like_voice(cap, xt, asr_prompt):
+    with _wlock:
+        heard = D.whisper(xt, 'Transcribe exactly. ' + cap if asr_prompt else None)
+        if any(re.search(r'\d', w['word']) for w in heard) and not re.search(r'\d', cap):
+            heard = D.whisper(xt, 'Transcribe numbers as words. ' + cap)
+    return heard
+
