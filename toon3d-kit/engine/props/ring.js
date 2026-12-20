@@ -349,3 +349,11 @@ export function drawRingCounter(ctx, rc, sec, meta) {
     const gk = ic.glowAt != null && sec >= ic.glowAt ? c01((sec - ic.glowAt) / .3) * (.75 + .25 * Math.sin(sec * 6)) : 0;
     const bob = Math.sin(sec * 3 + i) * 2, s = (tiny ? 58 : 92) * (gk ? 1 + .08 * Math.sin(sec * 6) : 1);
     ringIcon(ctx, cx, cy + bob + (tiny ? 14 : 4), s, ic.kind || 'rock', dk, gk);
+    if (d) {   // the DIVORCED stamp slams across the icon
+      const sk = c01((sec - ic.divorcedAt) / .16), sc = 1 + 1.4 * (1 - easeOut(sk)); ctx.save(); ctx.translate(cx, cy + 4); ctx.rotate(-.42); ctx.scale(sc, sc); ctx.globalAlpha = .3 + .7 * sk;
+      ctx.strokeStyle = '#e0302a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-30, -30); ctx.lineTo(30, 30); ctx.moveTo(30, -30); ctx.lineTo(-30, 30); ctx.stroke();
+      ctx.fillStyle = '#e0302a'; ctx.beginPath(); ctx.roundRect(-50, -15, 100, 30, 6); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.font = '900 21px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(rc.stamp || 'DIVORCED', 0, 1, 92);
+      ctx.restore(); }
+  });
+  ctx.restore();
+}
