@@ -142,3 +142,28 @@ register('nails', {
     const g = new THREE.Group(), m = glow(0xffffff, { map: glitterTex(color) });
     const nail = new THREE.SphereGeometry(1, 16, 12); nail.scale(w / 2, len / 2, w * .32); nail.translate(0, -len / 2, 0);
     for (let i = 0; i < n; i++) { const a = (i / Math.max(1, n - 1) - .5) * spread, p = group(g, { rz: a }); p.position.set(Math.sin(a) * .045, -Math.cos(a) * .045, .012); put(p, nail, m, {}); }
+    const stars = [];
+    if (glint) for (let i = 0; i < 2; i++) { const t = ctex(64, 64, (x) => { star(x, 32, 32, 28, '#ffffff'); }, { key: 'nail-star' }); const sp = put(g, G.plane(.05, .05), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }), { x: (i - .5) * .05, y: -.09 - i * .01, z: .03, noInk: true, shadow: false }); sp.userData.billboard = true; sp.visible = false; stars.push(sp); }
+    g.userData.update = (sec) => { for (const [i, sp] of stars.entries()) { const tw = twinkle.map((t0) => sec - t0 - i * .08).find((u) => u >= 0 && u < .35); sp.visible = tw != null; if (tw != null) sp.scale.setScalar(.4 + Math.sin(tw / .35 * Math.PI) * 1.2); } };
+    g.userData.update(0); return g;
+  },
+});
+
+// =====================================================================================================================
+// table-phone: a phone lying face up on a table; it buzzes (jitters) and lights up. Wraps phone-chat (any of its options in `phone`).
+// =====================================================================================================================
+register('table-phone', {
+  tags: ['phone', 'table', 'buzz', 'notification', 'dating', 'fastlane'], aliases: ['buzzing-phone'],
+  desc: 'A phone lying face up on a table top (origin under its centre, put it at the table-top height). buzz: [[t0, t1], ...] it jitters and skitters a little on the table while it buzzes. phone: any phone-chat options (screen, banner, owner, offUntil ...), so it can wake and show a notification banner on the buzz.',
+  opts: { buzz: '[[t0, t1], ...] spans when it buzzes', phone: 'phone-chat options ({ owner: "mia", banner: {name, text, at}, offUntil })', h: 'phone height (.2)', amp: 'buzz strength (1)' },
+  inkWidth: .004,
+  build: ({ buzz = [], phone = {}, h = .2, amp = 1 } = {}) => {
+    const g = new THREE.Group(), inner = group(g), ph = raw('phone-chat', { h, hand: false, halo: false, lightPower: 1.2, ...phone });
+    ph.rotation.x = -Math.PI / 2; ph.position.y = h * .04; inner.add(ph);
+    const upd = ph.userData.update;
+    g.userData.update = (sec) => { upd?.(sec); const on = buzz.find(([a, b]) => sec >= a && sec < b);
+      if (on) { const u = sec - on[0]; inner.position.set(Math.sin(u * 95) * .004 * amp, 0, Math.cos(u * 77) * .003 * amp); inner.rotation.y = Math.sin(u * 83) * .05 * amp + u * .05 * amp; }
+      else { const done = buzz.filter(([, b]) => sec >= b).reduce((s, [a, b]) => s + (b - a), 0); inner.position.set(0, 0, 0); inner.rotation.y = done * .05 * amp; } };
+    g.userData.update(0); return g;
+  },
+});
