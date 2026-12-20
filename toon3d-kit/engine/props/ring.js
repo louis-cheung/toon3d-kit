@@ -324,3 +324,28 @@ export function ringIcon(x, cx, cy, s, kind = 'rock', grey = 0, glowAmt = 0) {
     x.fillStyle = ice[2]; x.beginPath(); x.moveTo(gw * .3, gy); x.lineTo(gw, gy); x.lineTo(0, gy + s * .2); x.closePath(); x.fill();
     x.lineWidth = lw; x.strokeStyle = INK2; x.beginPath(); x.moveTo(-gw, gy); x.lineTo(-gw * .55, gy - s * .14); x.lineTo(gw * .55, gy - s * .14); x.lineTo(gw, gy); x.lineTo(0, gy + s * .2); x.closePath(); x.stroke();
     x.lineWidth = lw * .5; x.beginPath(); x.moveTo(-gw, gy); x.lineTo(gw, gy); x.moveTo(-gw * .3, gy); x.lineTo(0, gy + s * .2); x.lineTo(gw * .3, gy); x.stroke();
+    if (grey < .5) { x.fillStyle = '#ffffff'; const st = (px, py, z) => { x.beginPath(); x.moveTo(px, py - z); x.quadraticCurveTo(px + z * .15, py - z * .15, px + z, py); x.quadraticCurveTo(px + z * .15, py + z * .15, px, py + z); x.quadraticCurveTo(px - z * .15, py + z * .15, px - z, py); x.quadraticCurveTo(px - z * .15, py - z * .15, px, py - z); x.fill(); }; st(gw * .7, gy - s * .2, s * .1); }
+  }
+  x.restore();
+}
+/** shot.ringCounter (Red Flag Tea, 2026-11-14, off unless a shot sets it): the MARRIAGES AT THIS TABLE counter, top left under the safe line.
+ *  { label ('MARRIAGES AT THIS TABLE'), at (sec it slides in; omit = already there), x, y (px at 1080 wide; 56, 190),
+ *    icons: [{ kind: 'rock' | 'cheap', divorcedAt (sec; omit = still married, 0 = already divorced), glowAt (sec it starts to glow gold) }],
+ *    value (number shown; default = icons still married, so it ticks down by itself on each divorce), stamp ('DIVORCED') }
+ *  A divorce: the icon drains to grey and a red DIVORCED stamp slams across it while the number pops down. Give later shots the same
+ *  counter with the earlier divorcedAt set to 0 so it stays put shot to shot. */
+export function drawRingCounter(ctx, rc, sec, meta) {
+  if (rc.at != null && sec < rc.at - .01) return;
+  const icons = rc.icons || [], k = rc.at != null ? easeOut(c01((sec - rc.at) / .28)) : 1, X0 = rc.x ?? 56, Y0 = rc.y ?? 190, W = rc.w ?? 560, H = 220;
+  const divorced = (ic) => ic.divorcedAt != null && sec >= ic.divorcedAt, live = icons.filter((ic) => !divorced(ic)).length;
+  const value = rc.value ?? live, lastD = Math.max(-9, ...icons.filter(divorced).map((ic) => ic.divorcedAt)), pop = 1 + .22 * Math.max(0, 1 - (sec - lastD) / .3);
+  ctx.save(); ctx.scale(meta.w / 1080, meta.w / 1080); ctx.translate(X0 - (W + X0 + 40) * (1 - k), Y0);
+  ctx.fillStyle = 'rgba(12,22,58,.88)'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 24); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = rc.color || '#7fe8ff'; ctx.stroke();
+  ctx.fillStyle = rc.color || '#7fe8ff'; ctx.font = 'bold 29px Helvetica, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(rc.label || 'MARRIAGES AT THIS TABLE', 22, 34, W - 44);
+  ctx.save(); ctx.translate(64, 128); ctx.scale(pop, pop); ctx.fillStyle = '#ffd36a'; ctx.font = '900 104px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(String(value), 0, 4); ctx.restore();
+  const n = icons.length, x0 = 132, step = Math.min(104, (W - x0 - 12) / Math.max(1, n));
+  icons.forEach((ic, i) => {
+    const cx = x0 + step * (i + .5), cy = 132, d = divorced(ic), dk = d ? c01((sec - ic.divorcedAt) / .25) : 0, tiny = ic.kind === 'cheap';
+    const gk = ic.glowAt != null && sec >= ic.glowAt ? c01((sec - ic.glowAt) / .3) * (.75 + .25 * Math.sin(sec * 6)) : 0;
+    const bob = Math.sin(sec * 3 + i) * 2, s = (tiny ? 58 : 92) * (gk ? 1 + .08 * Math.sin(sec * 6) : 1);
+    ringIcon(ctx, cx, cy + bob + (tiny ? 14 : 4), s, ic.kind || 'rock', dk, gk);
