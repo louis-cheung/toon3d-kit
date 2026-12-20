@@ -65,3 +65,23 @@ def analyse(x):
     L = np.log1p(S[:, (f > 30) & (f < 8000)] * 10)
     flux = np.maximum(np.diff(L, axis=0), 0).sum(axis=1)
     flux = flux - np.convolve(flux, np.ones(16) / 16, 'same'); flux = np.maximum(flux, 0)
+    out['punch'] = round(float(flux.mean() / max(L.sum(axis=1).mean(), 1e-9) * 100), 2)
+    e = flux - flux.mean(); ac = np.correlate(e, e, 'full')[len(e) - 1:]; ac /= max(ac[0], 1e-9)
+    lags = np.arange(len(ac)); bpm = 60 * fps / np.maximum(lags, 1)
+    ok = (bpm >= 55) & (bpm <= 200)
+    prior = np.exp(-.5 * (np.log2(bpm / 115) / .9) ** 2)
+    score = np.where(ok, ac * prior, -1); lag = int(np.argmax(score))
+    out['bpm'] = int(round(60 * fps / lag)) if lag else None
+    out['beat'] = round(float(ac[lag]), 2) if lag else 0      # how strong/steady the pulse is
+    # key (chroma over 60 Hz..5 kHz)
+    sel = (f > 60) & (f < 5000); pc = np.round(12 * np.log2(f[sel] / 261.63)).astype(int) % 12
+    chroma = np.bincount(pc, weights=(S[:, sel] ** 2).sum(axis=0), minlength=12); chroma /= chroma.max()
+    best = (-2, 0, 'major')
+    for r in range(12):
+        for prof, mode in ((MAJ, 'major'), (MIN, 'minor')):
+            c = np.corrcoef(chroma, np.roll(prof, r))[0, 1]
+            if c > best[0]: best = (c, r, mode)
+    out['key'] = f'{NAMES[best[1]]} {best[2]}'; out['key_conf'] = round(float(best[0]), 2)
+    return out
+
+
