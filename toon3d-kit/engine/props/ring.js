@@ -278,3 +278,49 @@ register('ring-box', {
     gleam(lid, -w * .3, hl * .55, w / 2 + .002, hl * .5); rim(lid, hl - w * .03, w / 2 + .002, w * .6);
     if (C.bow) { const bw = toonGloss(C.bow, { cut: .93, gloss: .6 }), bt = group(lid, { y: hl * .5 + w * .004, z: w / 2 + w * .01, rx: Math.PI / 2 });   // on the lid's front face: it crowns the box once the lid is open (the sticker), and faces you when it is shut   // the bow: two fat loops, two tails and a knot
       for (const s of [-1, 1]) { const loop = put(bt, new THREE.TorusGeometry(w * .13, w * .05, 10, 24), bw, { x: s * w * .15, y: w * .07, z: 0, s: [1, .72, .8] }); loop.rotation.set(0, s * .35, s * .45);
+        put(bt, G.box(w * .1, w * .03, w * .2), bw, { x: s * w * .12, y: w * .01, z: w * .14, ry: s * .5 }); }
+      put(bt, G.rbox(w * .13, w * .11, w * .12, w * .04), bw, { y: w * .05 });
+      for (const s of [-1, 1]) { const st = put(bt, G.box(w * .09, w * .014, w * .008), glow(0xffffff), { x: s * w * .17 - w * .02, y: w * .14, z: w * .04, rz: s * .5, noInk: true, shadow: false }); st.renderOrder = 2; } }
+    // the ring in the slot
+    let ringObj = null;
+    if (o.ring) { const ro = { size: w * .46, ...(o.ringOpts || {}) }; ringObj = buildRing(o.ring === 'rock' ? 'rock' : 'cheap', ro);
+      const R = ringObj.userData.R; ringObj.position.set(0, hb + w * .07 + R * .6 + (o.ringLift ?? 0) * w, 0); ringObj.rotation.x = o.ringTilt ?? -.18; g.add(ringObj); updates.push(ringObj.userData.update);   // ringLift / ringTilt (2026-11-14, default 0 / -.18): stand the ring up out of the cushion
+      if (o.tag) { const T = typeof o.tag === 'object' ? o.tag : { text: o.tag };   // from the side of the band, over the front lip, then swinging below the lip
+        const inner = ringObj.userData.ring; g.updateMatrixWorld(true);              // the box is still at the origin here, so world = box space
+        const lip = inner.worldToLocal(new THREE.Vector3(w * .3, hb + w * .025, w / 2 + w * .025));
+        updates.push(hangTag(inner, [R * .85, -R * .45, 0], { lead: lip.toArray(), w: T.w ?? w * .62, len: T.len ?? w * .32, swingAt: T.swingAt ?? o.swingAt, amp: T.amp, kick: T.kick, text: T.text ?? '$40', color: T.color, phase: T.phase })); } }
+    // opening flash: a warm glow and a few sparkles out of the box
+    if (o.flash != null) updates.push(flare(g, [0, hb + w * .25, w * .1], { times: o.flash, size: w * 1.1, dur: .9, particles: 8, spread: w * .9, haloColor: 0xffe9c0 }));
+    const ang = o.angle ?? 1.85;
+    const openK = (sec) => { let k; if (Array.isArray(o.open)) k = backOut(c01((sec - o.open[0]) / Math.max(.01, o.open[1] - o.open[0]))); else k = o.open ?? 1;
+      if (o.closeAt) k *= 1 - easeOut(c01((sec - o.closeAt[0]) / Math.max(.01, o.closeAt[1] - o.closeAt[0]))); return k; };
+    g.userData.update = (sec) => { const k = openK(sec); hinge.rotation.x = -ang * k; if (ringObj) ringObj.visible = k > .05 || !o.hideClosed; for (const u of updates) u(sec); };
+    g.userData.update(0); return g;
+  },
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 2D: the ring counter (MARRIAGES AT THIS TABLE: 4) and its icons. Drawn by template/player.js for shot.ringCounter.
+// ---------------------------------------------------------------------------------------------------------------------
+const INK2 = '#2a1620';
+/** A flat ring icon at (cx, cy), s = height in px. kind 'rock' | 'cheap'. grey: 0..1 drains the colour (divorced). */
+export function ringIcon(x, cx, cy, s, kind = 'rock', grey = 0, glowAmt = 0) {
+  const mix = (a, b, t) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, '0')).join('');
+  const gold = mix('#f2bf3e', '#8d8794', grey), goldD = mix('#c98f22', '#6c6772', grey), lw = Math.max(2, s * .075);
+  x.save(); x.translate(cx, cy); x.lineJoin = x.lineCap = 'round';
+  if (glowAmt > 0) { const gr = x.createRadialGradient(0, 0, 0, 0, 0, s * 1.05); gr.addColorStop(0, `rgba(255,226,120,${.85 * glowAmt})`); gr.addColorStop(1, 'rgba(255,214,90,0)'); x.fillStyle = gr; x.beginPath(); x.arc(0, 0, s * 1.05, 0, 7); x.fill(); }
+  if (kind === 'cheap') {   // a thin twisted band, no stone
+    const R = s * .3, by = s * .12; x.lineWidth = lw * 2.1; x.strokeStyle = INK2; x.beginPath(); x.ellipse(0, by, R, R * .92, 0, 0, 7); x.stroke();
+    x.lineWidth = lw * 1.1; x.strokeStyle = gold; x.beginPath(); x.ellipse(0, by, R, R * .92, 0, 0, 7); x.stroke();
+    x.lineWidth = lw * .5; x.strokeStyle = goldD; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; x.beginPath(); x.moveTo(Math.cos(a) * R * .9, by + Math.sin(a) * R * .83); x.lineTo(Math.cos(a + .2) * R * 1.1, by + Math.sin(a + .2) * R * 1.0); x.stroke(); }
+    x.lineWidth = lw * .55; x.strokeStyle = '#ffffff'; x.beginPath(); x.arc(0, by, R * .98, 3.6, 4.4); x.stroke();
+  } else {                  // a fat band with a big faceted stone on top
+    const R = s * .3, by = s * .16; x.lineWidth = lw * 3.2; x.strokeStyle = INK2; x.beginPath(); x.ellipse(0, by, R, R * .9, 0, 0, 7); x.stroke();
+    x.lineWidth = lw * 2; x.strokeStyle = gold; x.beginPath(); x.ellipse(0, by, R, R * .9, 0, 0, 7); x.stroke();
+    x.lineWidth = lw * .6; x.strokeStyle = '#ffffff'; x.beginPath(); x.ellipse(0, by, R, R * .9, 0, 3.5, 4.3); x.stroke();
+    const gy = by - R * .92 - s * .17, gw = s * .36, ice = [mix('#e8f8ff', '#b9b5bf', grey), mix('#a8dcf5', '#9d98a3', grey), mix('#7cc0ea', '#86818c', grey)];
+    x.beginPath(); x.moveTo(-gw, gy); x.lineTo(-gw * .55, gy - s * .14); x.lineTo(gw * .55, gy - s * .14); x.lineTo(gw, gy); x.lineTo(0, gy + s * .2); x.closePath(); x.fillStyle = ice[1]; x.fill();
+    x.fillStyle = ice[0]; x.beginPath(); x.moveTo(-gw * .55, gy - s * .14); x.lineTo(gw * .55, gy - s * .14); x.lineTo(gw * .3, gy); x.lineTo(-gw * .3, gy); x.closePath(); x.fill();
+    x.fillStyle = ice[2]; x.beginPath(); x.moveTo(gw * .3, gy); x.lineTo(gw, gy); x.lineTo(0, gy + s * .2); x.closePath(); x.fill();
+    x.lineWidth = lw; x.strokeStyle = INK2; x.beginPath(); x.moveTo(-gw, gy); x.lineTo(-gw * .55, gy - s * .14); x.lineTo(gw * .55, gy - s * .14); x.lineTo(gw, gy); x.lineTo(0, gy + s * .2); x.closePath(); x.stroke();
+    x.lineWidth = lw * .5; x.beginPath(); x.moveTo(-gw, gy); x.lineTo(gw, gy); x.moveTo(-gw * .3, gy); x.lineTo(0, gy + s * .2); x.lineTo(gw * .3, gy); x.stroke();
