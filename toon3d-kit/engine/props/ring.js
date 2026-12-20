@@ -184,3 +184,47 @@ function handMaterial(obj) {
 function fingerKit(g, o, R) {
   const mount = group(g); if (o.on === 'hand') mount.rotation.x = Math.PI;   // 'hand': attached to hand R/L, whose -y runs out past the fingers
   const fr = o.fingerR ?? .018, fm = o.finger && o.finger !== 'auto' ? toon(hex(o.finger)) : toon(PLUM), stubs = [];
+  return { mount, fr, fm, stubs, stub(a, b, r = fr) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), m = put(mount, G.cap(r, Math.max(.001, d.length()), 10), fm, { noInk: true });
+    m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); stubs.push(m); return m; },
+    adopt() { if (o.finger && o.finger !== 'auto') return; const hm = handMaterial(g); if (hm) for (const s of stubs) s.material = hm; } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the rings
+// ---------------------------------------------------------------------------------------------------------------------
+const MODES = 'mode: "solo" (ring alone, hole facing +z, origin at the band centre) | "worn" (on a finger stub that sticks up out of the ball hand, stone toward +z; attach to hand "holdR"/"holdL" at [0, 0, 0]) | "pinch" (held up between two finger nubs above the ball hand, hole facing +z; attach to "holdR"/"holdL")';
+/** Shared ring builder. kind 'cheap' | 'rock'. */
+function buildRing(kind, o = {}) {
+  const mode = o.worn ? 'worn' : o.pinch ? 'pinch' : (o.mode || 'solo'), g = g0();
+  const R = o.size != null ? o.size / 2 : (mode === 'worn' ? .029 : mode === 'pinch' ? .03 : .034), tube = R * (kind === 'cheap' ? .1 : .16) * (o.thick ?? 1);
+  const kit = mode === 'solo' ? null : fingerKit(g, o, R), holder = group(kit ? kit.mount : g), updates = [];
+  // the ring itself, built in its own frame (band in XY, hole +z, stone on +y)
+  const ring = group(holder);
+  band(ring, { R, tube, kind: kind === 'cheap' ? 'twist' : 'plain', metal: o.metal || 'gold', twists: o.twists ?? 9, gloss: o.gloss ?? .9 });
+  let top = R + tube, stoneAt = null;
+  if (kind === 'rock') { const st = setting(ring, { R, tube, stone: o.stone ?? '12k', metal: o.metal || 'gold', gem: o.gem }); top = st.top; stoneAt = [0, st.y0 + st.r * .1, st.r * .4];
+    if (o.twinkle !== false) updates.push(twinkle(ring, [-st.r * .35, st.y0 + st.r * .25, st.r * .7], st.r * 1.7, o.seed ?? (st.r * 999 | 0))); }
+  // where the ring sits for each mode
+  if (mode === 'worn') { const hr = .05, fl = o.fingerLen ?? .085; kit.stub([0, hr * .55, 0], [0, hr * .55 + fl, 0]); put(kit.mount, G.sph(kit.fr * 1.02, 12, 10), kit.fm, { y: hr * .55 + fl, noInk: true });
+    ring.rotation.x = Math.PI / 2; ring.position.y = hr * .55 + fl * (o.ringAt ?? .45); ring.scale.setScalar(Math.max(1, (kit.fr * 1.05) / (R - tube))); }   // band around the finger, stone facing +z
+  if (mode === 'pinch') { const hr = .05, cy = hr + .006 + R + tube; ring.position.y = cy; ring.rotation.y = o.turn ?? .35;
+    kit.stub([-.026, hr * .7, .012], [-.007, cy - R - tube * .4, .01], kit.fr * .8); kit.stub([.026, hr * .7, -.006], [.007, cy - R - tube * .4, -.008], kit.fr * .8);   // finger and thumb pinch the bottom of the band
+    put(kit.mount, G.sph(kit.fr * .85, 10, 8), kit.fm, { x: -.007, y: cy - R - tube * .4, z: .01, noInk: true }); put(kit.mount, G.sph(kit.fr * .85, 10, 8), kit.fm, { x: .007, y: cy - R - tube * .4, z: -.008, noInk: true }); }
+  // timed light: sparkle flare (rocks), glint (the single "ting" of the cheap ring)
+  const ft = o.sparkle ?? o.glint; if (ft != null) {
+    const big = o.sparkle != null && kind === 'rock', at = stoneAt ? [stoneAt[0] - .004, stoneAt[1] + .006, stoneAt[2] + .01] : [-R * .62, R * .7, tube * 1.5];
+    updates.push(flare(ring, at, { times: ft, size: o.flareSize ?? (big ? R * 3.4 : R * 2.2), dur: big ? .8 : .55, particles: big ? (o.particles ?? 6) : 0, spread: R * 2.2, seed: 3 })); }
+  // the swinging price tag (from the bottom of the band; in pinch mode from the side, clear of the fingers)
+  if (o.tag) { const T = typeof o.tag === 'object' ? o.tag : { text: o.tag }, to = { w: (T.w ?? R * 2.4), len: T.len ?? R * 1.5, swingAt: T.swingAt ?? o.swingAt, amp: T.amp, kick: T.kick, text: T.text ?? '$40', color: T.color, phase: T.phase };
+    if (mode === 'pinch') { ring.updateMatrix(); const p = new THREE.Vector3(R * Math.cos(-.75), R * Math.sin(-.75), tube).applyMatrix4(ring.matrix);   // from the band, over the front of the fist, swinging clear of the hand
+      updates.push(hangTag(holder, p.toArray(), { ...to, lead: [.062, .07, .058], len: T.len ?? R * 1.2 })); }
+    else updates.push(hangTag(ring, mode === 'worn' ? [0, -R - tube * .5, 0] : [R * .35, -R - tube * .4, 0], to)); }
+  // a price label popping over it (billboard), e.g. label: '$8,000', labelAt: 5.4
+  const lab = o.label === true ? PRICE[o.stone] : o.label; if (lab) updates.push(priceLabel(g, [0, (mode === 'worn' ? .2 : top + R * 2.2), 0], lab, { at: o.labelAt, w: o.labelW ?? .2, color: o.labelColor }));
+  // spin: turn slowly on its own axis (a hero shot on a void); rot handled by the player
+  let adopted = false;
+  g.userData.update = (sec) => { if (kit && !adopted) { kit.adopt(); adopted = true; } if (o.spin) ring.rotation.y = (o.turn ?? 0) + sec * o.spin; for (const u of updates) u(sec); };
+  g.userData.ring = ring; g.userData.R = R;
+  g.userData.update(0); return g;
+}
+
