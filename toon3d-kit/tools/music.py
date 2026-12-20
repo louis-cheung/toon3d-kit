@@ -110,3 +110,50 @@ def vocals(x):
             if s.no_speech_prob < .6 and good: words += len(good); text.append(s.text.strip())
     return words, ' '.join(text)[:140]
 
+
+def rights(name):
+    n = name.lower()
+    if re.search(r'\bncs\b|no.?copyright|copyright.?free|royalty.?free|audio library', n): return 'free'
+    if 'epidemic' in n: return 'epidemic'
+    return 'claim'
+
+
+def slug(stem):
+    s = unicodedata.normalize('NFKD', stem).encode('ascii', 'ignore').decode().lower()
+    s = re.sub(r'\(\d+\s*kbps\)|official( music)? video|\bofficial\b|lyrics?.*$', '', s)
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:48] or 'track'
+
+
+def save(tracks, old=None):
+    """Write the catalogue. Mid-scan saves keep the not-yet-rescanned entries, so bed.py can read it while a scan runs."""
+    done = {t['md5'] for t in tracks}
+    rest = [t for h, t in (old or {}).items() if h not in done]
+    tmp = OUT.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'root': str(LIB.relative_to(KIT.parent)), 'tracks': tracks + rest}, indent=1)); tmp.replace(OUT)
+
+
+def scan(args):
+    files = sorted(p for p in LIB.rglob('*') if p.suffix.lower() in AUDIO and p.is_file())
+    old = {t['md5']: t for t in json.loads(OUT.read_text())['tracks']} if OUT.exists() and not args.fresh else {}
+    groups = {}
+    for p in files:
+        h = hashlib.md5(p.read_bytes()).hexdigest(); groups.setdefault(h, []).append(p)
+    print(f'{len(files)} files, {len(groups)} unique', flush=True)
+    tracks, ids = [], set()
+    for k, (h, ps) in enumerate(sorted(groups.items(), key=lambda g: str(g[1][0]))):
+        ps.sort(key=lambda p: (p.parent.name.lower() in SKIP_TAGS, len(str(p))))
+        tags = sorted({p.parent.name for p in ps if p.parent.name.lower() not in SKIP_TAGS})
+        src = ps[0]; base = slug(src.stem); tid = base; n = 2
+        while tid in ids: tid = f'{base}-{n}'; n += 1
+        ids.add(tid)
+        if h in old and old[h].get('bpm') is not None:
+            t = old[h]; t.update(id=tid, path=str(src.relative_to(LIB)), copies=[str(p.relative_to(LIB)) for p in ps], tags=tags)
+            if args.no_vocals or 'vocal_words' in t: tracks.append(t); continue
+            x = decode(src); t['vocal_words'], t['heard'] = vocals(x); tracks.append(t)
+            print(f'[{k + 1}/{len(groups)}] {tid}  words={t["vocal_words"]}', flush=True)
+            if (k + 1) % 20 == 0: save(tracks, old)
+            continue
+        x = decode(src)
+        t = dict(id=tid, md5=h, name=src.stem, path=str(src.relative_to(LIB)), copies=[str(p.relative_to(LIB)) for p in ps],
+                 tags=tags, best='BEST' in tags, rights=rights(src.stem))
+        t.update(analyse(x))
