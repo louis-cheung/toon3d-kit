@@ -217,3 +217,28 @@ function pillDraw(ctx, p, sec) {
   ctx.fillStyle = p.color || INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, -iw / 2, px * .05, 940 - iw - px);
   if (flag) { ctx.save(); ctx.translate(W / 2 - px * .5 - iw / 2 - px * .05, -px * .05); ctx.rotate(Math.sin(u * 7) * .08); fastIcon(ctx, 'flag', px * 1.15); ctx.restore(); }
   ctx.restore();
+  if (u < .6) { ctx.save(); ctx.translate(540, y); ctx.globalAlpha = 1 - u / .6; for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6 + .2, r = 160 + 380 * out3(u / .6); star(ctx, Math.cos(an) * r, Math.sin(an) * r * .55, 16, i % 2 ? '#fff3a8' : '#ffffff'); } ctx.restore(); }
+}
+// a ping card: [icon] FROM requested / the item / the amount. side 'L' slides in from the left, 'R' from the right.
+const PING_W = 760, PING_H = 176;
+function pingDraw(ctx, p, x, y, sc, alpha, sec) {
+  const col = p.color || (p.side === 'R' ? '#3a6ee0' : '#ff4f8b');
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = alpha;
+  ctx.save(); ctx.shadowColor = 'rgba(20,8,30,.4)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; ctx.fillStyle = '#ffffff'; rr(ctx, -PING_W / 2, -PING_H / 2, PING_W, PING_H, 40); ctx.fill(); ctx.restore();
+  ctx.lineWidth = 9; ctx.strokeStyle = INK; rr(ctx, -PING_W / 2, -PING_H / 2, PING_W, PING_H, 40); ctx.stroke();
+  ctx.fillStyle = col; rr(ctx, -PING_W / 2 + 4, -PING_H / 2 + 4, 22, PING_H - 8, [36, 0, 0, 36]); ctx.fill();
+  ctx.fillStyle = '#f6f1fb'; ctx.beginPath(); ctx.arc(-PING_W / 2 + 104, 0, 60, 0, 7); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = col; ctx.stroke();
+  ctx.save(); ctx.translate(-PING_W / 2 + 104, 2); fastIcon(ctx, p.icon || 'heart', 84); ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.font = '900 34px Helvetica, Arial'; ctx.fillText((p.from || 'MIA') + (p.verb ?? ' requested'), -PING_W / 2 + 186, -42, 330);
+  ctx.fillStyle = INK; ctx.font = '900 56px Helvetica, Arial'; ctx.fillText(p.item || 'half my lashes', -PING_W / 2 + 186, 22, 340);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#d5322c'; ctx.font = '900 78px Helvetica, Arial'; ctx.fillText(p.amount || '$40', PING_W / 2 - 32, 6, 210);
+  ctx.restore();
+}
+// pings: the newest card slides in from its side to the slot (y), each older card is pushed up one step and shrinks; at most `keep` shown
+//   (FL-01 round 1, off by default) enter: 'pop' = the card pops in place (a short 70 px nudge from its side, scale and fade in) instead of
+//   sliding in from off screen, so no frame ever shows a card cut by the frame edge; scale: card size (1); x: the cards' centre in px (540).
+function pingsDraw(ctx, P, sec) {
+  const list = (P.list || []).filter((p) => sec >= p.at), keep = P.keep ?? 3, y0 = P.y ?? 720, step = P.step ?? 150, S = P.scale ?? 1, cx = P.x ?? 540, pop = P.enter === 'pop';
+  list.slice(-keep - 1).forEach((p, i, arr) => {
+    const age = arr.length - 1 - i;   // 0 = newest
+    let y = y0, sc = 1, a = 1, x = cx;
