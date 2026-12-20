@@ -228,3 +228,28 @@ function buildRing(kind, o = {}) {
   g.userData.update(0); return g;
 }
 
+register('ring-cheap', {
+  inkWidth: .0016, inkColor: RING_INK,
+  tags: ['ring', 'jewelry', 'proposal', 'engagement', 'cheap', 'gold', 'dating', 'red-flag-tea', 'louis'], aliases: ['forty-dollar-ring', 'twist-band', 'cheap-ring'],
+  desc: 'The $40 ring (source: ../references/from-louis/props/ring-40-gold-twist-band.png): a plain thin gold band made of two twisted strands, no stone, glossy with white highlight streaks and a thin dark-brown outline. Optional swinging price tag reading $40 (hangs world-down and swings from the shot clock). glint: sec gives the single tiny "ting" of light. ' + MODES + '.',
+  opts: { mode: '"solo" | "worn" | "pinch" (or worn: true / pinch: true)', size: 'band diameter in m (solo .068, pinch .06, worn .048)', tag: "'$40' or {text, w, len, swingAt, amp, kick, color} the hanging price tag (off by default)", swingAt: 'sec the tag gets a big swing (e.g. when the box snaps up)', glint: 'sec (or [sec, ...]) of a single small star glint', twists: 'twist count (9)', metal: "'gold' | 'silver' | 'rose' | 'deepGold'", gloss: 'band sheen (.9; lower = less white)', on: "'hold' (default: attach to holdR/holdL) | 'hand' (attach to R/L)", finger: "'auto' (copies the hand colour) or a colour", spin: 'rad/s slow turn (0)', turn: 'pinch: yaw (.35)' },
+  build: (o = {}) => buildRing('cheap', o),
+});
+
+register('ring-rock', {
+  inkWidth: .0016, inkColor: RING_INK,
+  tags: ['ring', 'jewelry', 'proposal', 'engagement', 'diamond', 'rich', 'expensive', 'sparkle', 'dating', 'red-flag-tea', 'louis'], aliases: ['diamond-ring', 'big-rock', 'rock'],
+  desc: 'The family\'s big rocks (shape from ../references/from-louis/props/ring-box-white-pink-velvet.png): a gold or silver band, a cup with four ball-tipped prongs and a big faceted round stone in flat ice colours (reads as cut glass under any light). stone "8k" | "12k" | "15k" sets the size (the $15,000 one is comically big). Idles with a small twinkle; sparkle: sec fires a star flare with sparkle particles. label: "$8,000" (or true) pops a price label over it at labelAt. ' + MODES + '.',
+  opts: { stone: "'8k' | '12k' | '15k' (or a fraction of the band radius)", metal: "'gold' | 'silver' | 'rose' | 'deepGold'", gloss: 'band sheen (.9; lower = less white)', gem: "'diamond' | 'pink'", sparkle: 'sec (or [sec, ...]) of the star flare + particles', twinkle: 'false = no idle twinkle', label: "'$8,000' or true (from stone) a price label pops over it", labelAt: 'sec the label pops', labelW: 'label width m (.2)', mode: '"solo" | "worn" | "pinch"', size: 'band diameter m', tag: 'a hanging tag like ring-cheap', on: "'hold' | 'hand'", finger: "'auto' or a colour" },
+  build: (o = {}) => buildRing('rock', o),
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the ring box
+// ---------------------------------------------------------------------------------------------------------------------
+const BOXES = {   // body, darker body, lining/cushion, ribbon, bow
+  pink: { body: 0xf08aa6, ribbon: 0xffe3ec, cushion: 0xfaf3ea, lining: 0xf7efe4, bow: 0xf27a9c, slot: 0xd9cbb8 },
+  white: { body: 0xf6f3f0, ribbon: null, cushion: 0xe9a7b3, lining: 0xf2bcc6, bow: null, slot: 0xb9707e },
+  navy: { body: 0x2b3576, ribbon: 0xe6c25a, cushion: 0xf3ece2, lining: 0xe8e0d2, bow: null, slot: 0xc8bba6 },
+};
+register('ring-box', {

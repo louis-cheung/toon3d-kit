@@ -22,6 +22,13 @@
 //   reaction   { face: 'shock_gasp' } (an ANIME_FACES name): a 1-2 s close-up reaction cut, the face's backdrop fills the screen, one
 //              cast entry (the reacting character), the line said in that emotion. RULES L14, STYLE.md section 2. No set needed.
 //   META.faces 'anime': every character gets the anime face (RULES L1). Keep it on for every new episode.
+//   META.engine 3 (2026-12-19, STYLE.md 2b "Engine 3"): body language. The hips lead every beats change and the feet stay planted;
+//              lines[].stress: ['word', { word: 'bar', kind: 'fist' }] snaps a gesture on that word's voice timing and holds it;
+//              cast stances: [[sec, 'shrink' | 'puff' | 'recoil' | 'leanIn' | 'turnAway' | 'slump' | 'calm'], ...] can disagree with the face;
+//              habit: 'neckRub' set once in the cast constant, fired with habitAt: [sec]; gestures: [[sec, 'chop'], ...] by hand.
+//              Verbs pull / travel / drop use their engine 3 bodies (planted feet, bent arms, stable landings). Example cast entry:
+//              { asset: 'bean-boi', id: 'YOU', habit: 'neckRub', stances: [[.5, 'shrink']], habitAt: [1.3], expression: 'smug_glint' }
+//              and a line: lines: [{ who: 'YOU', text: 'Nobody touches the *bar*!', stress: [{ word: 'bar', kind: 'fist' }] }]
 export const META = { title: 'Demo: The Man Who Wanted Everything', fps: 30, dof: 'auto', faces: 'anime', headScale: 0.8, headDetail: true, captions: 'chunks', engine: 2 };   // engine 2 (2026-12-19, Astra review): contact verbs, staggered joints, no idle drift, quieter faces, detail tiers, tags off; STYLE 2b   // headDetail (2026-12-07): back hair down to the nape and two small ears. headScale 0.8 (Louis, 2026-12-06): head about 35% of body height, so seatmates' heads stop touching; keep it on for every new episode
 
 export const SHOTS = [
