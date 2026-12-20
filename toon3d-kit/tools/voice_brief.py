@@ -64,3 +64,27 @@ def heard_like_voice(cap, xt, asr_prompt):
             heard = D.whisper(xt, 'Transcribe numbers as words. ' + cap)
     return heard
 
+_tidy = None
+def voice_tidy(x):
+    """voice.py's own tidy(), taken from its source (so it never drifts), with this episode's edge and keepDynamics: exactly what voice.py will hear."""
+    global _tidy
+    if _tidy is None:
+        src = (HERE / 'voice.py').read_text(); src = src[src.index('def tidy('):src.index('_asr = None')]
+        g = {'np': np, 'SR': SR, 'MAX_GAP': 0.45}; exec(src, g); _tidy = g['tidy']
+    return _tidy(np.asarray(x, dtype=np.float32), EDGE, False, MAXGAP)[0]
+
+def verbatim(cap, x):
+    """(ok, heard text, asr_prompt needed). Exact letter match of the whole transcript AND alignment.align_words succeeds."""
+    xt = voice_tidy(x); words = cap.split(); target = ''.join(letters(w) for w in words); last = ''
+    for ap in (False, True):
+        heard = heard_like_voice(cap, xt, ap); last = ' '.join(w['word'] for w in heard)
+        if ''.join(letters(w['word']) for w in heard) == target:
+            try: align_words(cap, heard); return True, last, ap
+            except ValueError: pass
+    return False, last, False
+
+# ---------- judge ----------
+def wav_bytes(x):
+    import io
+    b = io.BytesIO(); sf.write(b, x, SR, format='WAV', subtype='PCM_16'); return b.getvalue()
+

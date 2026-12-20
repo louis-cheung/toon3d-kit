@@ -117,3 +117,28 @@ function pStatus(x, clock) {
 /** Cache key for the payreq screen: only what changes what is visible. */
 export function payReqKey(st) {
   const s = st.sec, k = {};
+  if (st.popAt != null) k.pop = Math.round(c01((s - st.popAt) / .3) * 20);
+  if (st.amountAt) k.amt = Math.round(c01((s - st.amountAt[0]) / Math.max(.01, st.amountAt[1] - st.amountAt[0])) * 40);
+  if (st.noteAt) { k.note = Math.round(c01((s - st.noteAt[0]) / Math.max(.01, st.noteAt[1] - st.noteAt[0])) * 60); k.caret = Math.floor(s * 2.4) % 2; }
+  if (st.sentAt != null) k.sent = Math.round(c01((s - st.sentAt + .15) / .3) * 10);
+  if (st.declineAt != null) k.dec = Math.round(c01((s - st.declineAt + .15) / .3) * 10);
+  return JSON.stringify(k);
+}
+
+// =====================================================================================================================
+// nails: long almond nails fanned out of a ball hand. Attach with attach: { cast, hand: 'L' | 'R' } (the hand's -y is the way the fingers point).
+// =====================================================================================================================
+function glitterTex(color) {
+  return ctex(128, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, color); g.addColorStop(.5, '#ffffff'); g.addColorStop(.62, color); g.addColorStop(1, color); x.fillStyle = color; x.fillRect(0, 0, w, h);
+    x.globalAlpha = .55; x.fillStyle = g; x.fillRect(w * .2, 0, w * .22, h); x.globalAlpha = 1;
+    for (let i = 0; i < 90; i++) { const px = (i * 53) % w, py = (i * 97) % h, r = 2 + (i % 3); x.fillStyle = i % 4 ? 'rgba(255,255,255,.9)' : '#fff3a8'; x.beginPath(); x.moveTo(px, py - r * 1.6); x.lineTo(px + r * .5, py); x.lineTo(px, py + r * 1.6); x.lineTo(px - r * .5, py); x.closePath(); x.fill(); } }, { key: 'nail-glitter-' + color });
+}
+register('nails', {
+  tags: ['nails', 'manicure', 'hand', 'glam', 'dating', 'fastlane'], aliases: ['long-nails', 'acrylics'],
+  desc: 'Long sparkly almond nails (acrylics) for a ball hand: four nails fanned out of the hand like fingertips, a glitter finish with a white sheen and a few twinkles. Attach to a character hand: attach { cast, hand: "L" | "R" } (the nails point along the hand\'s -y, the way the forearm runs). twinkle: [sec, ...] flashes a star glint on the nails.',
+  opts: { color: "nail colour ('#ff4fa3' hot pink)", len: 'nail length in m (.075)', w: 'nail width in m (.02)', spread: 'fan angle in radians (.95)', n: 'number of nails (4)', twinkle: '[sec, ...]: a star glint flashes on the nails (.35 s each)', glint: 'true = a glint star is built (default true)' },
+  inkWidth: .0035,
+  build: ({ color = '#ff4fa3', len = .075, w = .02, spread = .95, n = 4, twinkle = [], glint = true } = {}) => {
+    const g = new THREE.Group(), m = glow(0xffffff, { map: glitterTex(color) });
+    const nail = new THREE.SphereGeometry(1, 16, 12); nail.scale(w / 2, len / 2, w * .32); nail.translate(0, -len / 2, 0);
+    for (let i = 0; i < n; i++) { const a = (i / Math.max(1, n - 1) - .5) * spread, p = group(g, { rz: a }); p.position.set(Math.sin(a) * .045, -Math.cos(a) * .045, .012); put(p, nail, m, {}); }
