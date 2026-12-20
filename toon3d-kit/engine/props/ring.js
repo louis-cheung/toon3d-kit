@@ -142,3 +142,45 @@ function hangTag(parent, from, o = {}) {
   const w = o.w ?? .085, h = w * .75, len = o.len ?? .055, strM = toon(0xf4ead2), string = (a, b) => {   // a thin cord between two local points
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), m = put(parent, G.cyl(w * .018, w * .018, d.length(), 5), strM, { noInk: true });
     m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
+  let pivotAt = from; if (o.lead) { string(from, o.lead); pivotAt = o.lead; }
+  const pivot = group(parent); pivot.position.set(...pivotAt);
+  const cord = put(pivot, G.cyl(w * .018, w * .018, len, 5), strM, { y: -len / 2, noInk: true });
+  const tex = tagTex(o.text ?? '$40', o.color ?? '#e0302a'), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .4, toneMapped: false, side: THREE.FrontSide });
+  const card = group(pivot, { y: -len }); const hole = h * 72 / 384;   // the hole sits on the string end
+  for (const ry of [0, Math.PI]) { const p = put(card, G.plane(w, h), mat, { y: -h / 2 + hole, ry, z: ry ? -.0006 : .0006, noInk: true, shadow: false }); p.renderOrder = 2; }
+  card.userData.tag = true;
+  const qW = new THREE.Quaternion(), qS = new THREE.Quaternion(), e = new THREE.Euler(), om = 4.2, amp = o.amp ?? .32, kick = o.kick ?? .9, phase = o.phase ?? 0;
+  return (sec) => {
+    let th = amp * Math.sin(sec * om + phase) + amp * .25 * Math.sin(sec * om * 1.9 + 1.3), fa = amp * .35 * Math.sin(sec * om * .8 + 2);
+    if (o.swingAt != null && sec >= o.swingAt) { const u = sec - o.swingAt; th += kick * Math.exp(-u * 1.1) * Math.sin(u * om * 1.25); fa += kick * .3 * Math.exp(-u * 1.4) * Math.sin(u * om); }
+    pivot.parent.updateWorldMatrix(true, false); pivot.parent.getWorldQuaternion(qW);
+    qS.setFromEuler(e.set(fa, Math.sin(sec * 1.3 + phase) * .22, th)); pivot.quaternion.copy(qW.invert()).multiply(qS);   // world-down, plus the swing
+    cord.visible = true;
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the price label that pops over a rock (shot 2: $8,000 / $12,000 / $15,000)
+// ---------------------------------------------------------------------------------------------------------------------
+function priceLabel(parent, at, text, o = {}) {
+  const W = 640, H = 300, t = ctex(W, H, (x) => {
+    x.fillStyle = '#ffffff'; x.strokeStyle = '#2a1620'; x.lineWidth = 18; x.beginPath(); x.roundRect(16, 16, W - 32, H - 72, 40); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(W / 2 - 40, H - 58); x.lineTo(W / 2, H - 12); x.lineTo(W / 2 + 40, H - 58); x.closePath(); x.fill(); x.stroke(); x.fillRect(W / 2 - 34, H - 70, 68, 20);
+    x.font = '900 150px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = o.color || '#1f9a50'; x.fillText(text, W / 2, (H - 56) / 2 + 12, W - 80);
+  }, { key: 'ring-price:' + text + (o.color || '') });
+  const w = o.w ?? .2, lab = group(parent); lab.position.set(...at); lab.userData.billboard = true;
+  const m = put(lab, G.plane(w, w * H / W), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false }), { y: w * H / W / 2, noInk: true, shadow: false }); m.renderOrder = 32;
+  return (sec) => { const a = o.at ?? -1; lab.visible = sec >= a; if (!lab.visible) return; const k = c01((sec - a) / .22); lab.scale.setScalar(Math.max(.001, .3 + .7 * backOut(k))); lab.position.y = at[1] + Math.sin(sec * 2.2) * .004; };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// finger stubs for wearing / pinching (the flat cast has ball hands, so the ring brings its own finger)
+// ---------------------------------------------------------------------------------------------------------------------
+/** Find the ball-hand material up the parent chain (the hand sphere the ring is attached under), so the finger matches the cast. */
+function handMaterial(obj) {
+  for (let p = obj.parent, i = 0; p && i < 4; p = p.parent, i++) for (const c of p.children) if (c.isMesh && c.geometry?.type === 'SphereGeometry' && !c.userData.isInk && c.geometry.parameters.radius < .09) return c.material;
+  return null;
+}
+function fingerKit(g, o, R) {
+  const mount = group(g); if (o.on === 'hand') mount.rotation.x = Math.PI;   // 'hand': attached to hand R/L, whose -y runs out past the fingers
+  const fr = o.fingerR ?? .018, fm = o.finger && o.finger !== 'auto' ? toon(hex(o.finger)) : toon(PLUM), stubs = [];
