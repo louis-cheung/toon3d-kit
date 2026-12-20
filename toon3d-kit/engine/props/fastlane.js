@@ -48,3 +48,22 @@ const ICONS = {
   coffee: (x) => { x.fillStyle = '#f3f3f6'; x.beginPath(); x.moveTo(-28, -24); x.lineTo(28, -24); x.lineTo(22, 40); x.lineTo(-22, 40); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#b5713a'; x.fillRect(-25, -4, 50, 18); x.strokeRect(-25, -4, 50, 18); x.fillStyle = '#2a2233'; rr(x, -32, -36, 64, 14, 5); x.fill(); x.stroke(); },
   heart: (x) => { x.fillStyle = '#e8455a'; x.beginPath(); x.moveTo(0, 34); x.bezierCurveTo(-60, -6, -36, -54, 0, -24); x.bezierCurveTo(36, -54, 60, -6, 0, 34); x.closePath(); x.fill(); x.stroke(); },
   flag: (x) => { x.lineWidth = 7; x.beginPath(); x.moveTo(-26, 46); x.lineTo(-26, -44); x.stroke(); x.fillStyle = '#e2283b'; x.beginPath(); x.moveTo(-24, -42); x.quadraticCurveTo(0, -54, 12, -40); x.quadraticCurveTo(26, -28, 40, -36); x.lineTo(40, 6); x.quadraticCurveTo(26, 14, 12, 2); x.quadraticCurveTo(0, -10, -24, 0); x.closePath(); x.fill(); x.lineWidth = 6; x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.45)'; x.beginPath(); x.moveTo(-18, -36); x.quadraticCurveTo(-2, -44, 8, -34); x.lineTo(6, -28); x.quadraticCurveTo(-4, -36, -18, -30); x.fill(); },
+  // FL-01 v2 (2026-11-15): a stage mic (the comedian), theatre masks (acting), a show ticket (the waiter)
+  mic: (x) => { x.save(); x.rotate(-.5); x.fillStyle = '#2a2233'; rr(x, -9, 2, 18, 52, 7); x.fill(); x.stroke(); x.fillStyle = '#c9ccd8'; x.beginPath(); x.arc(0, -20, 26, 0, 7); x.fill(); x.stroke();
+    x.lineWidth = 3; x.strokeStyle = '#8a8ea0'; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(-22, -20 + k * 8); x.lineTo(22, -20 + k * 8); x.stroke(); x.beginPath(); x.moveTo(k * 8, -44); x.lineTo(k * 8, 4); x.stroke(); }
+    x.lineWidth = 6; x.strokeStyle = INK; x.beginPath(); x.arc(0, -20, 26, 0, 7); x.stroke(); x.fillStyle = '#e2463b'; rr(x, -13, 2, 26, 10, 3); x.fill(); x.stroke(); x.restore(); star(x, 34, -34, 10); star(x, -38, 26, 8); },
+  masks: (x) => { const face = (cx, cy, r, col, happy) => { x.save(); x.translate(cx, cy); x.rotate(happy ? -.22 : .22); x.fillStyle = col; x.beginPath(); x.moveTo(-r, -r * .7); x.quadraticCurveTo(0, -r * 1.05, r, -r * .7); x.quadraticCurveTo(r * 1.02, r * .55, 0, r * 1.05); x.quadraticCurveTo(-r * 1.02, r * .55, -r, -r * .7); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle = INK; for (const s2 of [-1, 1]) { x.beginPath(); x.ellipse(s2 * r * .38, -r * .18, r * .2, r * .13, s2 * (happy ? -.3 : .3), 0, 7); x.fill(); }
+      x.lineWidth = 5; x.beginPath(); if (happy) { x.moveTo(-r * .42, r * .32); x.quadraticCurveTo(0, r * .78, r * .42, r * .32); x.closePath(); x.fill(); } else { x.moveTo(-r * .38, r * .6); x.quadraticCurveTo(0, r * .2, r * .38, r * .6); x.stroke(); } x.restore(); };
+    face(16, 8, 34, '#6bb8ff', false); x.lineWidth = 6; face(-16, -6, 34, '#ffd23f', true); },
+  ticket: (x) => { x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(-48, -28); x.lineTo(48, -28); x.lineTo(48, -10); x.arc(48, 0, 10, -Math.PI / 2, Math.PI / 2, true); x.lineTo(48, 28); x.lineTo(-48, 28); x.lineTo(-48, 10); x.arc(-48, 0, 10, Math.PI / 2, -Math.PI / 2, true); x.closePath(); x.fill(); x.stroke();
+    x.lineWidth = 4; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(22, -24); x.lineTo(22, 24); x.stroke(); x.setLineDash([]); x.fillStyle = INK; x.font = '900 22px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SHOW', -14, 1); star(x, 35, 0, 8, '#e2463b'); },
+};
+function star(x, cx, cy, r, col = '#fff3a8') { x.save(); x.fillStyle = col; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr2 = i % 2 ? r * .32 : r; x.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); } x.closePath(); x.fill(); x.lineWidth = 2.5; x.strokeStyle = INK; x.stroke(); x.restore(); }
+/** Draw a named icon centred on (0, 0), about `size` px across (the drawings are made at 100 px). */
+export function fastIcon(x, name, size = 100) {
+  const f = ICONS[name]; if (!f) return; x.save(); x.scale(size / 100, size / 100); x.lineWidth = 6; x.strokeStyle = INK; x.lineJoin = x.lineCap = 'round'; f(x); x.restore();
+}
+export const FAST_ICONS = Object.keys(ICONS);
+
