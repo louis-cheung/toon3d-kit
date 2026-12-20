@@ -92,3 +92,28 @@ function band(parent, { R, tube, kind = 'plain', metal = 'gold', twists = 9, glo
   }
   b.userData.hi = hi; return b;
 }
+/** A faceted round stone: crown + table + pavilion, every facet its own flat ice colour, so it reads as cut glass under any light.
+ *  Table faces +y. r = girdle radius. */
+const GEM_SETS = { diamond: ['#ffffff', '#e4f6ff', '#bfe6fb', '#9ad3f2', '#7cbfe8', '#f2fbff'], pink: ['#fff3f8', '#ffd3e4', '#f7a8c6', '#e884aa', '#ffe6f0', '#ffffff'] };
+function gemGeo(r, colors) {
+  const crown = new THREE.CylinderGeometry(r * .58, r, r * .36, 8, 1).toNonIndexed(); crown.translate(0, r * .18, 0);
+  const pav = new THREE.ConeGeometry(r, r * .9, 8, 1, true).toNonIndexed(); pav.rotateX(Math.PI); pav.translate(0, -r * .45, 0);
+  const C = colors.map((c) => new THREE.Color(c));
+  const paint = (geo, pick) => { const n = geo.attributes.position.count, col = new Float32Array(n * 3); for (let t = 0; t < n / 3; t++) { const c = C[pick(t) % C.length]; for (let v = 0; v < 3; v++) col.set([c.r, c.g, c.b], (t * 3 + v) * 3); } geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); };
+  // CylinderGeometry triangle order: 8 side quads (16 tris), then the top cap (8), then the bottom cap (8)
+  paint(crown, (t) => (t < 16 ? [1, 0, 2, 5][(t >> 1) % 4] + (t & 1 ? 1 : 0) : t < 24 ? [0, 1][t % 2] : 3));
+  paint(pav, (t) => [3, 4, 2, 4][t % 4]);
+  for (const g of [crown, pav]) { g.deleteAttribute('uv'); g.deleteAttribute('normal'); g.computeVertexNormals(); }
+  const m = mergeGeometries([crown, pav]); m.rotateY(Math.PI / 8); return m;
+}
+const STONES = { '8k': .5, '12k': .66, '15k': .86, small: .4, big: .86, huge: 1.05 };   // stone girdle radius as a fraction of the band radius
+const PRICE = { '8k': '$8,000', '12k': '$12,000', '15k': '$15,000' };
+/** The stone, its cup and four prongs, sitting on top of a band of radius R. Returns { g, top: y of the table, r }. */
+function setting(parent, { R, tube, stone = '12k', metal = 'gold', gem = 'diamond' }) {
+  const r = (typeof stone === 'number' ? stone : (STONES[stone] ?? .66)) * R, [body] = METAL[metal] || METAL.gold, mat = toonGloss(body, { cut: .93 }), s = group(parent);
+  const y0 = R + tube * .4 + r * .62;                                          // girdle height above the band centre
+  put(s, G.cyl(r * .55, r * .28, r * .7, 16), mat, { y: y0 - r * .62 });        // cup under the stone
+  const stoneM = put(s, gemGeo(r, GEM_SETS[gem] || GEM_SETS.diamond), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), { y: y0 }); stoneM.userData.gem = true;
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, px = Math.cos(a) * r * .96, pz = Math.sin(a) * r * .96;   // prongs: up from the cup, over the girdle, a ball tip
+    const pr = put(s, G.cap(r * .075, r * .55, 6), mat, { x: px * .9, y: y0 - r * .05, z: pz * .9 }); pr.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35);
+    put(s, G.sph(r * .1, 10, 8), toonGloss(0xffffff, { cut: .9 }), { x: px * .98, y: y0 + r * .2, z: pz * .98, noInk: true }); }
