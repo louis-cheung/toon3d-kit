@@ -85,3 +85,28 @@ def analyse(x):
     return out
 
 
+_asr = None
+def vocals(x):
+    """Words Whisper hears in the loudest 20 s stretch (the chorus if there is one). Instrumentals give ~0."""
+    global _asr
+    if _asr is None:
+        from faster_whisper import WhisperModel
+        root = str(KIT / 'models' / 'whisper')
+        try: _asr = WhisperModel('small.en', download_root=root, device='mps', compute_type='float16')   # Apple GPU: ~2x
+        except Exception: _asr = WhisperModel('small.en', download_root=root, device='cpu', compute_type='int8')
+    n = 20 * SR
+    if len(x) < n: wins = [x]
+    else:
+        e = np.convolve(x ** 2, np.ones(SR) / SR, 'valid')[::SR // 4]
+        i = int(np.argmax(np.convolve(e, np.ones(80) / 80, 'valid'))) * (SR // 4)
+        wins = [x[i:i + n]]
+    words, text = 0, []
+    for w in wins:
+        w16 = np.interp(np.arange(0, len(w), SR / 16000), np.arange(len(w)), w).astype(np.float32)
+        segs, _ = _asr.transcribe(w16, language='en', vad_filter=True, word_timestamps=True, beam_size=1,
+                                  condition_on_previous_text=False)
+        for s in segs:
+            good = [wd for wd in (s.words or []) if wd.probability > .5]
+            if s.no_speech_prob < .6 and good: words += len(good); text.append(s.text.strip())
+    return words, ' '.join(text)[:140]
+
