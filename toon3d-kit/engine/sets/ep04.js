@@ -90,3 +90,28 @@ const ARTS = {
   time: (x, w, h) => { for (let c = 0; c < 5; c++) { const cx = 160 + c * 175, cy = 480; x.strokeStyle = '#c9a24a'; x.lineWidth = 16; x.beginPath(); x.arc(cx, cy, 50, 0, 7); x.stroke(); x.fillStyle = '#1e3a2e'; x.beginPath(); x.arc(cx, cy, 40, 0, 7); x.fill(); } },
   bags: (x, w, h) => { for (let c = 0; c < 4; c++) { const cx = 190 + c * 210, cy = 520; x.fillStyle = ['#e2463b', '#141220', '#ffb6c8', '#c9a24a'][c]; x.beginPath(); x.roundRect(cx - 60, cy - 50, 120, 100, 20); x.fill(); x.strokeStyle = x.fillStyle; x.lineWidth = 10; x.beginPath(); x.arc(cx, cy - 50, 34, Math.PI, 0); x.stroke(); } },
   toys: (x, w, h) => { for (let c = 0; c < 6; c++) { x.fillStyle = ['#ffd23f', '#3fd0ff', '#ff6ad5', '#7dff6a', '#ff8a2a', '#c06aff'][c]; x.beginPath(); x.arc(140 + c * 150, 500 + (c % 2) * 60, 46, 0, 7); x.fill(); } },
+  cafe: (x, w, h) => { for (let c = 0; c < 4; c++) { x.fillStyle = '#6a3a2a'; x.beginPath(); x.roundRect(170 + c * 210, 470, 90, 110, 14); x.fill(); x.fillStyle = '#ffffff'; x.fillRect(170 + c * 210, 470, 90, 20); } },
+};
+register('mall-hall', {
+  kind: 'set', tags: ['mall', 'shopping', 'interior', 'bright', 'store', 'sneakers', 'rich-system'], aliases: ['shopping-mall'],
+  desc: 'A huge bright two-storey mall hall under a glass roof (Rich System Ep 4). Hall x -6..6 along -z (z 6..-44), floor y 0: glossy cream marble with gold seams and soft light streaks; shopfronts both sides every 8 m (right: KICKS at z -2, TIME at z -18, TOYS at z -34; left: BAGS, CAFE, KICKS 2); a glass balcony upstairs at y 5; palms in round planters and benches down the middle; banners; sun shafts with dust from the skylights. The KICKS store inside is behind the right wall (x 6.3..13, z -6..2): a lit wall of sneakers on the back (x 12.9), a glass display case with the gold watch, the counter at x 9.2 with a card terminal. Spots: hallStart [0, 0, 4], hallKicks [4.2, 0, -2], counter [9.2, 0, -2], buyer [8.4, 0, -2], case [10.2, 0, -4.6]. Cameras: follow (behind, low), hallWide, storeCounter, storeWall.',
+  opts: {},
+  build: () => {
+    const g = new THREE.Group(), H = 10, X = 6, Z0 = 6, Z1 = -44;
+    const fl = put(g, G.plane(2 * X, Z0 - Z1), toonGloss ? toonGloss(0xffffff, { map: marble(), cut: .9, gloss: 1.0 }) : toon(0xffffff, { map: marble() }), { rx: -Math.PI / 2, z: (Z0 + Z1) / 2, noInk: true, shadow: false }); fl.receiveShadow = true;
+    // fake reflections: soft vertical light streaks on the floor under each lit shopfront and down the middle
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) g.add(lightPool({ at: [s * 4.6, .008, -2 - i * 8], r: 1.4, sx: .7, sz: 2.2, color: s > 0 ? 0xffe6c0 : 0xd8e8ff, strength: .35 }));
+    for (let i = 0; i < 7; i++) g.add(lightPool({ at: [0, .007, 4 - i * 7], r: 1.6, sx: 1.2, sz: 1.6, color: 0xffffff, strength: .3 }));
+    // the two side walls: shopfronts at street level, a band, the balcony and upper shops
+    const fronts = [['KICKS', '#2a3a8a', '#e2463b', '#ffe6c0', ARTS.kicks], ['BAGS', '#5a2a5a', '#d8336a', '#ffe0f0', ARTS.bags], ['TIME', '#1e3a2e', '#c9a24a', '#fff2c8', ARTS.time], ['CAFE', '#4a2a1e', '#2fae5a', '#ffe8c8', ARTS.cafe], ['TOYS', '#2a4a8a', '#ffb21e', '#e8f4ff', ARTS.toys], ['KICKS 2', '#3a2a6a', '#3f8ee0', '#e8f0ff', ARTS.kicks]];
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
+      const k = (i * 2 + (s > 0 ? 0 : 1)) % fronts.length, [name, wall, sign, gl, art] = s > 0 ? fronts[[0, 2, 4, 1, 3, 5][i]] : fronts[[1, 3, 5, 0, 2, 4][i]], z = -2 - i * 8;
+      if (!(s > 0 && i === 0)) put(g, G.plane(7.6, 5.7), new THREE.MeshBasicMaterial({ map: shopFront(name, wall, sign, gl, art), toneMapped: false }), { x: s * (X - .02), y: 2.85, z, ry: -s * Math.PI / 2, noInk: true, shadow: false });
+      put(g, G.box(.3, 5.7, .4), toon(0xf4efe6), { x: s * X, y: 2.85, z: z - 4 });   // pilasters between shops
+    }
+    // the KICKS front on the right at z -2 is a real opening: glass panes either side of a wide door, the store behind
+    const kz = -2;
+    put(g, G.box(.3, 1.5, 8), toon(0xf4efe6), { x: X, y: 6.0, z: kz });
+    put(g, G.plane(7.6, 1.2), new THREE.MeshBasicMaterial({ map: ctex(1024, 160, (x, w, h) => { x.fillStyle = '#e2463b'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 120px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('KICKS', w / 2, h / 2 + 6); }, { key: 'mall-kicks-sign' }), toneMapped: false }), { x: X - .17, y: 5.6, z: kz, ry: -Math.PI / 2, noInk: true });
+    for (const dz of [-2.9, 2.9]) put(g, G.box(.06, 4.4, 1.8), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: .25 }), { x: X, y: 2.2, z: kz + dz, noInk: true });
+    for (const dz of [-3.8, -2.0, 2.0, 3.8]) put(g, G.box(.12, 4.4, .12), toon(0x2a2236), { x: X, y: 2.2, z: kz + dz });
