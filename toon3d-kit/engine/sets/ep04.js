@@ -23,3 +23,45 @@ const duskCity = () => ctex(512, 512, (x, w, h) => { const g = x.createLinearGra
   const r = rng(4); for (let i = 0; i < 9; i++) { const bw = 40 + r() * 60, bh = 140 + r() * 240, bx = i * 60 - 20; x.fillStyle = i % 2 ? '#2a1f5a' : '#33276a'; x.fillRect(bx, h - bh, bw, bh); for (let j = 0; j < 18; j++) if (r() < .5) { x.fillStyle = '#ffd88a'; x.fillRect(bx + 6 + (j % 3) * 12, h - bh + 10 + Math.floor(j / 3) * 22, 7, 10); } } }, { key: 'k4-city' });
 register('ethan-kitchen', {
   kind: 'set', tags: ['kitchen', 'apartment', 'home', 'evening', 'rich-system'], aliases: ['tiny-kitchen-set'],
+  desc: "Ethan's cramped kitchen at 6 PM (Rich System Ep 4). Back wall z -2.4 (the kitchen-nook run on it, x -2.6..0.8), left wall x -3.2 with a dusk-city window, right wall x 3.2 with the front door and his orange EATS bag on a hook; mustard striped walls, a red-and-cream checker lino floor, ceiling 2.7. A tiny two-seat table at the origin (top .74, 70 cm) under a pendant lamp that throws a visible warm beam and a pool on the table; a wall clock (6:00), a calendar. Spots: chairL (Ethan's chair, facing +x), chairR, table [0, .74, 0]. Cameras: hook (low medium-wide on the table), high (high wide of the whole room), main.",
+  opts: {},
+  build: () => {
+    const g = new THREE.Group(), H = 2.7, ZB = -2.4, XL = -3.2, XR = 3.2;
+    put(g, G.plane(12, 10), toon(0xffffff, { map: lino() }), { rx: -Math.PI / 2, z: 1, noInk: true, shadow: false }).receiveShadow = true;
+    put(g, G.box(12, H, .2), toon(0xffffff, { map: kWall() }), { y: H / 2, z: ZB - .1 });
+    put(g, G.box(.2, H, 10), toon(0xffffff, { map: kWall() }), { x: XL - .1, y: H / 2, z: 1 }); put(g, G.box(.2, H, 10), toon(0xffffff, { map: kWall() }), { x: XR + .1, y: H / 2, z: 1 });
+    put(g, G.plane(12, 10), toon(0xf6ecd8), { rx: Math.PI / 2, y: H, z: 1, noInk: true });
+    const nook = raw('kitchen-nook'); nook.position.set(-.9, 0, ZB); g.add(nook);
+    // the window on the left wall (dusk city), a frame, a little plant on the sill
+    put(g, G.plane(1.5, 1.1), new THREE.MeshBasicMaterial({ map: duskCity(), toneMapped: false }), { x: XL + .02, y: 1.6, z: -.6, ry: Math.PI / 2, noInk: true, shadow: false });
+    for (const [w, h, y, z] of [[.08, 1.2, 1.6, -1.38], [.08, 1.2, 1.6, .18], [.08, .08, 2.18, -.6], [.08, .08, 1.02, -.6]]) put(g, G.box(.12, h, w === .08 && h === .08 ? 1.64 : w), toon(0xfbf6ee), { x: XL + .05, y, z });
+    put(g, G.box(.24, .05, 1.7), toon(0xfbf6ee), { x: XL + .12, y: 1.02, z: -.6 }); g.add(raw('plant', { at: [XL + .15, 1.05, -.2], size: .35 }));
+    // the door on the right wall, his bag on a hook, a little mat
+    put(g, G.box(.06, 2.1, 1.0), toon(0x8a4a2a), { x: XR - .03, y: 1.05, z: .6 }); put(g, G.sph(.04, 10, 8), toon(0xf2c230), { x: XR - .08, y: 1.0, z: .22 });
+    const bag = raw('delivery-bag'); bag.position.set(XR - .25, 1.62, 1.55); bag.rotation.y = -Math.PI / 2; g.add(bag);
+    put(g, G.plane(.9, .55), toon(0x3a5a8a), { rx: -Math.PI / 2, x: XR - .6, y: .01, z: .6, noInk: true });
+    // wall clock (6:00) and a calendar on the back wall right of the nook
+    const clk = group(g, { x: 1.7, y: 2.05, z: ZB + .03 }); put(clk, G.cyl(.22, .22, .05, 28), toon(0xffffff), { rx: Math.PI / 2 }); put(clk, G.torus(.22, .025, 28), toon(0xe2463b), {});
+    put(clk, G.plane(.38, .38), new THREE.MeshBasicMaterial({ transparent: true, map: ctex(256, 256, (x) => { x.strokeStyle = '#241726'; x.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; x.lineWidth = 6; x.beginPath(); x.moveTo(128 + Math.cos(a) * 100, 128 + Math.sin(a) * 100); x.lineTo(128 + Math.cos(a) * 115, 128 + Math.sin(a) * 115); x.stroke(); }
+      x.lineWidth = 12; x.beginPath(); x.moveTo(128, 128); x.lineTo(128, 200); x.stroke(); x.lineWidth = 8; x.beginPath(); x.moveTo(128, 128); x.lineTo(128, 40); x.stroke(); }, { key: 'k4-clock' }) }), { z: .03, noInk: true });
+    put(g, G.plane(.5, .62), new THREE.MeshBasicMaterial({ toneMapped: false, map: ctex(200, 248, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = '#e2463b'; x.fillRect(0, 0, w, 56); x.fillStyle = '#fff'; x.font = '900 34px Helvetica'; x.textAlign = 'center'; x.fillText('NOV', w / 2, 40);
+      x.fillStyle = '#b8b0c4'; for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) x.fillRect(12 + j * 26, 70 + i * 34, 20, 26); x.strokeStyle = '#e2463b'; x.lineWidth = 4; x.beginPath(); x.arc(12 + 3 * 26 + 10, 70 + 2 * 34 + 13, 16, 0, 7); x.stroke(); }, { key: 'k4-cal' }) }), { x: 2.55, y: 1.45, z: ZB + .02, noInk: true });
+    // the table and two chairs
+    const T = group(g, {}); put(T, G.rbox(.72, .045, .72, .02), toon(0xf4f0e6), { y: .74 }); put(T, G.box(.74, .015, .74), toon(0x2f8f86), { y: .712, noInk: true });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(T, G.cyl(.022, .022, .72, 8), toon(0x9aa0b0), { x: sx * .3, z: sz * .3, y: .36 });
+    for (const [cx, ry] of [[-.62, Math.PI / 2], [.62, -Math.PI / 2]]) { const c = group(g, { x: cx, ry }); put(c, G.rbox(.42, .05, .42, .02), toon(0xe2463b), { y: .46 }); put(c, G.rbox(.42, .46, .04, .02), toon(0xe2463b), { y: .72, z: -.2 });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(c, G.cyl(.018, .018, .46, 8), toon(0x9aa0b0), { x: sx * .17, z: sz * .17, y: .23 }); }
+    // the pendant lamp over the table, its beam and pool
+    const lamp = group(g, { y: H }); put(lamp, G.cyl(.008, .008, .5, 6), toon(0x241726), { y: -.25 }); put(lamp, new THREE.ConeGeometry(.2, .18, 24, 1, true), toon(0x2f8f86, { side: THREE.DoubleSide }), { y: -.56 });
+    put(lamp, G.sph(.055, 12, 10), glow(0xfff2c8), { y: -.62, noInk: true });
+    const beam = lightBeam({ from: [0, H - .62, 0], to: [0, .76, 0], r0: .16, r1: .62, color: 0xffd9a0, strength: .22, dust: 18 }); g.add(beam);
+    g.add(lightPool({ at: [0, .766, 0], r: .55, color: 0xffd08a, strength: .6 })); g.add(lightPool({ at: [0, .006, .2], r: 1.6, color: 0xffc070, strength: .25 }));
+    const lights = [(s) => pointLight(s, 0, H - .7, 0, 0xffd9a0, 9, 6), (s) => pointLight(s, XL + .5, 1.6, -.6, 0xff9ab0, 3, 4)];
+    return { root: g, shadowSize: 6, lights,
+      light: { base: 'night', hemi: [0xffe6c8, 0x5a3a6a, 1.35], sun: [0xffd8a8, 1.4, [-3, 6, 4]], fill: [0xa8b4ff, .6], sky: [[0, '#2a1f5a'], [1, '#ff8a6a']] },
+      cameras: { main: { pos: [0, 1.5, 4.2], look: [0, 1.0, 0], fov: 46 }, hook: { pos: [.3, .95, 2.6], look: [0, 1.2, 0], fov: 44 }, high: { pos: [1.9, 2.55, 3.1], look: [-.3, .6, -.6], fov: 54 } },
+      spots: { chairL: [-.62, 0, 0], chairR: [.62, 0, 0], table: [0, .74, 0], door: [2.6, 0, .6], stove: [-.9, 0, -1.6] },
+      keys: { default: { kind: 'lamp', at: [0, H - .62, 0], color: 0xffd9a0, power: 14, reach: 2.6, dist: 8 } } };
+  },
+});
+
