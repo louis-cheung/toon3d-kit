@@ -342,3 +342,26 @@ register('check-closed', {
   inkWidth: .005,
   build: ({ total = '$60.00', label = 'CHECK', color = 0x5b1e2d, drop = null, dropH = .55, dropFrom = null, fallTilt = .7, tilt = 0, w = .13, l = .24 } = {}) => {
     const DF = dropFrom || [0, dropH, 0];
+    const g = new THREE.Group(), lift = group(g), piv = group(lift, { z: 0 }), body = group(piv, { z: -l / 2 });
+    const c = new THREE.Color(color), hex = '#' + c.getHexString(), dark = '#' + c.clone().multiplyScalar(.6).getHexString();
+    const cover = ctex(260, 480, (x, W, H) => { x.fillStyle = hex; x.fillRect(0, 0, W, H); x.strokeStyle = dark; x.lineWidth = 3; x.setLineDash([10, 8]); x.strokeRect(14, 14, W - 28, H - 28); x.setLineDash([]);
+      x.save(); x.translate(W / 2, H / 2); x.fillStyle = '#f2c14e'; x.strokeStyle = '#7a4a10'; x.lineWidth = 3; x.font = '900 64px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, 0, 0, W - 40);
+      x.fillRect(-80, 46, 160, 6); x.fillRect(-80, -52, 160, 6); x.restore(); }, { key: 'check-cover' + label + hex });
+    put(body, G.rbox(w, .02, l, .006), toon(color), { y: .01 });
+    put(body, G.plane(w * .96, l * .96), toon(0xffffff, { map: cover }), { y: .0245, rx: -Math.PI / 2, noInk: true, shadow: false });   // above the rbox bevel (top at .0236)
+    const tongueL = l * .36, rec = ctex(320, 200, (x, W, H) => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, W, H); x.fillStyle = '#2a2233'; x.fillRect(14, 34, W - 28, 5);
+      x.textBaseline = 'middle'; x.font = '900 40px Helvetica, Arial'; x.textAlign = 'left'; x.fillText('TOTAL', 14, 92); x.font = '900 60px Helvetica, Arial'; x.fillStyle = '#c7362c'; x.textAlign = 'right'; x.fillText(total, W - 12, 92, W - 150); }, { key: 'check-tongue2' + total });
+    put(body, G.box(w * .84, .003, tongueL), toon(0xfbf7ee), { y: .012, z: -l / 2 - tongueL / 2 + .01 });
+    put(body, G.plane(w * .82, tongueL * .96), toon(0xffffff, { map: rec }), { y: .0142, z: -l / 2 - tongueL / 2 + .01, rx: -Math.PI / 2, noInk: true, shadow: false });
+    // the pivot is the near edge (z = 0): a rest tilt lifts the far end
+    g.userData.update = (sec) => {
+      let x = 0, y = 0, z = 0, rx = tilt, rz = 0;
+      if (drop) { const [t0, t1] = drop;
+        if (sec < t1) { const k = c01((sec - t0) / Math.max(.01, t1 - t0)); x = DF[0] * (1 - k); y = DF[1] * (1 - k * k); z = DF[2] * (1 - k); rx = tilt + (fallTilt - tilt) * (1 - k * k); rz = .25 * (1 - k); }
+        else { const u = sec - t1; if (u < .16) { const b = Math.sin(u / .16 * Math.PI); y = .045 * b; rx = tilt + .12 * b; } else if (u < .26) { const b = Math.sin((u - .16) / .1 * Math.PI); y = .012 * b; rx = tilt + .04 * b; } } }
+      lift.position.set(x, y, z); piv.rotation.set(rx, 0, rz);
+    };
+    g.userData.update(0); return g;
+  },
+});
+
