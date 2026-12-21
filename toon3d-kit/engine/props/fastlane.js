@@ -267,3 +267,28 @@ function talliesDraw(ctx, T, sec) {
 }
 // items: [{ at, icon, text, x (0..1 of the width), y (px), size (px, 150), until, rot }] an icon pops in with its label under it, then bobs
 function itemsDraw(ctx, I, sec) {
+  for (const it of I) {
+    const t0 = it.at ?? 0; if (sec < t0 || (it.until != null && sec >= it.until)) continue; const u = sec - t0, k = back(u / .24), sz = it.size ?? 150;
+    // fly: { at, to: [x 0..1, y px], dur (.32) } (FL-01 v2, off by default): the item shrinks and flies into a tally box, gone on arrival
+    const fk = it.fly ? out3((sec - it.fly.at) / (it.fly.dur ?? .32)) : 0; if (fk >= 1) continue;
+    const ix = it.fly ? 1080 * ((it.x ?? .5) + ((it.fly.to?.[0] ?? .5) - (it.x ?? .5)) * fk) : 1080 * (it.x ?? .5), iy = it.fly ? (it.y ?? 600) + ((it.fly.to?.[1] ?? 270) - (it.y ?? 600)) * fk : (it.y ?? 600);
+    ctx.save(); ctx.translate(ix, iy + Math.sin(u * 3 + t0 * 5) * 6 * (1 - fk)); if (fk > 0) ctx.scale(1 - .75 * fk, 1 - .75 * fk); ctx.rotate((it.rot ?? 0) * Math.sin(u * 2.4)); ctx.scale(.2 + .8 * k, .2 + .8 * k);
+    ctx.save(); ctx.shadowColor = 'rgba(20,8,30,.35)'; ctx.shadowBlur = 24; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, sz * .62, 0, 7); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(0, 0, sz * .62, 0, 7); ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = it.color || '#ff4f8b'; ctx.beginPath(); ctx.arc(0, 0, sz * .62 - 10, 0, 7); ctx.stroke();
+    fastIcon(ctx, it.icon, sz * .78);
+    if (it.text) { const px = it.px ?? Math.round(sz * .42); ctx.font = `900 ${px}px Helvetica, Arial`; const w = ctx.measureText(it.text).width + 36; ctx.fillStyle = it.color || '#ff4f8b'; rr(ctx, -w / 2, sz * .5, w, px * 1.25, px * .62); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.text, 0, sz * .5 + px * .66); }
+    if (u < .45) { ctx.globalAlpha = 1 - u / .45; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4 + .4, r = sz * (.7 + .8 * out3(u / .45)); star(ctx, Math.cos(an) * r, Math.sin(an) * r, 11); } }
+    ctx.restore();
+  }
+}
+/** The fast-lane overlay pass. fl = { pill: {text, at, y, px, flag, rot, rim}, pings: {list: [{at, side, from, item, amount, icon, color}], y, step, keep},
+ *  tallies: [{label, side, color, value, steps, at}], items: [{at, icon, text, x, y, size, until, color}] }. */
+export function drawFastlane(ctx, fl, sec, meta) {
+  if (!fl) return; ctx.save(); ctx.scale(meta.w / 1080, meta.w / 1080);
+  if (fl.items) itemsDraw(ctx, fl.items, sec);
+  if (fl.tallies) talliesDraw(ctx, fl.tallies, sec);
+  if (fl.pings) pingsDraw(ctx, fl.pings, sec);
+  if (fl.pill) pillDraw(ctx, fl.pill, sec);
+  ctx.restore();
+}
