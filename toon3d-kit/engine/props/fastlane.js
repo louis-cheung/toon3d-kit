@@ -292,3 +292,28 @@ export function drawFastlane(ctx, fl, sec, meta) {
   if (fl.pill) pillDraw(ctx, fl.pill, sec);
   ctx.restore();
 }
+
+// The phone-pay prop: builds a phone-chat phone (its case, hand, light) and lays the payment-app screen over its screen.
+// (A new asset, not a phone-chat screen option, so engine/props/home.js stays untouched while other builds edit it.)
+register('phone-pay', {
+  tags: ['phone', 'pay', 'payment', 'request', 'money', 'split', 'dating', 'fastlane'], aliases: ['pay-phone', 'request-phone'],
+  desc: "Hand-held phone (the phone-chat case, hand and light) showing our own generic payment app, light mode, chunky and readable at phone size. mode 'incoming': '<from> requested', the amount huge in red, a note pill, DECLINE / PAY (popAt pops the card in). mode 'compose': 'Request from <to>', the amount and note type in (amountAt / noteAt spans), REQUEST pressed at sentAt turns green 'Requested!'. screens: [{at, ...opts}] changes anything mid-shot. No real brand: app name PAYUP in a violet bar by default.",
+  opts: { mode: "'incoming' | 'compose'", app: "app name in the header ('PAYUP')", appColor: "header and button colour ('#6b4de6')", from: "incoming: who asks ('MIA')", to: "compose: who you ask ('MIA')", amount: "'$312.00'", note: "note line ('dinner + extras')",
+    avatarColor: "the other person's avatar colour", popAt: 'incoming: sec the request card pops in', declineAt: 'incoming: sec DECLINE is pressed', amountAt: 'compose: [t0, t1] the amount types in', noteAt: 'compose: [t0, t1] the note types in', sentAt: 'compose: sec REQUEST is pressed',
+    clock: "status bar time ('9:41')", screens: '[{at, ...opts}] later entries override from their time on', h: 'phone height in m (.3)', owner: "phone-chat case: 'leo' | 'mia'", caseColor: 'case colour', hand: "phone-chat hand: 'small' | true | false", light: 'screen light (true)', lightPower: 'screen light strength (2.4)', halo: 'glow card (true)' },
+  inkWidth: .006,
+  build: (o = {}) => {
+    const { h = .3, owner = 'leo', caseColor, hand = false, light = true, lightPower = 2.4, halo = true } = o;
+    const ph = raw('phone-chat', { h, owner, ...(caseColor != null ? { caseColor } : {}), hand, light, lightPower, halo, screen: 'lock', lockText: '' });
+    const w = h * .5, d = h * .075, SS = 1.25, cv = document.createElement('canvas'); cv.width = PSW * SS; cv.height = 1200 * SS; const x = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const base = { ...PAYREQ_DEFAULTS, clock: '9:41', ...o }; let last = '';
+    const redraw = (sec) => { let st = { ...base }; for (const e of (base.screens || []).slice().sort((a, b) => a.at - b.at)) if (sec >= e.at) { const { at, ...r } = e; st = { ...st, ...r }; }
+      st.sec = sec; const k = JSON.stringify([st.mode, st.amount, st.note, st.from, st.to, payReqKey(st)]); if (k === last) return; last = k;
+      x.setTransform(SS, 0, 0, SS, 0, 0); x.lineCap = x.lineJoin = 'round'; x.fillStyle = '#f6f2ea'; x.fillRect(0, 0, PSW, 1200); pStatus(x, st.clock); drawPayReq(x, st); tex.needsUpdate = true; };
+    redraw(0);
+    put(ph, G.plane(w * .9, h * .94), glow(0xffffff, { map: tex }), { z: Math.max(d / 2 + .0015, d * .55 + .001) + .0006, noInk: true, shadow: false });
+    const up0 = ph.userData.update; ph.userData.update = (sec) => { up0?.(sec); redraw(sec); };
+    // grip (FL-01 round 1, off by default): a hand holding the phone from its bottom edge, no arm: a ball palm under the bottom edge,
+    // the thumb lying over the right edge of the screen, three fingertips curled round the left edge. Use with hand: false.
+    if (o.grip) { const m = toon(PLUM), gp = group(ph);
