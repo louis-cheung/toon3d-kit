@@ -115,3 +115,28 @@ register('mall-hall', {
     put(g, G.plane(7.6, 1.2), new THREE.MeshBasicMaterial({ map: ctex(1024, 160, (x, w, h) => { x.fillStyle = '#e2463b'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 120px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('KICKS', w / 2, h / 2 + 6); }, { key: 'mall-kicks-sign' }), toneMapped: false }), { x: X - .17, y: 5.6, z: kz, ry: -Math.PI / 2, noInk: true });
     for (const dz of [-2.9, 2.9]) put(g, G.box(.06, 4.4, 1.8), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: .25 }), { x: X, y: 2.2, z: kz + dz, noInk: true });
     for (const dz of [-3.8, -2.0, 2.0, 3.8]) put(g, G.box(.12, 4.4, .12), toon(0x2a2236), { x: X, y: 2.2, z: kz + dz });
+    put(g, G.box(.3, 1.3, 8), toon(0xf4efe6), { x: X, y: 5.0, z: kz });
+    // upper level: a balcony slab on both sides with glass rails, upper shop fronts
+    for (const s of [-1, 1]) { put(g, G.box(2.4, .4, Z0 - Z1), toon(0xf4efe6), { x: s * (X - 1.2), y: 5.6, z: (Z0 + Z1) / 2 });
+      put(g, G.box(.04, 1.0, Z0 - Z1), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .3 }), { x: s * (X - 2.4), y: 6.3, z: (Z0 + Z1) / 2, noInk: true });
+      put(g, G.box(.08, .06, Z0 - Z1), toonGloss ? toonGloss(0xd9a441, { cut: .85, gloss: 1 }) : toon(0xd9a441), { x: s * (X - 2.4), y: 6.82, z: (Z0 + Z1) / 2 });
+      for (let i = 0; i < 6; i++) put(g, G.plane(7.6, 3.4), new THREE.MeshBasicMaterial({ map: shopFront(['SPORT', 'GLOW', 'HOME', 'TECH', 'BEAUTY', 'BOOKS'][(i + (s > 0 ? 0 : 3)) % 6], ['#3a2a6a', '#1e4a5a', '#5a3a2a', '#22304e', '#6a2a4a', '#2a4a3a'][i], ['#ff6ad5', '#3fd0ff', '#ffb21e', '#7dff6a', '#ff8a8a', '#ffd23f'][(i + 2) % 6], '#fff4e8', null), toneMapped: false }), { x: s * (X - .02), y: 7.7, z: -2 - i * 8, ry: -s * Math.PI / 2, noInk: true, shadow: false });
+      put(g, G.box(.3, H, Z0 - Z1), toon(0xf4efe6), { x: s * (X + .2), y: H / 2, z: (Z0 + Z1) / 2 }); }
+    // the glass roof: frames and a bright sky; sun shafts with dust
+    put(g, G.plane(2 * X, Z0 - Z1), new THREE.MeshBasicMaterial({ color: 0xcfeaff, toneMapped: false, side: THREE.DoubleSide }), { rx: Math.PI / 2, y: H, z: (Z0 + Z1) / 2, noInk: true });
+    for (let i = 0; i <= 25; i++) put(g, G.box(2 * X, .12, .12), toon(0xf4efe6), { y: H - .1, z: Z0 - i * 2 });
+    put(g, G.box(.12, .12, Z0 - Z1), toon(0xf4efe6), { y: H - .1, z: (Z0 + Z1) / 2 });
+    for (let i = 0; i < 6; i++) g.add(lightBeam({ from: [(i % 2 ? 1 : -1) * 1.4, H, 2 - i * 8], to: [(i % 2 ? 1 : -1) * 2.6, 0, -1 - i * 8], r0: 1.0, r1: 1.7, color: 0xfff2d8, strength: .1, shape: 'shaft', dust: 22, dustSize: .03, nearFade: 3 }));
+    // down the middle: palms in planters, benches, a kiosk, hanging banners
+    for (let i = 0; i < 6; i++) { const z = -6 - i * 8; put(g, G.cyl(.7, .6, .55, 24), toon(0xffffff), { x: 0, y: .27, z }); put(g, G.cyl(.68, .68, .05, 24), toon(0x6a4a2a), { x: 0, y: .55, z, noInk: true });
+      g.add(raw('palm-tree', { at: [0, .5, z], scale: .55 }));
+      for (const s of [-1, 1]) { const b = group(g, { x: s * 1.5, z }); put(b, G.rbox(.5, .08, 1.6, .03), toon(0xc98a4a), { y: .45 }); put(b, G.rbox(.08, .4, 1.6, .03), toon(0xc98a4a), { x: s * .25, y: .7 }); for (const dz of [-.65, .65]) put(b, G.box(.4, .45, .06), toon(0x2a2236), { y: .22, z: dz }); } }
+    for (let i = 0; i < 5; i++) { const z = -4 - i * 9, col = ['#e2463b', '#3f8ee0', '#ffb21e', '#2fae5a', '#c06aff'][i];
+      put(g, G.plane(1.4, 3.2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, map: ctex(128, 300, (x, w, h) => { x.fillStyle = col; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '900 40px Helvetica'; x.textAlign = 'center'; x.save(); x.translate(w / 2, h / 2); x.rotate(-Math.PI / 2); x.fillText('SALE', 0, 14); x.restore(); }, { key: 'mall-banner' + i }) }), { x: (i % 2 ? 2.6 : -2.6), y: 7.4, z, ry: Math.PI / 2 * 0, noInk: true }); }
+    // ---- the KICKS store inside (behind the right wall at z -2): x 6.3..13, z -6..2, ceiling 4.4
+    const S = group(g, {}), sx0 = 6.3, sx1 = 13, sz0 = -6, sz1 = 2, SH = 4.4;
+    put(S, G.plane(sx1 - sx0, sz1 - sz0), toon(0xffffff, { map: ctex(512, 512, (x, w) => { x.fillStyle = '#2a2236'; x.fillRect(0, 0, w, w); x.strokeStyle = '#3a3050'; x.lineWidth = 6; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, w); x.stroke(); } }, { key: 'kicks-floor', repeat: [3, 3] }) }), { rx: -Math.PI / 2, x: (sx0 + sx1) / 2, y: .005, z: (sz0 + sz1) / 2, noInk: true });
+    put(S, G.box(.2, SH, sz1 - sz0), toon(0xe9e2f4), { x: sx1 + .1, y: SH / 2, z: (sz0 + sz1) / 2 });
+    for (const zz of [sz0 - .1, sz1 + .1]) put(S, G.box(sx1 - sx0, SH, .2), toon(0xe2463b), { x: (sx0 + sx1) / 2, y: SH / 2, z: zz });
+    put(S, G.box(sx1 - sx0, .2, sz1 - sz0), toon(0x2a2236), { x: (sx0 + sx1) / 2, y: SH, z: (sz0 + sz1) / 2 });
+    // the sneaker wall: lit shelves, rows of shoes
