@@ -163,3 +163,28 @@ register('mall-hall', {
   },
 });
 
+// =====================================================================================================================
+// marina-night
+// =====================================================================================================================
+const nightSky = () => ctex(2048, 512, (x, w, h) => {
+  const hz = h * .62, g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#05081e'); g.addColorStop(.5, '#0e1446'); g.addColorStop(.85, '#26307a'); g.addColorStop(1, '#4a3a8a'); x.fillStyle = g; x.fillRect(0, 0, w, hz);
+  const r = rng(31); for (let i = 0; i < 520; i++) { x.globalAlpha = .3 + r() * .7; x.fillStyle = r() < .85 ? '#ffffff' : '#ffe6b0'; const s = r() < .93 ? 2 : 3; x.fillRect(r() * w, r() * hz * .8, s, s); } x.globalAlpha = 1;
+  // the moon
+  x.fillStyle = '#fff6dc'; x.beginPath(); x.arc(w * .62, hz * .26, 26, 0, 7); x.fill(); x.fillStyle = 'rgba(255,246,220,.12)'; x.beginPath(); x.arc(w * .62, hz * .26, 70, 0, 7); x.fill();
+  // the city glow on the horizon
+  const cg = x.createLinearGradient(0, hz * .75, 0, hz); cg.addColorStop(0, 'rgba(120,90,200,0)'); cg.addColorStop(1, 'rgba(255,150,200,.35)'); x.fillStyle = cg; x.fillRect(0, hz * .75, w, hz * .25);
+  x.fillStyle = '#0a0c26'; x.fillRect(0, hz, w, h - hz);
+}, { key: 'marina-night-sky' });
+const nightWater = () => ctex(512, 512, (x, w, h) => { x.fillStyle = '#0c1440'; x.fillRect(0, 0, w, h); const r = rng(3);
+  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${120 + r() * 80},${140 + r() * 60},255,${.08 + r() * .14})`; x.fillRect(r() * w, r() * h, 20 + r() * 50, 2); } }, { key: 'marina-night-water', repeat: [40, 40] });
+register('marina-night', {
+  kind: 'set', tags: ['yacht', 'marina', 'night', 'dock', 'water', 'rich-system', 'outdoor'], aliases: ['yacht-night', 'dock-night'],
+  desc: 'marina-yacht at night (Rich System Ep 4, 11 PM): the same white superyacht, dock and moored boats (all of marina-yacht\'s spots and cameras), under a starry navy sky with a moon and the city glowing across the water; dark navy water with long light reflections; a cool moon key and the warm deck and dock lamps. The dock walkway top is at y -1.33 along x at z -6.6 (2.4 m wide); spots dockMid [-6, -1.33, -6.6], dockFar [16, -1.33, -6.6], dockStern [-12, -1.33, -6.6]. Opts: party (false = a quiet deck).',
+  opts: { party: 'true (default) = balloons and festoon lights on the deck' },
+  build: (o = {}) => {
+    const base = find('marina-yacht').build({ party: o.party ?? true, glow: .5 });
+    const g = base.root;
+    const sky = new THREE.Mesh(new THREE.CylinderGeometry(140, 140, 120, 64, 1, true), new THREE.MeshBasicMaterial({ map: nightSky(), side: THREE.BackSide, toneMapped: false, fog: false }));
+    sky.position.y = -2 + 1 + (120 * .62 - 60); sky.rotation.y = Math.PI / 2; sky.userData.noInk = true; g.add(sky);
+    put(g, G.plane(380, 380), new THREE.MeshBasicMaterial({ map: nightWater(), toneMapped: false }), { rx: -Math.PI / 2, y: -1.995, noInk: true, shadow: false });
+    // long light reflections from the far city and the yacht's own lights
