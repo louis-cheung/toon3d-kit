@@ -65,3 +65,28 @@ register('ethan-kitchen', {
   },
 });
 
+// =====================================================================================================================
+// mall-hall
+// =====================================================================================================================
+const marble = () => ctex(1024, 1024, (x, w) => {
+  x.fillStyle = '#f4efe6'; x.fillRect(0, 0, w, w); const n = 4, s = w / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#f6f2ea' : '#e9dfd0'; x.fillRect(i * s, j * s, s, s); }
+  const r = rng(12); x.strokeStyle = 'rgba(150,130,120,.35)'; x.lineWidth = 2;
+  for (let k = 0; k < 30; k++) { x.beginPath(); let a = r() * w, b = r() * w; x.moveTo(a, b); for (let q = 0; q < 6; q++) { a += (r() - .5) * 120; b += (r() - .3) * 90; x.lineTo(a, b); } x.stroke(); }
+  x.strokeStyle = '#c9a24a'; x.lineWidth = 6; for (let i = 0; i <= n; i++) { x.beginPath(); x.moveTo(i * s, 0); x.lineTo(i * s, w); x.stroke(); x.beginPath(); x.moveTo(0, i * s); x.lineTo(w, i * s); x.stroke(); }
+}, { key: 'mall-marble', repeat: [4, 20] });
+function shopFront(name, wall, sign, glowCol, art) {   // a facade texture: a lit window, a sign band
+  return ctex(1024, 768, (x, w, h) => {
+    x.fillStyle = wall; x.fillRect(0, 0, w, h);
+    x.fillStyle = sign; x.fillRect(0, 0, w, 150); x.fillStyle = '#ffffff'; x.font = '900 104px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, w / 2, 80, w - 60);
+    const gr = x.createLinearGradient(0, 200, 0, h); gr.addColorStop(0, glowCol); gr.addColorStop(1, '#ffffff'); x.fillStyle = gr; x.fillRect(60, 200, w - 120, h - 200);
+    x.strokeStyle = '#2a2236'; x.lineWidth = 14; x.strokeRect(60, 200, w - 120, h - 200); x.beginPath(); x.moveTo(w / 2, 200); x.lineTo(w / 2, h); x.stroke();
+    art && art(x, w, h);
+  }, { key: 'mall-front-' + name });
+}
+const ARTS = {
+  kicks: (x, w, h) => { for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const cx = 130 + c * 150, cy = 280 + r * 120; x.fillStyle = ['#e2463b', '#3f8ee0', '#2fae5a', '#ffd23f', '#141220', '#c06aff'][(r + c) % 6];
+    x.beginPath(); x.moveTo(cx - 50, cy + 20); x.quadraticCurveTo(cx - 40, cy - 20, cx, cy - 10); x.quadraticCurveTo(cx + 30, cy + 5, cx + 50, cy + 20); x.closePath(); x.fill(); x.fillStyle = '#ffffff'; x.fillRect(cx - 52, cy + 18, 104, 10); } },
+  time: (x, w, h) => { for (let c = 0; c < 5; c++) { const cx = 160 + c * 175, cy = 480; x.strokeStyle = '#c9a24a'; x.lineWidth = 16; x.beginPath(); x.arc(cx, cy, 50, 0, 7); x.stroke(); x.fillStyle = '#1e3a2e'; x.beginPath(); x.arc(cx, cy, 40, 0, 7); x.fill(); } },
+  bags: (x, w, h) => { for (let c = 0; c < 4; c++) { const cx = 190 + c * 210, cy = 520; x.fillStyle = ['#e2463b', '#141220', '#ffb6c8', '#c9a24a'][c]; x.beginPath(); x.roundRect(cx - 60, cy - 50, 120, 100, 20); x.fill(); x.strokeStyle = x.fillStyle; x.lineWidth = 10; x.beginPath(); x.arc(cx, cy - 50, 34, Math.PI, 0); x.stroke(); } },
+  toys: (x, w, h) => { for (let c = 0; c < 6; c++) { x.fillStyle = ['#ffd23f', '#3fd0ff', '#ff6ad5', '#7dff6a', '#ff8a2a', '#c06aff'][c]; x.beginPath(); x.arc(140 + c * 150, 500 + (c % 2) * 60, 46, 0, 7); x.fill(); } },
