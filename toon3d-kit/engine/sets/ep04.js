@@ -140,3 +140,26 @@ register('mall-hall', {
     for (const zz of [sz0 - .1, sz1 + .1]) put(S, G.box(sx1 - sx0, SH, .2), toon(0xe2463b), { x: (sx0 + sx1) / 2, y: SH / 2, z: zz });
     put(S, G.box(sx1 - sx0, .2, sz1 - sz0), toon(0x2a2236), { x: (sx0 + sx1) / 2, y: SH, z: (sz0 + sz1) / 2 });
     // the sneaker wall: lit shelves, rows of shoes
+    const r = rng(9), SC = [0xe2463b, 0x3f8ee0, 0x2fae5a, 0xffd23f, 0x141220, 0xc06aff, 0xffffff, 0xff8a2a];
+    for (let row = 0; row < 5; row++) { const y = .7 + row * .62; put(S, G.box(.3, .04, sz1 - sz0 - .6), toon(0xfbf6ee), { x: sx1 - .16, y, z: (sz0 + sz1) / 2 });
+      put(S, G.box(.02, .02, sz1 - sz0 - .6), glow(0xfff2d0), { x: sx1 - .03, y: y + .5, z: (sz0 + sz1) / 2, noInk: true });
+      for (let k = 0; k < 11; k++) { const z = sz0 + .55 + k * .66, c = SC[Math.floor(r() * SC.length)], sh = group(S, { x: sx1 - .22, y: y + .02, z, ry: -Math.PI / 2 + .25, s: 1.7 });
+        put(sh, G.rbox(.1, .03, .26, .012), toon(0xffffff), { y: .015 }); put(sh, G.sph(.06, 14, 10), toon(c), { y: .06, z: -.02, s: [.85, .75, 1.9] }); } }
+    S.add(lightPool({ normal: [-1, 0, 0], at: [sx1 - .01, 2.0, (sz0 + sz1) / 2], r: 3.0, sx: 1.4, color: 0xfff0d0, strength: .25 }));
+    // the counter and the glass case with the gold watch
+    const cz = -2; put(S, G.rbox(.9, 1.0, 2.6, .04), toon(0x141220), { x: 9.2, y: .5, z: cz }); put(S, G.box(.95, .04, 2.66), toonGloss ? toonGloss(0xf4efe6, { cut: .9, gloss: 1 }) : toon(0xf4efe6), { x: 9.2, y: 1.02, z: cz });
+    put(S, G.box(.92, .05, 2.62), glow(0xe2463b), { x: 9.2, y: .1, z: cz, noInk: true });
+    const caseG = group(S, { x: 10.2, z: -4.6 }); put(caseG, G.box(.8, .9, .8), toon(0x141220), { y: .45 }); put(caseG, G.box(.76, .5, .76), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: .22 }), { y: 1.15, noInk: true });
+    const w1 = raw('gold-watch', { size: 2.2 }); w1.position.set(0, .9, .05); caseG.add(w1); caseG.add(lightPool({ at: [0, .905, 0], r: .4, color: 0xfff0b0, strength: .7 }));
+    for (let i = 0; i < 3; i++) put(S, G.cyl(.25, .25, .05, 24), glow(0xfff2d0), { x: 8.4 + i * 1.6, y: SH - .12, z: cz, noInk: true });
+    S.add(lightBeam({ from: [9.2, SH - .15, cz], to: [9.2, 1.05, cz], r0: .2, r1: .7, color: 0xfff0d0, strength: .14, dust: 12 }));
+    const lights = [(s) => pointLight(s, 9.2, 3.6, cz, 0xfff0d8, 10, 8), (s) => pointLight(s, 11.5, 2.4, -2, 0xffe6c8, 6, 6), (s) => pointLight(s, 0, 7, -4, 0xffffff, 6, 18)];
+    return { root: g, shadowSize: 18, lights, fog: [0xf6efe4, 26, 70],
+      light: { base: 'white', hemi: [0xffffff, 0xd8c8b8, 1.65], sun: [0xfff2dc, 2.2, [4, 12, 6]], fill: [0xe0e8ff, .7], sky: [[0, '#bfe6ff'], [1, '#ffffff']] },
+      cameras: { main: { pos: [0, 1.7, 9], look: [0, 1.6, -10], fov: 48 }, follow: { pos: [-.6, 1.3, 9.5], look: [.4, 1.5, -6], fov: 46 }, hallWide: { pos: [-4.5, 6.8, 8], look: [1, 1, -12], fov: 52 },
+        storeCounter: { pos: [7.2, 1.55, .6], look: [9.4, 1.1, -2.4], fov: 44 }, storeWall: { pos: [7.0, 1.5, -.5], look: [12.9, 1.6, -2.5], fov: 50 } },
+      spots: { hallStart: [0, 0, 4], hallKicks: [4.2, 0, -2], counter: [9.2, 0, -2], buyer: [8.4, 0, -2], case: [10.2, 0, -4.6], clerk: [9.9, 0, -2] },
+      keys: { default: { kind: 'window', at: [0, 9, -4], color: 0xffffff, power: 40, reach: 12, dist: 30 } } };
+  },
+});
+
