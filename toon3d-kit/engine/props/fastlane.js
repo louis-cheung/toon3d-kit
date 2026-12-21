@@ -317,3 +317,28 @@ register('phone-pay', {
     // grip (FL-01 round 1, off by default): a hand holding the phone from its bottom edge, no arm: a ball palm under the bottom edge,
     // the thumb lying over the right edge of the screen, three fingertips curled round the left edge. Use with hand: false.
     if (o.grip) { const m = toon(PLUM), gp = group(ph);
+      put(gp, G.sph(h * .13, 18, 14), m, { x: w * .42, y: -h * .47, z: -d * .7, s: [1, .85, .7], noInk: true });
+      const th = put(gp, G.cap(h * .036, h * .1, 10), m, { x: w * .5, y: -h * .25, z: d * .62, rz: .5, noInk: true });
+      for (let i = 0; i < 3; i++) put(gp, G.sph(h * .034, 12, 10), m, { x: -w * .5 - h * .006, y: -h * (.1 + i * .085), z: d * .15, noInk: true });
+      th.userData.thumb = true; }
+    // sway (FL-01 round 1, off by default): a number (1 = gentle) = the hand-held sway, a slow drift and wobble on top of the prop's rot keys.
+    // The phone sits in a wrapper group so the player's rot keys (on the wrapper) and the sway (on the phone) add up.
+    if (o.sway) { const wrap = new THREE.Group(), A = +o.sway, rate = +(o.swayRate ?? 1); wrap.add(ph);   // swayRate: speed of the sway (1)
+      wrap.userData.update = (t) => { const sec = t * rate; ph.rotation.set(Math.sin(sec * 1.3 + .4) * .018 * A, Math.sin(sec * .9 + 1.1) * .03 * A, Math.sin(sec * 1.1 + 2) * .016 * A);
+        ph.position.set(Math.sin(sec * .8) * .0035 * A, Math.sin(sec * 1.25 + .7) * .003 * A, 0); };
+      wrap.userData.update(0); return wrap; }
+    return ph;
+  },
+});
+
+// =====================================================================================================================
+// check-closed: the check in a closed leather folder, lying on the table, with a gold CHECK stamp and the receipt sticking out of the far end
+// showing only its TOTAL line. drop: [t0, t1] it falls in from above and slaps down at t1 with a bounce (frame 1 of a skit).
+// =====================================================================================================================
+register('check-closed', {
+  tags: ['restaurant', 'bill', 'check', 'folder', 'money', 'dating', 'fastlane'], aliases: ['check-slam', 'closed-check'],
+  desc: 'The check in a closed leather folder lying on a table (origin under its near edge centre, at table-top height; long side along z, the receipt tongue at the far end, -z, reading upright from a camera at +z). A gold CHECK stamp on the cover; the tongue shows only "TOTAL" and the amount, big. drop: [t0, t1] falls in from dropH above (tilted toward the camera, turning a little) and slaps down at t1, bounces twice. tilt: rest tilt in rad (the far end lifted, the cover turned toward the camera) so a low camera can read it.',
+  opts: { total: "amount on the receipt ('$60.00')", label: "gold stamp on the cover ('CHECK')", color: 'leather colour (0x5b1e2d oxblood)', drop: '[t0, t1] fall in and slap down (null = lying there)', dropH: 'fall height m (.55)', dropFrom: '[x, y, z] where the fall starts, in the prop\'s own units (default [0, dropH, 0], straight down); a +z part tosses it in from the camera side', fallTilt: 'tilt while falling, rad (.7)', tilt: 'rest tilt, rad (0)', w: 'width m (.13)', l: 'length m (.24)' },
+  inkWidth: .005,
+  build: ({ total = '$60.00', label = 'CHECK', color = 0x5b1e2d, drop = null, dropH = .55, dropFrom = null, fallTilt = .7, tilt = 0, w = .13, l = .24 } = {}) => {
+    const DF = dropFrom || [0, dropH, 0];
