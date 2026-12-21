@@ -88,3 +88,22 @@ def wav_bytes(x):
     import io
     b = io.BytesIO(); sf.write(b, x, SR, format='WAV', subtype='PCM_16'); return b.getvalue()
 
+def judge_prompt(brief, spoken):
+    return ("You are a casting director for an animated comedy short. Listen to this audio take of ONE line. The actor was briefed:\n" + brief +
+            f"\n\nThe line as given to the actor: \"{spoken}\"\n\nScore 1 to 10 how much this sounds like a real actor performing in this scene with those intentions, "
+            "neither soft nor cartoonish (10 = indistinguishable from a good comedic actor committed to the scene; 1 = flat TikTok-style TTS, or a cartoon voice, or a "
+            "soft sleepy read). Penalise announcer cadence, generic enthusiasm, over-exaggeration, a soft or breathy read, and ignoring the subtext. "
+            'Answer ONLY JSON: {"score": <number>, "why": "<max 15 words>"}')
+
+def judge_with(model, x, prompt):
+    from google.genai import types as gt
+    part = gt.Part.from_bytes(data=wav_bytes(x), mime_type='audio/wav')
+    for k in range(2):
+        try:
+            r = D.client().models.generate_content(model=model, contents=[part, prompt], config={'response_mime_type': 'application/json'})
+            um = r.usage_metadata; d = json.loads(r.text); d = d[0] if isinstance(d, list) else d
+            return {'judge': model, 'score': float(d['score']), 'why': str(d.get('why', ''))[:120], 'in': um.prompt_token_count, 'out': um.candidates_token_count}
+        except Exception as e:
+            print(f'  judge fail {model}: {str(e)[:70]}', flush=True); time.sleep(3)
+    return None
+

@@ -365,3 +365,21 @@ register('check-closed', {
   },
 });
 
+// =====================================================================================================================
+// point-hand: a big readable pointing finger (and a thumb knuckle) for a ball hand. Attach to a character hand: attach { cast, hand }.
+// The finger points along the hand's -y (the way the forearm runs). nail: a colour = a long glitter nail on the fingertip (Mia).
+// =====================================================================================================================
+register('point-hand', {
+  tags: ['hand', 'point', 'finger', 'accuse', 'gesture', 'fastlane'], aliases: ['pointing-finger', 'finger-point'],
+  desc: 'A big readable index finger for the flat cast\'s ball hands (the built-in finger is too small to read in a two-shot). Attach to a hand: attach { cast, hand: "L" | "R" }; it points along the hand\'s -y. A thumb knuckle on the side so it reads as a hand. nail: colour = a long sparkly nail on the tip. show: [t0, t1] visible window (sec).',
+  opts: { len: 'finger length m (.1)', r: 'finger radius m (.021)', bend: 'wrist bend, rad about the hand\'s x (0): tips the finger off the forearm line so a raised arm can still point level', color: 'ink colour (0x241726, the cast limbs)', nail: "colour of a long nail on the tip (null = none), e.g. '#ff4fa3'", show: '[t0, t1] visible only then' },
+  inkWidth: .003,
+  build: ({ len = .1, r = .021, color = PLUM, nail = null, show = null, bend = 0 } = {}) => {
+    const g0 = new THREE.Group(), g = group(g0, { rx: bend }), m = toon(color);
+    put(g, G.cap(r, len, 10), m, { y: -.03 - len / 2, noInk: true });
+    put(g, G.sph(r * 1.25, 12, 10), m, { x: .03, y: -.03, z: .012, noInk: true });
+    if (nail) { const nm = glow(0xffffff, { map: glitterTex(nail) }), ng = new THREE.SphereGeometry(1, 14, 10); ng.scale(r * .95, r * 2.6, r * .5); put(g, ng, nm, { y: -.03 - len - r * 1.4, z: r * .35 }); }
+    g0.userData.update = (sec) => { if (show) g0.visible = sec >= show[0] && sec < show[1]; };
+    g0.userData.update(0); return g0;
+  },
+});
