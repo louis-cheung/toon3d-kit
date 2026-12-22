@@ -71,3 +71,28 @@ const PHOTOS = {
     x.lineWidth = 6; x.strokeStyle = INK; x.fillStyle = '#f6c84a'; x.beginPath(); x.arc(w * .46, h * .52, w * .22, 0, 7); x.fill(); x.stroke(); x.strokeStyle = '#c9901e'; x.lineWidth = 4; for (const [a, b, r] of [[-.08, -.04, .07], [.06, -.06, .08], [0, .06, .07], [.1, .05, .05]]) { x.beginPath(); x.arc(w * (.46 + a), h * (.52 + b), w * r, .3, 5.6); x.stroke(); }
     x.strokeStyle = INK; x.lineWidth = 5; x.fillStyle = '#d5322c'; for (const [a, b] of [[-.07, .02], [.08, -.02], [.0, -.09]]) { x.beginPath(); x.arc(w * (.46 + a), h * (.52 + b), w * .045, 0, 7); x.fill(); x.stroke(); }
     x.fillStyle = '#3aa35a'; for (const [a, b, r] of [[.03, .08, .4], [-.1, -.08, -.6]]) { x.save(); x.translate(w * (.46 + a), h * (.52 + b)); x.rotate(r); x.beginPath(); x.ellipse(0, 0, w * .05, w * .025, 0, 0, 7); x.fill(); x.stroke(); x.restore(); }
+    x.fillStyle = '#c9ccd8'; x.lineWidth = 5; x.save(); x.translate(w * .9, h * .5); x.rotate(.15); rr(x, -6, -h * .3, 12, h * .6, 5); x.fill(); x.stroke(); rr(x, -12, -h * .42, 24, h * .14, 4); x.fill(); x.stroke(); x.restore(); },
+  // the office: a tall glass tower against a blue sky, grid of windows, a cloud
+  office: (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a8ff0'); g.addColorStop(1, '#bfe4ff'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#ffffff'; x.strokeStyle = INK; x.lineWidth = 5; x.beginPath(); x.arc(w * .2, h * .2, 18, Math.PI * .9, Math.PI * 2.1); x.arc(w * .3, h * .16, 22, Math.PI, Math.PI * 2); x.arc(w * .4, h * .22, 16, Math.PI * 1.2, Math.PI * .2); x.closePath(); x.fill(); x.stroke();
+    x.lineWidth = 7; x.fillStyle = '#5a6a9a'; x.beginPath(); x.rect(w * .5, h * .12, w * .38, h * .95); x.fill(); x.stroke(); x.fillStyle = '#4a5684'; x.fillRect(w * .76, h * .12 + 4, w * .12 - 4, h * .9);   // its shadow side
+    x.fillStyle = '#8a9aca'; x.beginPath(); x.rect(w * .1, h * .4, w * .34, h * .7); x.fill(); x.stroke();
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 3; i++) { x.fillStyle = (i + j) % 4 ? '#bfe8ff' : '#ffe08a'; x.fillRect(w * (.54 + i * .11), h * (.17 + j * .09), w * .07, h * .05); }
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 3; i++) { x.fillStyle = (i * 2 + j) % 5 ? '#e6f4ff' : '#ffe08a'; x.fillRect(w * (.14 + i * .1), h * (.45 + j * .09), w * .06, h * .05); }
+    x.fillStyle = '#2a2233'; x.fillRect(0, h * .94, w, h * .06); },
+  // a coffee: top-down latte with a heart in the foam, on a saucer, steam
+  coffee: (x, w, h) => { x.fillStyle = '#2f8f86'; x.fillRect(0, 0, w, h); x.fillStyle = '#27786f'; for (let i = 0; i < w + h; i += 30) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i - h, h); x.lineTo(i - h + 12, h); x.lineTo(i + 12, 0); x.fill(); }
+    x.strokeStyle = INK; x.lineWidth = 7; x.fillStyle = '#ffffff'; x.beginPath(); x.arc(w * .5, h * .56, w * .42, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.ellipse(w * .9, h * .56, w * .1, w * .06, 0, 0, 7); x.stroke();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(w * .5, h * .56, w * .3, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = '#9a5a2a'; x.beginPath(); x.arc(w * .5, h * .56, w * .25, 0, 7); x.fill(); x.lineWidth = 5; x.stroke();
+    x.fillStyle = '#fff3e0'; x.save(); x.translate(w * .5, h * .58); const s = w * .16; x.beginPath(); x.moveTo(0, s * .8); x.bezierCurveTo(-s * 1.6, -s * .2, -s * .9, -s * 1.4, 0, -s * .55); x.bezierCurveTo(s * .9, -s * 1.4, s * 1.6, -s * .2, 0, s * .8); x.closePath(); x.fill(); x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 6; for (const d of [-.12, .08]) { x.beginPath(); x.moveTo(w * (.5 + d), h * .2); x.bezierCurveTo(w * (.44 + d), h * .13, w * (.56 + d), h * .08, w * (.5 + d), 0); x.stroke(); } },
+};
+/** the printed profile page (our own design: no logo, no real site). w, h in px. */
+function profilePage(x, w, h, o) {
+  x.fillStyle = '#fbfbf8'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#6b4de6'; x.fillRect(0, 0, w, h * .2);   // a violet header band with a wavy pattern
+  x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 5; for (let k = 0; k < 3; k++) { x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(i * w / 20, h * (.05 + k * .055) + Math.sin(i * .9 + k) * 8); x.stroke(); }
+  const ar = w * .2, ax = w * .27, ay = h * .2;   // the round avatar overlapping the band
+  x.fillStyle = '#ffd1e4'; x.beginPath(); x.arc(ax, ay, ar, 0, 7); x.fill(); x.save(); x.beginPath(); x.arc(ax, ay, ar, 0, 7); x.clip(); girlHead(x, ax - ar * .1, ay + ar * .12, ar * .62); x.restore();
