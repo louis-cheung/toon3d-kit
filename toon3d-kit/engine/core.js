@@ -336,6 +336,7 @@ export function timeHook(root, fn) {
   const tick = new THREE.Mesh(new THREE.PlaneGeometry(.001, .001), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
   tick.frustumCulled = false; tick.renderOrder = -1e9; tick.castShadow = false; tick.userData.noInk = true; tick.userData.practical = true; root.add(tick);
   let last = null; tick.onBeforeRender = () => { const sec = clock.rotation.y / .4; if (sec !== last) { last = sec; fn(sec); root.updateMatrixWorld(true); } }; fn(0);
+  tick.userData.poseHook = () => tick.onBeforeRender();   // the clip and head checks pose without drawing (2026-12-22): a door that opens is open for them too
 }
 
 // ---------- practical-light kit (2026-11-14; nothing here runs unless a set option, a prop or a mood key asks) ----------

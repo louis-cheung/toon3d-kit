@@ -46,3 +46,28 @@ register('restaurant-hall', {
     put(g, G.box(.36, .9, L), toon(0x3a1f2a), { x: 7.6, y: .45, z: zc }); put(g, G.box(.4, .04, L), toon(0xc9955a), { x: 7.6, y: .92, z: zc });   // back counter (bartender side)
     const BC = [0x2f8f6a, 0x8a3a2a, 0xc0392b, 0x2f6a8f, 0xb79cf0, 0xd9a441, 0x5a1a2a, 0xe6c25a], r = rng(12);
     for (const [k, y] of [[0, 1.35], [1, 1.85], [2, 2.35]]) { const sh = put(g, G.box(.28, .03, L - .2), toon(0xc9955a), { x: 7.6, y, z: zc }); const strip = put(g, G.box(.02, .02, L - .2), glow(k === 1 ? 0xff9ad0 : 0xffd38a), { x: 7.47, y: y - .025, z: zc, noInk: true }); strip.userData.practical = true;
+      for (let i = 0; i < 18; i++) { const z = BAR.z0 + .3 + i * (L - .6) / 17, hh = .26 + r() * .1; put(g, G.cyl(.045, .05, hh, 10), toonGloss(BC[(i + k * 3) % 8], { cut: .9, gloss: 1.2 }), { x: 7.6, y: y + .015 + hh / 2, z }); put(g, G.cyl(.016, .022, .08, 8), toonGloss(BC[(i + k * 3) % 8], { cut: .9 }), { x: 7.6, y: y + hh + .05, z, noInk: true });
+        put(g, G.box(.004, hh * .5, .05), toon(0xf4ead2), { x: 7.548, y: y + .015 + hh * .45, z, noInk: true }); } }
+    g.add(lightPool({ at: [7.7, 1.9, zc], r: 2.2, sx: 1.8, sz: .6, color: 0xffb070, strength: .3, normal: [-1, 0, 0] }));
+    // glasses rack over the bar, globe pendants with pools
+    put(g, G.box(.5, .04, L - 1.2), toon(0x3a1f2a), { x: xc + .1, y: 2.55, z: zc }); for (let i = 0; i < 16; i++) { const z = BAR.z0 + .9 + i * (L - 1.8) / 15; put(g, G.cyl(.035, .02, .1, 10), toonGloss(0xe8f2ff, { transparent: true, opacity: .5, cut: .9 }), { x: xc + .1 + (i % 2 ? .1 : -.1), y: 2.47, z, noInk: true }); }
+    for (const z of [-3.2, -.4, 2.0]) { put(g, G.cyl(.006, .006, 1.9, 4), toon(0x2a1a22), { x: xc, y: 3.85, z, noInk: true }); const gl = put(g, G.sph(.16, 18, 12), glow(0xffe0a8), { x: xc, y: 2.85, z, noInk: true }); gl.userData.practical = true;
+      put(g, G.cyl(.08, .1, .08, 14), brass, { x: xc, y: 3.0, z }); g.add(lightPool({ at: [xc - .05, BAR.top + .005, z], r: .6, color: 0xffc070, strength: .4 })); }
+    // the near end of the bar: a little gold reservation stand, napkins, a bowl of lemons
+    put(g, G.box(.3, .02, .2), toon(0xfbf8f0), { x: xc - .05, y: BAR.top + .01, z: .9, noInk: true });
+    put(g, G.cyl(.09, .06, .06, 16), toonGloss(0xdfe3ee), { x: xc, y: BAR.top + .03, z: 1.8 }); for (let i = 0; i < 4; i++) put(g, G.sph(.035, 10, 8), toon(0xf5d24a), { x: xc + Math.cos(i * 1.6) * .04, y: BAR.top + .07, z: 1.8 + Math.sin(i * 1.6) * .04, noInk: true });
+    if (terminal) { const t = raw('card-terminal', { merchant: 'BELLA LUNA', amount: '$90,000', ...(typeof terminal === 'object' ? terminal : {}) }); t.position.set(6.45, BAR.top, -.4); t.rotation.y = -Math.PI / 2; g.add(t); }
+    // two more diner tables flanking the lane, with candles and food
+    if (diners) for (const [x, z] of [[3.3, 2.2], [3.5, -2.0]]) { g.add(raw('cafe-table', { at: [x, 0, z] }));
+      put(g, G.sph(.045, 10, 8), glow(0xfff0e0), { x, y: .86, z, noInk: true, shadow: false }).userData.practical = true; g.add(lightPool({ at: [x, .79, z], r: .4, color: 0xffc070, strength: .35 })); }
+    // the polished floor: a real mirror
+    if (reflect) { const rf = planarReflector(16, 15, { opacity: shine, ripple: 0, smear: .012, fres: .7, res: .5 }); rf.position.set(0, .003, -.5); g.add(rf); }
+    out.lights = [...(out.lights || []), (s) => pointLight(s, xc, 2.6, -.4, 0xffc890, 5, 6), (s) => pointLight(s, 7.2, 1.9, -1.0, 0xff9ad0, 2.5, 4)];
+    Object.assign(out.spots, { booth: [0, 0, 0], boothExit: [1.0, 0, .9], lane1: [2.6, 0, .5], lane2: [4.2, 0, .1], bar: [5.75, 0, -.4], bartender: [7.15, 0, -.4], terminal: [6.45, BAR.top, -.4],
+      cartStart: [5.55, 0, -1.6], cartEnd: [1.35, 0, .55], diner1: [2.7, 0, 2.2], diner2: [3.9, 0, 2.2], diner3: [2.9, 0, -2.0], diner4: [4.1, 0, -2.0], host: [5.2, 0, .9] });
+    out.facing = { ...(out.facing || {}), bar: Math.PI / 2, bartender: -Math.PI / 2, terminal: -Math.PI / 2, cartStart: Math.PI, cartEnd: Math.PI, diner1: Math.PI / 2, diner2: -Math.PI / 2, diner3: Math.PI / 2, diner4: -Math.PI / 2, boothExit: Math.PI / 2, host: -Math.PI / 2 };
+    Object.assign(out.cameras, {
+      hall: { pos: [-3.6, 2.6, 7.4], look: [2.9, 1.0, -.6], fov: 50 },
+      bar: { pos: [4.6, 1.75, 1.1], look: [6.6, 1.15, -.9], fov: 44 },
+      lane: { pos: [5.4, .75, -1.1], look: [.6, 1.0, .9], fov: 48 },
+      follow: { pos: [-.6, 2.3, 2.8], look: [4.6, 1.0, -.4], fov: 48 },
