@@ -46,3 +46,28 @@ function girlHead(x, cx, cy, r, o = {}) {
   x.fillStyle = '#d5322c'; x.beginPath(); x.moveTo(-r * .22, r * .36); x.quadraticCurveTo(0, r * .62, r * .22, r * .36); x.closePath(); x.fill(); x.lineWidth = lw * .8; x.stroke();
   x.restore();
 }
+/** a polaroid-style photo: white border, the picture drawn by fn(x, w, h) inside, a glossy white glare streak. w, h in px. */
+function photo(x, w, h, fn) {
+  const b = w * .07, ph = h - b * 3.2;
+  x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h);
+  x.save(); x.beginPath(); x.rect(b, b, w - 2 * b, ph); x.clip(); x.translate(b, b); fn(x, w - 2 * b, ph);
+  // glare: a hard white diagonal streak across the top left (glossy print)
+  x.globalAlpha = .38; x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(-10, ph * .32); x.lineTo(w * .32, -10); x.lineTo(w * .44, -10); x.lineTo(-10, ph * .46); x.closePath(); x.fill();
+  x.globalAlpha = .25; x.beginPath(); x.moveTo(-10, ph * .55); x.lineTo(w * .5, -10); x.lineTo(w * .54, -10); x.lineTo(-10, ph * .6); x.closePath(); x.fill(); x.restore();
+  x.lineWidth = 3; x.strokeStyle = 'rgba(29,19,36,.55)'; x.strokeRect(b, b, w - 2 * b, ph);
+  x.lineWidth = 6; x.strokeStyle = INK; x.strokeRect(0, 0, w, h);
+  // the drawn shadow side of the paper: a darker band along the bottom and right edge (the key light is upper left)
+  x.fillStyle = 'rgba(80,60,90,.16)'; x.fillRect(w - b * .55, 4, b * .55 - 3, h - 8); x.fillRect(4, h - b * .55, w - 8, b * .55 - 3);
+}
+const PHOTOS = {
+  // Jessica's face: a selfie on a pink backdrop with confetti dots
+  face: (x, w, h) => { x.fillStyle = '#ff9ec7'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd1e4'; for (let i = 0; i < 14; i++) { x.beginPath(); x.arc((i * 61) % w, (i * 97) % h, 6 + (i % 3) * 3, 0, 7); x.fill(); }
+    x.fillStyle = '#ffffff'; x.strokeStyle = INK; x.lineWidth = 7; x.beginPath(); x.moveTo(w * .12, h * 1.02); x.quadraticCurveTo(w * .5, h * .7, w * .88, h * 1.02); x.fill(); x.stroke();   // shoulders
+    x.fillStyle = '#3a6ee0'; x.beginPath(); x.moveTo(w * .14, h * 1.02); x.quadraticCurveTo(w * .5, h * .74, w * .86, h * 1.02); x.closePath(); x.fill(); x.stroke();
+    girlHead(x, w * .44, h * .48, w * .3); },
+  // the lunch: a top-down plate (pasta, tomatoes, basil) on a red gingham table, a fork
+  lunch: (x, w, h) => { x.fillStyle = '#f4ead2'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(213,50,44,.55)'; for (let i = 0; i < w; i += 36) x.fillRect(i, 0, 18, h); for (let j = 0; j < h; j += 36) x.fillRect(0, j, w, 18);
+    x.strokeStyle = INK; x.lineWidth = 7; x.fillStyle = '#ffffff'; x.beginPath(); x.arc(w * .46, h * .52, w * .38, 0, 7); x.fill(); x.stroke(); x.lineWidth = 4; x.strokeStyle = '#c9bfe6'; x.beginPath(); x.arc(w * .46, h * .52, w * .29, 0, 7); x.stroke();
+    x.lineWidth = 6; x.strokeStyle = INK; x.fillStyle = '#f6c84a'; x.beginPath(); x.arc(w * .46, h * .52, w * .22, 0, 7); x.fill(); x.stroke(); x.strokeStyle = '#c9901e'; x.lineWidth = 4; for (const [a, b, r] of [[-.08, -.04, .07], [.06, -.06, .08], [0, .06, .07], [.1, .05, .05]]) { x.beginPath(); x.arc(w * (.46 + a), h * (.52 + b), w * r, .3, 5.6); x.stroke(); }
+    x.strokeStyle = INK; x.lineWidth = 5; x.fillStyle = '#d5322c'; for (const [a, b] of [[-.07, .02], [.08, -.02], [.0, -.09]]) { x.beginPath(); x.arc(w * (.46 + a), h * (.52 + b), w * .045, 0, 7); x.fill(); x.stroke(); }
+    x.fillStyle = '#3aa35a'; for (const [a, b, r] of [[.03, .08, .4], [-.1, -.08, -.6]]) { x.save(); x.translate(w * (.46 + a), h * (.52 + b)); x.rotate(r); x.beginPath(); x.ellipse(0, 0, w * .05, w * .025, 0, 0, 7); x.fill(); x.stroke(); x.restore(); }
