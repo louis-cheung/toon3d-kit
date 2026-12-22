@@ -188,3 +188,17 @@ register('marina-night', {
     sky.position.y = -2 + 1 + (120 * .62 - 60); sky.rotation.y = Math.PI / 2; sky.userData.noInk = true; g.add(sky);
     put(g, G.plane(380, 380), new THREE.MeshBasicMaterial({ map: nightWater(), toneMapped: false }), { rx: -Math.PI / 2, y: -1.995, noInk: true, shadow: false });
     // long light reflections from the far city and the yacht's own lights
+    const streak = (x0, z0, w, len, col, op) => put(g, G.plane(w, len), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), { rx: -Math.PI / 2, x: x0, y: -1.98, z: z0, noInk: true, shadow: false });
+    const r = rng(5); for (let i = 0; i < 26; i++) streak(-60 + i * 5 + r() * 3, -40, .5 + r() * .6, 50, [0xffd88a, 0xff8ad0, 0x8fd0ff][i % 3], .18 + r() * .14);
+    for (let i = 0; i < 9; i++) streak(-28 + i * 7, -5.0, .25, 3.0, 0xffe2a0, .35);
+    for (let i = 0; i < 8; i++) streak(-10 + i * 2.2, 3.6, .3, 2.0, 0xffd98a, .3);
+    // the dock boards get a wet sheen strip
+    put(g, G.plane(70, .9), new THREE.MeshBasicMaterial({ color: 0x9ab0ff, transparent: true, opacity: .12, depthWrite: false, toneMapped: false }), { rx: -Math.PI / 2, y: -1.32, z: -6.6, noInk: true, shadow: false });
+    base.light = { base: 'night', hemi: [0x9fb0ff, 0x1a1640, 1.05], sun: [0xb8c8ff, 1.3, [-8, 14, 10]], fill: [0x8fa0ff, .55], sky: [[0, '#05081e'], [.6, '#0e1446'], [1, '#26307a']] };
+    base.fog = [0x141a4a, 60, 190];
+    base.lights = [...(base.lights || []), (s) => pointLight(s, -6, .6, -6.4, 0xffe2a0, 6, 8), (s) => pointLight(s, 8, .6, -6.4, 0xffe2a0, 6, 8)];
+    Object.assign(base.spots, { dockMid: [-6, -1.33, -6.6], dockFar: [16, -1.33, -6.6], dockStern: [-12, -1.33, -6.6], dockNear: [-2, -1.33, -6.6] });
+    Object.assign(base.cameras, { night: { pos: [-1, 6, 40], look: [-2, 6, 0], fov: 50 }, dock: { pos: [-14, .1, -6.0], look: [0, -.4, -6.6], fov: 46 } });
+    return base;
+  },
+});
