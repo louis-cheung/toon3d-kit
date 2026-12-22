@@ -71,3 +71,11 @@ register('restaurant-hall', {
       bar: { pos: [4.6, 1.75, 1.1], look: [6.6, 1.15, -.9], fov: 44 },
       lane: { pos: [5.4, .75, -1.1], look: [.6, 1.0, .9], fov: 48 },
       follow: { pos: [-.6, 2.3, 2.8], look: [4.6, 1.0, -.4], fov: 48 },
+      restMain: out.cameras.main,
+    });
+    out.cameras.main = out.cameras.hall;   // this set's main view is the hall (the restaurant's own main stays as restMain)
+    out.points = { booth: [0, 0, 0], bar: [5.75, 0, -.4], terminal: [6.45, BAR.top, -.4], lane: [[1.0, 0, .9], [2.6, 0, .5], [4.2, 0, .1], [5.75, 0, -.4]] };
+    out.keys = { ...(out.keys || {}), bar: { kind: 'lamp', at: [xc, 2.8, -.4], color: 0xffc070, power: 3, reach: 1.4 } };
+    return out;
+  },
+});
