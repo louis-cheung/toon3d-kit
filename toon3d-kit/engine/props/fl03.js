@@ -121,3 +121,28 @@ function stickyNote(x, w, h, col, lines) {
   let y = h * .56 - (tot * lh) / 2 + (big[0].s * lh) / 2;
   big.forEach((l, i) => { fit(x, l.t, w / 2, y, w * .84, Math.round(lh * .92 * l.s), MARKER, '900'); if (i < n - 1) y += (l.s + big[i + 1].s) * lh / 2; });
 }
+
+// =====================================================================================================================
+// suspect-board
+// =====================================================================================================================
+const PXM = 900;   // texture px per metre on the board
+/** a flat card mesh (w x h metres) with a drop shadow drawn into its texture (offset down and right: key light upper left) */
+function cardMesh(w, h, draw, mat, { pad = .05, shadow = true, key } = {}) {
+  const P = Math.round(pad * PXM), W = Math.round(w * PXM), H = Math.round(h * PXM);
+  const t = ctex(W + 2 * P, H + 2 * P, (x) => {
+    if (shadow) { x.save(); x.shadowColor = 'rgba(40,18,10,.55)'; x.shadowBlur = 18; x.shadowOffsetX = 10; x.shadowOffsetY = 14; x.fillStyle = 'rgba(40,18,10,.35)'; x.fillRect(P + 4, P + 4, W - 8, H - 8); x.restore(); }
+    x.save(); x.translate(P, P); x.lineJoin = x.lineCap = 'round'; draw(x, W, H); x.restore(); }, { key });
+  t.anisotropy = 8;
+  const m = mat(t), mesh = new THREE.Mesh(G.plane(w + 2 * pad, h + 2 * pad), m); mesh.userData.noInk = true; mesh.castShadow = false; mesh.receiveShadow = true; return mesh;
+}
+function woodTex(base, key) {
+  return ctex(256, 64, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(60,24,8,.35)'; x.lineWidth = 2;
+    for (let j = 0; j < 7; j++) { x.beginPath(); for (let i = 0; i <= 16; i++) x.lineTo(i * 16, 6 + j * 9 + Math.sin(i * .7 + j * 2) * 2.5); x.stroke(); }
+    x.fillStyle = 'rgba(60,24,8,.4)'; x.beginPath(); x.ellipse(170, 30, 10, 4, 0, 0, 7); x.fill(); }, { key, repeat: [1, 1] });
+}
+function corkTex(w, h) {
+  return ctex(Math.round(w * 700), Math.round(h * 700), (x, W, H) => {
+    x.fillStyle = '#cf9a5e'; x.fillRect(0, 0, W, H); let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? 'rgba(120,64,24,.32)' : 'rgba(255,232,186,.32)'; const d = 2 + r() * 3; x.fillRect(r() * W, r() * H, d, d); }
+    for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(70,36,14,.55)'; x.beginPath(); x.arc(r() * W, r() * H, 2.5, 0, 7); x.fill(); }   // old pin holes
+    // the frame's drawn shadow on the cork: along the top and left inner edges (key light upper left)
