@@ -146,3 +146,53 @@ function corkTex(w, h) {
     for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? 'rgba(120,64,24,.32)' : 'rgba(255,232,186,.32)'; const d = 2 + r() * 3; x.fillRect(r() * W, r() * H, d, d); }
     for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(70,36,14,.55)'; x.beginPath(); x.arc(r() * W, r() * H, 2.5, 0, 7); x.fill(); }   // old pin holes
     // the frame's drawn shadow on the cork: along the top and left inner edges (key light upper left)
+    const g1 = x.createLinearGradient(0, 0, 0, 34); g1.addColorStop(0, 'rgba(70,30,10,.55)'); g1.addColorStop(1, 'rgba(70,30,10,0)'); x.fillStyle = g1; x.fillRect(0, 0, W, 34);
+    const g2 = x.createLinearGradient(0, 0, 30, 0); g2.addColorStop(0, 'rgba(70,30,10,.5)'); g2.addColorStop(1, 'rgba(70,30,10,0)'); x.fillStyle = g2; x.fillRect(0, 0, 30, H);
+  }, { key: 'fl03-cork' });
+}
+/** a push pin: a glossy dome on a collar, a hard white highlight dot. Own thin ink (the board's ink is too fat for it). */
+function pushPin(parent, x, y, color, z = .0) {
+  const p = group(parent, { x, y, z }), m = toonGloss(color, { gloss: 1.2, cut: .93 });
+  put(p, G.cyl(.011, .013, .008, 16), toon(new THREE.Color(color).multiplyScalar(.7).getHex()), { z: .004, rx: Math.PI / 2 });
+  const dome = put(p, G.sph(.016, 18, 14), m, { z: .014, s: [1, 1, .75] });
+  inkAll(p, .0028); p.traverse((o) => { if (o.isMesh && !o.userData.isInk) o.userData.noInk = true; });
+  put(p, G.sph(.0045, 10, 8), glow(0xffffff), { x: -.006, y: .006, z: .0255, noInk: true, shadow: false });
+  dome.castShadow = true; return p;
+}
+
+export const SUSPECT_DEFAULTS = {
+  name: 'JESSICA', who: 'Jessica R.', role: 'Marketing',
+  notes: [{ t: ['LUNCH??'], col: '#ff9ec7' }, { t: ['FROM', 'WORK?'], col: '#ffe36a' }, { t: [{ t: 'TOMORROW', s: .8 }, { t: '12PM', s: 1.3 }], col: '#ffe36a' }, { t: ['WHY THE', 'SMILEY'], col: '#ff9ec7' }],
+};
+register('suspect-board', {
+  tags: ['board', 'cork', 'investigation', 'detective', 'conspiracy', 'red-string', 'jealous', 'dating', 'red-flag-tea', 'fastlane'], aliases: ['investigation-board', 'conspiracy-board', 'detective-board'],
+  desc: "Mia's full detective investigation board over one lunch text (Red Flag Tea FL-03). A 1.6 x 1.1 m cork board in a wooden frame: a JESSICA header card in big black marker with a red marker circle round it, a printed profile page (our own design: violet band, round avatar of a ponytail girl, 'Jessica R.', 'Marketing' highlighted yellow, grey text bars, red marker), four pinned polaroids (Jessica's face, a lunch plate, an office tower, a latte with a heart), yellow and pink sticky notes (LUNCH??, FROM WORK?, TOMORROW 12PM, WHY THE SMILEY), red and blue push pins with a white highlight, and red string zig-zagging pin to pin. Front faces +z. stand: true = on a wooden easel, origin on the floor under the board (board 0.72 to 1.82 m up); stand: false = flat, origin at the board's centre (hang it on a wall about 1.5 m up, z just off the wall). pop and strings take a number (static) or [t0, t1] (animate over those seconds): items pop in header first, then photos, then notes; the string draws on pin to pin.",
+  opts: { stand: 'true = free-standing on an easel (default), false = flat board to hang on a wall', pop: '0..1 how many items are pinned up (1), or [t0, t1] they pop in one by one over those seconds (header, photos, profile, notes)',
+    strings: '0..1 how much of the red string is drawn (1), or [t0, t1] it draws on over those seconds', tilt: 'rad, a small turn of the board in its own plane (0)', name: "header card text ('JESSICA')", who: "profile name ('Jessica R.')", role: "profile job line ('Marketing')",
+    notes: "[{t: ['LINE', ...], col}] four sticky notes (LUNCH??, FROM WORK?, TOMORROW 12PM, WHY THE SMILEY); a line can be {t, s} for a size", lift: 'how much the paper ignores the room light, 0..1 (.45): keeps the paper bright in a dark set', stringW: 'string thickness m (.009)' },
+  inkWidth: .006,
+  build: (o = {}) => {
+    const { stand = true, pop = 1, strings = 1, tilt = 0, lift = .45, stringW = .009 } = o, d = { ...SUSPECT_DEFAULTS, ...o };
+    const BW = 1.6, BH = 1.1, FR = .065, CW = BW - 2 * FR, CH = BH - 2 * FR, Y0 = stand ? 1.27 : 0;
+    const root = new THREE.Group(), lean = group(root, { y: Y0, z: stand ? .02 : 0, rx: stand ? -.09 : 0 }), board = group(lean, { rz: tilt });
+    const paper = (t) => new THREE.MeshToonMaterial({ color: 0xffffff, map: t, transparent: true, alphaTest: .02, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: lift, gradientMap: toon(0xffffff).gradientMap });
+    // ---- the board: back panel, cork, wooden frame (top and left lit, bottom and right in the drawn shadow, a highlight streak on the top rail)
+    put(board, G.box(BW - .02, BH - .02, .03), toon(0x5a3424), { z: -.02 });
+    put(board, G.plane(CW, CH), new THREE.MeshToonMaterial({ color: 0xffffff, map: corkTex(CW, CH), emissive: 0xffffff, emissiveMap: corkTex(CW, CH), emissiveIntensity: lift * .5, gradientMap: toon(0xffffff).gradientMap }), { z: -.004, noInk: true });
+    const lit = toon(0xffffff, { map: woodTex('#b06a36', 'fl03-wood-lit') }), shade = toon(0xffffff, { map: woodTex('#7a4220', 'fl03-wood-shade') });
+    put(board, G.rbox(BW, FR, .05, .012), lit, { y: BH / 2 - FR / 2, z: .006 }); put(board, G.rbox(BW, FR, .05, .012), shade, { y: -BH / 2 + FR / 2, z: .006 });
+    put(board, G.rbox(FR, BH - FR * 2 + .004, .05, .012), lit, { x: -BW / 2 + FR / 2, z: .006 }); put(board, G.rbox(FR, BH - FR * 2 + .004, .05, .012), shade, { x: BW / 2 - FR / 2, z: .006 });
+    put(board, G.box(BW - .12, .008, .004), glow(0xffe2b8), { y: BH / 2 - .016, z: .033, noInk: true, shadow: false });   // hard highlight streak on the top rail
+    put(board, G.box(.008, BH - .2, .004), glow(0xffd2a0), { x: -BW / 2 + .016, z: .033, noInk: true, shadow: false });
+    // ---- the items. at [x, y] on the cork (m, centre 0), size [w, h], rot (rad), pins [[px, py, colour]] in the item's own space, z layer
+    const RED = 0xe2283b, BLUE = 0x2f6fe0, items = [];
+    const add = (name, at, size, rot, draw, pins, opts = {}) => {
+      const g = group(board, { x: at[0], y: at[1], z: .004 + items.length * .0016, rz: rot }), m = cardMesh(size[0], size[1], draw, paper, { key: 'fl03-' + name + JSON.stringify(opts.key || ''), pad: opts.pad, shadow: opts.shadow });
+      g.add(m); const ps = pins.map(([px, py, c]) => { pushPin(g, px, py, c, .002); const cs = Math.cos(rot), sn = Math.sin(rot); return [at[0] + px * cs - py * sn, at[1] + px * sn + py * cs]; });
+      items.push({ g, pins: ps }); return items.length - 1; };
+    // 0 the header: JESSICA in marker on a white card, a red marker circle round it (drawn over the card, past its edges)
+    add('header', [0, .32], [.72, .22], -.025, (x, w, h) => {
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(80,60,90,.14)'; x.fillRect(w - 14, 4, 10, h - 8); x.fillRect(4, h - 12, w - 8, 8); x.lineWidth = 6; x.strokeStyle = INK; x.strokeRect(0, 0, w, h);
+      x.fillStyle = '#16121c'; fit(x, d.name, w / 2, h * .54, w * .76, Math.round(h * .8), MARKER, '900');
+      x.strokeStyle = '#e0202c'; x.lineWidth = 11; for (const [k, ry] of [[0, -.04], [1, .03]]) { x.beginPath(); x.ellipse(w / 2 + k * 6, h / 2 + k * 4, w * .5 - k * 6, h * .68 + k * 5, ry, k ? .4 : -.2, k ? 6.2 : 6.5); x.stroke(); }
+    }, [[-.315, .01, BLUE], [.315, -.01, RED]], { pad: .12, shadow: true, key: d.name });   // pins in the card's end margins: the string never crosses the name
