@@ -48,3 +48,28 @@ function neonTex(text, col, halo, { board = true, vertical = false, font = 'Helv
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
     const lines = vertical ? text.split('') : [text], n = lines.length, px = vertical ? Math.min(w * .7, (h - 60) / n * .86) : Math.min(h * .55, (w - 80) / (text.length * .62));
     x.font = `900 ${px}px ${font}`;
+    lines.forEach((t, i) => { const cy = vertical ? 30 + (i + .5) * (h - 60) / n : h / 2 + 4;
+      x.shadowColor = halo; x.shadowBlur = px * .8; x.fillStyle = col; x.fillText(t, w / 2, cy); x.shadowBlur = px * .3; x.fillText(t, w / 2, cy); x.shadowBlur = 0;
+      x.lineWidth = px * .06; x.strokeStyle = '#fff8f0'; x.strokeText(t, w / 2, cy); x.fillStyle = col; x.globalAlpha = .55; x.fillText(t, w / 2, cy); x.globalAlpha = 1; });
+  }, { key: 'nsNeon' + text + col + vertical + board + w + h });
+}
+const awningTex = (a, b) => ctex(256, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? a : b; x.fillRect(i * w / 8, 0, w / 8, h); } }, { key: 'nsAwn' + a + b });
+
+// ---------- the shops ----------
+const SHOPS = [   // [name, neon colour, halo, facade colour, shop tint, kind]
+  ['LUCKY NOODLE', '#ff4f9a', '#ff9ad0', '#3a2470', '#ffd0a0', 'blade'],
+  ['KARAOKE', '#5af0ff', '#9ff6ff', '#22306e', '#e0c8ff', 'flat'],
+  ['HOTEL LUNA', '#ffd34a', '#ffe9a0', '#4a1f5e', '#ffe0b0', 'tall'],
+  ['24H LAUNDRY', '#7dff9a', '#c0ffd0', '#1f3a5e', '#d8f4ff', 'flat'],
+  ['DUMPLINGS', '#ff7a3a', '#ffb88a', '#5a2440', '#ffd8a8', 'blade'],
+  ['ARCADE', '#c07aff', '#e0b8ff', '#26245e', '#ffc8f0', 'flat'],
+  ['BAR', '#ff3a5a', '#ff9aa8', '#3a1a4a', '#ffb898', 'tall'],
+  ['DONUTS', '#ff8ad8', '#ffc8ee', '#2a3a6e', '#fff0c8', 'flat'],
+  ['PIZZA', '#ffd34a', '#ffe9a0', '#5a2a3a', '#ffd0a0', 'blade'],
+  ['TATTOO', '#5af0ff', '#9ff6ff', '#2a1a52', '#d0c0ff', 'flat'],
+  ['NOODLE BAR', '#ff4f9a', '#ff9ad0', '#1f2e62', '#ffe0b8', 'tall'],
+];
+function shopFront(g, x, side, i, anims, { detail = true } = {}) {   // side -1 = far (faces +z), +1 = near (faces -z)
+  const [name, col, halo, fac, tint, kind] = SHOPS[i % SHOPS.length], r = rng(i * 7 + (side > 0 ? 50 : 3));
+  const W = 6.4, Hh = 7 + Math.floor(r() * 4) * 2.2, z0 = side < 0 ? FAR : NEAR, f = group(g, { x, z: z0, ry: side < 0 ? 0 : Math.PI });   // local: facade face at z 0, the street at +z
+  put(f, G.box(W, Hh, 1.0), toon(fac), { y: Hh / 2, z: -.5 });
