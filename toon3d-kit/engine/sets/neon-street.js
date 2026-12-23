@@ -23,3 +23,28 @@ const roadTex = () => ctex(1024, 256, (x, w, h) => {   // u = x (along the road,
 }, { key: 'nsRoad', repeat: [LEN / 12, 1] });
 const walkTex = () => ctex(256, 256, (x, w) => { x.fillStyle = '#4a4a78'; x.fillRect(0, 0, w, w); x.strokeStyle = '#363660'; x.lineWidth = 5; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, w); x.stroke(); x.beginPath(); x.moveTo(0, i * w / 4); x.lineTo(w, i * w / 4); x.stroke(); }
   const r = rng(4); x.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(r() * w, r() * w, 2 + r() * 4, 0, 7); x.fill(); } }, { key: 'nsWalk', repeat: [LEN / 2, 2] });
+const puddleMask = () => ctex(1024, 128, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); const r = rng(31);   // white = a puddle (full mirror), black = damp road (maskLo)
+  for (let i = 0; i < 46; i++) { const cx = r() * w, cy = r() * h, rx = 10 + r() * 34, ry = 4 + r() * 12; const gr = x.createRadialGradient(cx, cy, 1, cx, cy, rx); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.7, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, h * .02, w, h * .1); x.fillRect(0, h * .88, w, h * .1); }, { key: 'nsMask' });   // the gutters are wetter
+const skyTex = () => ctex(1024, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0e1240'); g.addColorStop(.55, '#2a1f6a'); g.addColorStop(.85, '#6a2a7e'); g.addColorStop(1, '#a04a8a'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const r = rng(5); x.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { x.globalAlpha = .25 + r() * .5; x.fillRect(r() * w, r() * h * .45, 2, 2); } x.globalAlpha = 1;
+  for (let i = 0; i < 18; i++) { const bw = 40 + r() * 70, bh = 90 + r() * 200, bx = i * 58 - 10; x.fillStyle = i % 2 ? '#1c1648' : '#241c58'; x.fillRect(bx, h - bh, bw, bh); for (let j = 0; j < 18; j++) if (r() < .4) { x.fillStyle = r() < .6 ? '#ffd890' : r() < .5 ? '#ff7ad0' : '#7fe3ff'; x.fillRect(bx + 6 + (j % 3) * 12, h - bh + 10 + Math.floor(j / 3) * 18, 6, 9); } }
+}, { key: 'nsSky' });
+const winTex = (seed, base) => ctex(256, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); const r = rng(seed);
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 3; i++) { const lit = r(); x.fillStyle = lit < .45 ? '#ffd890' : lit < .6 ? '#ff9ad8' : lit < .7 ? '#8fe8ff' : '#1a1640'; x.fillRect(20 + i * 80, 24 + j * 82, 56, 58);
+    if (lit < .7) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(20 + i * 80 + 26, 24 + j * 82, 4, 58); if (r() < .3) { x.fillStyle = 'rgba(40,20,60,.6)'; x.fillRect(20 + i * 80, 24 + j * 82, 56, 18); } } x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(16 + i * 80, 84 + j * 82, 64, 4); }
+  x.fillStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i < 12; i++) x.fillRect(r() * w, r() * h, 2, 30); }, { key: 'nsWin' + seed + base });
+const shopTex = (seed, tint) => ctex(512, 256, (x, w, h) => {   // a lit shop interior seen through the glass
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, tint); g.addColorStop(1, '#fff2d0'); x.fillStyle = g; x.fillRect(0, 0, w, h); const r = rng(seed);
+  for (let i = 0; i < 3; i++) { x.fillStyle = 'rgba(60,30,80,.35)'; x.fillRect(20 + i * 170, 40, 140, 10); x.fillRect(20 + i * 170, 100, 140, 10); for (let k = 0; k < 7; k++) { x.fillStyle = ['#e2463b', '#3c7be0', '#f5c84a', '#7bbf5a', '#e86aa0'][(k + i) % 5]; x.fillRect(26 + i * 170 + k * 19, 16 + (k % 2) * 4, 14, 24); x.fillRect(26 + i * 170 + k * 19, 76, 14, 24); } }
+  for (let i = 0; i < 2; i++) { const cx = 120 + r() * 300; x.fillStyle = 'rgba(40,30,70,.55)'; x.beginPath(); x.arc(cx, 160, 26, 0, 7); x.fill(); x.fillRect(cx - 24, 186, 48, 70); }   // shoppers' silhouettes
+  x.fillStyle = 'rgba(80,50,90,.4)'; x.fillRect(0, 210, w, 46);
+}, { key: 'nsShop' + seed + tint });
+/** A neon sign texture: rounded dark board (or none), coloured tube text with a soft halo and a hot core. */
+function neonTex(text, col, halo, { board = true, vertical = false, font = 'Helvetica, Arial', w = 1024, h = 256, border = null } = {}) {
+  return ctex(w, h, (x) => {
+    if (board) { x.fillStyle = 'rgba(20,12,40,.92)'; x.beginPath(); x.roundRect(8, 8, w - 16, h - 16, 26); x.fill(); }
+    if (border) { x.strokeStyle = border; x.lineWidth = 10; x.shadowColor = border; x.shadowBlur = 24; x.beginPath(); x.roundRect(22, 22, w - 44, h - 44, 20); x.stroke(); x.shadowBlur = 0; x.lineWidth = 3; x.strokeStyle = '#fff6f0'; x.stroke(); }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    const lines = vertical ? text.split('') : [text], n = lines.length, px = vertical ? Math.min(w * .7, (h - 60) / n * .86) : Math.min(h * .55, (w - 80) / (text.length * .62));
+    x.font = `900 ${px}px ${font}`;
