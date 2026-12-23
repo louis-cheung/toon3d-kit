@@ -313,3 +313,19 @@ register('house-key', {
       // painted shading on the heart's face (a canvas over the shape): a darker crescent down the shadow side (right), a hard white streak on the upper left lobe
       const hbb = [-.33, -.2, .33, .26], H2 = (u, v, W, H) => [(u - hbb[0]) / (hbb[2] - hbb[0]) * W, (hbb[3] - v) / (hbb[3] - hbb[1]) * H];
       const ht = ctex(256, 180, (x, W, H) => { const P = (u, v) => H2(u, v, W, H), base = '#' + hcol.getHexString(), dk = '#' + hcol.clone().multiplyScalar(.68).getHexString();
+        x.fillStyle = base; x.fillRect(0, 0, W, H);
+        x.fillStyle = dk; x.beginPath(); x.moveTo(...P(0, -.19)); x.bezierCurveTo(...P(.3, .0), ...P(.3, .3), ...P(.08, .2)); x.bezierCurveTo(...P(.2, .2), ...P(.22, -.02), ...P(0, -.19)); x.fill();
+        x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.lineWidth = 11; x.beginPath(); x.moveTo(...P(-.2, .06)); x.quadraticCurveTo(...P(-.21, .19), ...P(-.1, .21)); x.stroke(); }, { key: 'fl03-heart' + hcol.getHexString() });
+      put(heart, shapeFace(hs, hbb), new THREE.MeshBasicMaterial({ map: ht, toneMapped: false }), { z: .0505, noInk: true, shadow: false }); }
+    // glint: a white four-point star on the blade (billboard)
+    const gt = ctex(96, 96, (x) => { star4(x, 48, 48, 44); }, { key: 'fl03-glint' });
+    const gl = put(kb, G.plane(.5, .5), new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, toneMapped: false }), { x: .14, y: -.55, z: .09, noInk: true, shadow: false }); gl.userData.billboard = true; gl.renderOrder = 4;
+    root.userData.update = (sec) => {
+      if (!up) { const a = swing; pend.rotation.z = (Math.sin(sec * 2.6) * .09 + Math.sin(sec * 1.3 + 1) * .04) * a; pend.rotation.x = Math.sin(sec * 1.9 + .5) * .05 * a; }
+      else { pend.rotation.z = Math.sin(sec * 2.6) * .06 * swing; }
+      if (Array.isArray(glint)) { const u = glint.map((t0) => sec - t0).find((v) => v >= 0 && v < .4); gl.visible = u != null; if (u != null) gl.scale.setScalar(.25 + Math.sin(u / .4 * Math.PI) * 1.0); }
+      else { gl.visible = glint > 0; gl.scale.setScalar(Math.max(.001, glint)); gl.rotation.z = 0; }
+    };
+    root.userData.update(0); return root;
+  },
+});
