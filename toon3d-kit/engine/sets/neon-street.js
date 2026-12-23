@@ -73,3 +73,28 @@ function shopFront(g, x, side, i, anims, { detail = true } = {}) {   // side -1 
   const [name, col, halo, fac, tint, kind] = SHOPS[i % SHOPS.length], r = rng(i * 7 + (side > 0 ? 50 : 3));
   const W = 6.4, Hh = 7 + Math.floor(r() * 4) * 2.2, z0 = side < 0 ? FAR : NEAR, f = group(g, { x, z: z0, ry: side < 0 ? 0 : Math.PI });   // local: facade face at z 0, the street at +z
   put(f, G.box(W, Hh, 1.0), toon(fac), { y: Hh / 2, z: -.5 });
+  put(f, G.box(W + .1, .3, 1.1), toon(0x1a1438), { y: Hh + .15, z: -.5 });   // cornice
+  put(f, G.plane(W - .6, Hh - 4.4), toon(0xffffff, { map: winTex(i * 3 + (side > 0 ? 9 : 1), fac === '#3a2470' ? '#2c1c5a' : '#1e2050') }), { y: 4.0 + (Hh - 4.4) / 2, z: .01, noInk: true });
+  // ground floor: the lit shop window, a door, a stall riser
+  const shop = put(f, G.plane(W - 2.2, 2.3), new THREE.MeshBasicMaterial({ map: shopTex(i, tint), toneMapped: false, color: 0xe8e0ff }), { x: -.6, y: 1.55, z: .02, noInk: true, shadow: false });
+  for (const [w, h, xx, y] of [[W - 2.0, .1, -.6, 2.75], [W - 2.0, .1, -.6, .38], [.1, 2.4, -.6 - (W - 2.2) / 2, 1.55], [.1, 2.4, -.6 + (W - 2.2) / 2, 1.55], [.06, 2.3, -.6, 1.55]]) put(f, G.box(w, h, .12), toon(0x16122e), { x: xx, y, z: .05 });
+  put(f, G.plane(1.0, 2.2), glow(0xffd8a8), { x: W / 2 - .85, y: 1.1, z: .02, noInk: true, shadow: false }); put(f, G.box(1.15, .1, .14), toon(0x16122e), { x: W / 2 - .85, y: 2.25, z: .05 });
+  put(f, G.box(W, .36, .1), toon(0x2a2050), { y: .18, z: .05 });
+  // awning on some
+  if (r() < .6) { const aw = group(f, { y: 3.0, z: .1 }); put(aw, G.box(W - 1.6, .05, 1.1), toon(0xffffff, { map: awningTex(['#e2463b', '#2f8f86', '#7a3ab0', '#f0b43a'][i % 4], '#f6ecd8') }), { x: -.6, z: .5, rx: .42 }); }
+  // the neon: a flat board over the shop, a vertical blade sticking out, or a tall vertical sign up the facade
+  const nm = (tex, o = {}) => { const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }); m.userData = { neon: true }; return m; };
+  const signs = [];
+  const flat = put(f, G.plane(W - 1.0, 1.1), nm(neonTex(name, col, halo, { border: halo })), { y: 3.75, z: .12, noInk: true, shadow: false }); signs.push(flat);
+  if (kind === 'blade') { const b = group(f, { x: W / 2 - .4, y: 6.0, z: .9 }); put(b, G.box(.12, 3.2, 1.3), toon(0x16122e), {}); for (const s of [-1, 1]) signs.push(put(b, G.plane(1.2, 3.1), nm(neonTex(name.split(' ')[0], col, halo, { vertical: true, w: 256, h: 768, border: halo })), { x: s * .065, ry: s * Math.PI / 2, noInk: true, shadow: false })); tubes(b, 0, 1.6, 0, .06, 1.3); }
+  if (kind === 'tall') signs.push(put(f, G.plane(1.3, Math.min(Hh - 5, 5.5)), nm(neonTex(name.replace(' ', ''), col, halo, { vertical: true, w: 256, h: 1024, border: halo })), { x: -W / 2 + 1.0, y: 4.6 + Math.min(Hh - 5, 5.5) / 2, z: .14, noInk: true, shadow: false }));
+  // little extras: a neon OPEN, an AC unit, a fire escape on tall ones
+  if (r() < .7) { const o = put(f, G.plane(.9, .4), nm(neonTex('OPEN', '#ff4f6a', '#ff9aa8', { w: 256, h: 112 })), { x: -.6 + (W - 2.2) / 2 - .6, y: 2.3, z: .04, noInk: true, shadow: false }); signs.push(o); const ph = r() * 9; anims.push((sec) => { o.material.opacity = Math.sin(sec * 7 + ph) > -.75 || Math.sin(sec * 23 + ph) > 0 ? 1 : .25; }); }
+  for (let k = 0; k < 2; k++) if (r() < .5) { put(f, G.box(.7, .45, .4), toon(0xb8bcd0), { x: -W / 2 + 1 + r() * (W - 2), y: 4.6 + k * 2.2, z: .2 }); }
+  if (Hh > 9 && detail) { const fe = group(f, { x: 1.2, z: .5 }); for (let k = 0; k < 3; k++) { put(fe, G.box(1.8, .04, .7), toon(0x2a2440), { y: 4.4 + k * 2.2 }); put(fe, G.box(1.8, .04, .04), toon(0x2a2440), { y: 5.2 + k * 2.2, z: .33 }); for (let j = 0; j < 7; j++) put(fe, G.box(.02, .8, .02), toon(0x2a2440), { x: -.85 + j * .28, y: 4.8 + k * 2.2, z: .33, noInk: true }); } }
+  // a coloured glow pool on the sidewalk under the sign
+  g.add(lightPool({ at: [x, .157, z0 + (side < 0 ? 1.4 : -1.4)], r: 2.2, sx: 1.4, sz: .6, color: parseInt(col.slice(1), 16), strength: .32 }));
+  return signs;
+}
+function tubes(b, x, y, z, r, len) { put(b, G.cyl(r * .3, r * .3, len, 6), toon(0x16122e), { x, y, z: z - len / 2, rx: Math.PI / 2 }); }
+
