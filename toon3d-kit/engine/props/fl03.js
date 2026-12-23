@@ -196,3 +196,28 @@ register('suspect-board', {
       x.fillStyle = '#16121c'; fit(x, d.name, w / 2, h * .54, w * .76, Math.round(h * .8), MARKER, '900');
       x.strokeStyle = '#e0202c'; x.lineWidth = 11; for (const [k, ry] of [[0, -.04], [1, .03]]) { x.beginPath(); x.ellipse(w / 2 + k * 6, h / 2 + k * 4, w * .5 - k * 6, h * .68 + k * 5, ry, k ? .4 : -.2, k ? 6.2 : 6.5); x.stroke(); }
     }, [[-.315, .01, BLUE], [.315, -.01, RED]], { pad: .12, shadow: true, key: d.name });   // pins in the card's end margins: the string never crosses the name
+    // 1-4 the photos (polaroids)
+    const PH = (name, at, sz, rot, pinC) => add('photo-' + name, at, sz, rot, (x, w, h) => photo(x, w, h, PHOTOS[name]), [[0, sz[1] / 2 - .03, pinC]]);
+    PH('face', [.3, .01], [.28, .33], .05, RED);
+    PH('lunch', [-.12, .0], [.26, .3], -.05, RED);
+    PH('office', [.2, -.32], [.25, .27], .06, BLUE);
+    PH('coffee', [.58, -.28], [.24, .28], -.07, RED);
+    // 5 the profile printout
+    add('profile', [-.52, -.14], [.36, .5], -.035, (x, w, h) => profilePage(x, w, h, { name: d.who, role: d.role }), [[-.12, .22, BLUE], [.12, .22, RED]], { key: d.who + d.role });
+    // 6-9 sticky notes
+    // notes sit at the edges; each pin goes in a top corner of the glue strip (the side the string leaves from), clear of the words
+    const N = d.notes, nAt = [[-.58, .33, .06, .075], [.57, .37, -.05, -.075], [-.13, -.33, .04, .075], [.6, .1, -.08, -.075]];
+    N.slice(0, 4).forEach((n, i) => add('note' + i, [nAt[i][0], nAt[i][1]], [.22, .22], nAt[i][2], (x, w, h) => stickyNote(x, w, h, n.col, n.t), [[nAt[i][3], .088, i % 2 ? BLUE : RED]], { pad: .04, key: JSON.stringify(n) }));
+    // Mia's red marker straight on the cork, in the gaps: question marks (their own layer: they appear with the last items, not before the board fills)
+    const doodle = put(board, G.plane(CW, CH), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: ctex(Math.round(CW * 700), Math.round(CH * 700), (x, W, H) => {
+      const M = (u, v) => [(u + CW / 2) * W / CW, (CH / 2 - v) * H / CH]; x.fillStyle = '#d81f2a'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (const [u, v, t, px, r2] of [[.085, -.09, '?!', 62, .15], [-.42, .16, '?', 58, -.2], [.42, -.06, '??', 44, .1], [-.27, -.44, '?', 40, .25]]) { const [cx, cy] = M(u, v); x.save(); x.translate(cx, cy); x.rotate(r2); x.font = `900 ${px}px ${MARKER}`; x.fillText(t, 0, 0); x.restore(); }
+    }, { key: 'fl03-doodles' }) }), { z: -.002, noInk: true, shadow: false });
+    // ---- the red string: zig-zag pin to pin, a slight sag, drawn on in order (canvas overlay above the paper, under the pin heads)
+    const P = (i, k = 0) => items[i]?.pins[k];
+    // strings run pin to pin and never across the big words. items: 0 header (pins L, R), 1 face, 2 lunch, 3 office, 4 coffee, 5 profile (pins L, R), 6 LUNCH??, 7 FROM WORK?, 8 TOMORROW 12PM, 9 WHY THE SMILEY
+    const path = [[P(6), P(0, 0)], [P(0, 1), P(1)], [P(1), P(2)], [P(2), P(5, 1)], [P(1), P(9)], [P(0, 1), P(7)], [P(8), P(3)], [P(3), P(4)], [P(1), P(4)]].filter(([a, b]) => a && b);
+    const segs = path.map(([a, b]) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), sag = .025 + len * .03, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag]; return { a, b, c, len }; });
+    const total = segs.reduce((s, q) => s + q.len, 0);
+    const SPX = 1100, SW = Math.round(CW * SPX), SH = Math.round(CH * SPX), cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; const sx = cv.getContext('2d');
+    const stex = new THREE.CanvasTexture(cv); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 8;
