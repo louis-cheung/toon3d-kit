@@ -221,3 +221,28 @@ register('suspect-board', {
     const total = segs.reduce((s, q) => s + q.len, 0);
     const SPX = 1100, SW = Math.round(CW * SPX), SH = Math.round(CH * SPX), cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; const sx = cv.getContext('2d');
     const stex = new THREE.CanvasTexture(cv); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 8;
+    const toPx = ([u, v]) => [(u + CW / 2) * SPX, (CH / 2 - v) * SPX];
+    const qpt = (q, t) => { const m = 1 - t; return [m * m * q.a[0] + 2 * m * t * q.c[0] + t * t * q.b[0], m * m * q.a[1] + 2 * m * t * q.c[1] + t * t * q.b[1]]; };
+    let lastS = -1;
+    const drawString = (k) => { const key = Math.round(k * 400); if (key === lastS) return; lastS = key; sx.clearRect(0, 0, SW, SH); sx.lineCap = sx.lineJoin = 'round';
+      let left = k * total; const runs = [];
+      for (const q of segs) { if (left <= 0) break; const f = Math.min(1, left / q.len); left -= q.len; const pts = []; for (let i = 0; i <= 28; i++) pts.push(toPx(qpt(q, f * i / 28))); runs.push(pts); }
+      const stroke = (wid, col, dx = 0, dy = 0) => { sx.strokeStyle = col; sx.lineWidth = wid; for (const pts of runs) { sx.beginPath(); pts.forEach(([u, v], i) => (i ? sx.lineTo(u + dx, v + dy) : sx.moveTo(u + dx, v + dy))); sx.stroke(); } };
+      stroke(stringW * SPX * 1.2, 'rgba(40,14,10,.32)', 6, 9);   // its drawn shadow on the cork
+      stroke(stringW * SPX + 6, INK); stroke(stringW * SPX, '#e3202e'); stroke(stringW * SPX * .25, 'rgba(255,160,160,.8)', -1, -2);   // ink, red, a thin sheen
+      stex.needsUpdate = true; };
+    const sm = new THREE.MeshToonMaterial({ color: 0xffffff, map: stex, transparent: true, alphaTest: .02, emissive: 0xffffff, emissiveMap: stex, emissiveIntensity: lift, gradientMap: toon(0xffffff).gradientMap });
+    put(board, G.plane(CW, CH), sm, { z: .004 + items.length * .0016 + .004, noInk: true, shadow: false });
+    // pin heads sit above the string: lift each item's pins over the string layer
+    const strZ = .004 + items.length * .0016 + .004;
+    items.forEach(({ g }) => g.children.forEach((c) => { if (c.isGroup) c.position.z = strZ - g.position.z + .002; }));
+    // ---- the easel
+    if (stand) {
+      const ew = toon(0xffffff, { map: woodTex('#c88a4c', 'fl03-easel') }), ed = toon(0xffffff, { map: woodTex('#8a5228', 'fl03-easel-d') });
+      const beam = (par, a, b, m, t = .05) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz), mesh = put(par, G.rbox(t, len, t * .8, .01), m, { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2 });
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize()); return mesh; };
+      // two front legs behind the board (lean space: the floor is at y -Y0), splayed out at the feet, poking up over the top; the shadow-side leg darker
+      for (const s2 of [-1, 1]) beam(lean, [s2 * .66, -Y0 - .02, -.07], [s2 * .4, BH / 2 + .14, -.07], s2 < 0 ? ew : ed);
+      beam(root, [0, BH / 2 + Y0 + .1, -.2], [0, -.01, -.75], ed);   // the back leg
+      put(lean, G.rbox(1.3, .05, .11, .012), ew, { y: -BH / 2 - .02, z: .03 });   // the ledge the board sits on
+      put(lean, G.box(1.24, .008, .004), glow(0xffe2b8), { y: -BH / 2 + .001, z: .087, noInk: true, shadow: false });
