@@ -246,3 +246,45 @@ register('suspect-board', {
       beam(root, [0, BH / 2 + Y0 + .1, -.2], [0, -.01, -.75], ed);   // the back leg
       put(lean, G.rbox(1.3, .05, .11, .012), ew, { y: -BH / 2 - .02, z: .03 });   // the ledge the board sits on
       put(lean, G.box(1.24, .008, .004), glow(0xffe2b8), { y: -BH / 2 + .001, z: .087, noInk: true, shadow: false });
+      put(lean, G.rbox(.6, .05, .05, .01), ed, { y: -.2, z: -.07 });   // a cross bar between the legs, behind the board
+      put(lean, G.rbox(.14, .07, .07, .012), ed, { y: BH / 2 + .03, z: -.04 });   // top clamp
+    }
+    // ---- animation: items pop in order with an overshoot, the string draws on
+    const n = items.length, dur = .3;
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];   // header, face, lunch, office, coffee, profile, notes
+    root.userData.update = (sec) => {
+      const pk = span(pop, sec);
+      order.forEach((idx, i) => { const it = items[idx]; if (!it) return; const s0 = i / Math.max(1, n - 1) * (1 - dur), k = pk >= 1 ? 1 : c01((pk - s0) / dur);
+        it.g.visible = k > 0; it.g.scale.setScalar(Math.max(.001, k >= 1 ? 1 : back(k))); });
+      doodle.visible = pk >= .85;
+      drawString(span(strings, sec));
+    };
+    root.userData.update(0); return root;
+  },
+});
+
+// =====================================================================================================================
+// house-key: a brass house key on a split ring with a pink heart keychain, for the flat cast's ball hand
+// =====================================================================================================================
+function keyShape() {   // key units: the bow is a circle R .24 at (0, 0), the blade runs down to y -.97, the teeth on the +x edge
+  const s = new THREE.Shape(), R = .24, aR = Math.atan2(-Math.sqrt(R * R - .1 * .1), .1), aL = Math.atan2(-Math.sqrt(R * R - .07 * .07), -.07);
+  s.moveTo(-.07, -Math.sqrt(R * R - .07 * .07)); s.lineTo(-.07, -.9); s.lineTo(-.02, -.97); s.lineTo(.1, -.9);
+  for (const [x, y] of [[.1, -.86], [.16, -.82], [.1, -.76], [.1, -.7], [.17, -.65], [.11, -.59], [.15, -.53], [.1, -.48], [.1, -.4]]) s.lineTo(x, y);
+  s.lineTo(.1, -Math.sqrt(R * R - .1 * .1)); s.absarc(0, 0, R, aR, aL + Math.PI * 2, false);
+  const h = new THREE.Path(); h.absarc(0, .085, .07, 0, Math.PI * 2, true); s.holes.push(h); return s;
+}
+function heartShape(r) { const s = new THREE.Shape(); s.moveTo(0, -r * .95); s.bezierCurveTo(-r * 1.6, r * .05, -r * .85, r * 1.25, 0, r * .45); s.bezierCurveTo(r * .85, r * 1.25, r * 1.6, r * .05, 0, -r * .95); return s; }
+/** a ShapeGeometry with its UVs normalised to the shape's bounding box, so a canvas drawn over the same box lines up */
+function shapeFace(shape, bb) { const g = new THREE.ShapeGeometry(shape, 24), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - bb[0]) / (bb[2] - bb[0]), (p.getY(i) - bb[1]) / (bb[3] - bb[1])); uv.needsUpdate = true; return g; }
+const KEY_BB = [-.26, -1.0, .26, .26];
+function keyFaceTex(mirror) {   // painted brass: a darker shadow shape down the +x side, a groove down the blade, hard white highlight streaks on the bow and blade
+  return ctex(256, 640, (x, w, h) => {
+    const X = (u) => (mirror ? (KEY_BB[2] - u) : (u - KEY_BB[0])) / (KEY_BB[2] - KEY_BB[0]) * w, Y = (v) => (KEY_BB[3] - v) / (KEY_BB[3] - KEY_BB[1]) * h;
+    x.fillStyle = '#f0b93c'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#c4861c'; x.beginPath(); x.moveTo(X(.03), Y(.26)); x.lineTo(X(.3), Y(.26)); x.lineTo(X(.3), Y(-1)); x.lineTo(X(.04), Y(-1)); x.lineTo(X(.04), Y(-.3)); x.quadraticCurveTo(X(.2), Y(-.1), X(.03), Y(.26)); x.fill();   // shadow side
+    x.strokeStyle = '#9a6412'; x.lineWidth = 7; x.beginPath(); x.moveTo(X(.0), Y(-.3)); x.lineTo(X(.0), Y(-.86)); x.stroke();   // the groove
+    x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.lineWidth = 10; x.beginPath(); x.arc(X(0), Y(0), w * .33, Math.PI * 1.05, Math.PI * 1.4); x.stroke();
+    x.lineWidth = 7; x.beginPath(); x.moveTo(X(-.045), Y(-.32)); x.lineTo(X(-.045), Y(-.6)); x.stroke();
+    x.fillStyle = 'rgba(29,19,36,.5)'; x.beginPath(); x.arc(X(0), Y(-.12), 9, 0, 7); x.fill();   // a stamped dot
+  }, { key: 'fl03-keyface' + (mirror ? 'm' : '') });
