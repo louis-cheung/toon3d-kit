@@ -288,3 +288,28 @@ function keyFaceTex(mirror) {   // painted brass: a darker shadow shape down the
     x.lineWidth = 7; x.beginPath(); x.moveTo(X(-.045), Y(-.32)); x.lineTo(X(-.045), Y(-.6)); x.stroke();
     x.fillStyle = 'rgba(29,19,36,.5)'; x.beginPath(); x.arc(X(0), Y(-.12), 9, 0, 7); x.fill();   // a stamped dot
   }, { key: 'fl03-keyface' + (mirror ? 'm' : '') });
+}
+register('house-key', {
+  tags: ['key', 'house-key', 'keys', 'keychain', 'door', 'apartment', 'hand', 'dating', 'red-flag-tea', 'fastlane'], aliases: ['door-key', 'spare-key', 'keyring'],
+  desc: "A single brass house key on a silver split ring with a pink heart keychain (Red Flag Tea FL-03: Tyler's own key to their place). Oversized a little so it reads at phone size in a medium shot (about 20 cm long, the cast's phones are 20 to 26 cm). Made for the flat cast's ball hand: attach { cast, hand: 'holdR' } (or 'holdL'; that anchor stays upright) with at [0, 0, .02]. Origin = the centre of the ball hand. hold 'dangle' (default): the ring is hooked in the fingers, the key and the heart hang below the hand and swing a little; hold 'up': the key is pinched in the fist, blade pointing up over the hand, the ring and heart hang below. Brass with a painted shadow side and hard white highlights, a glossy heart with a highlight. glint: a white star flash on the blade.",
+  opts: { hold: "'dangle' (key hangs below the hand, default) | 'up' (blade pointing up out of the fist)", size: 'scale (1 = a 20 cm key)', glint: '0..1 = a white star glint on the blade at that strength (0 = none), or [sec, ...] = it flashes at those seconds (.4 s each)',
+    swing: 'how much it swings while hanging (1; 0 = still)', tag: "heart colour ('#ff4fa3'), or false = no keychain", turn: 'rad, turns the key and tag about the vertical (.25) so the ring reads' },
+  inkWidth: .0028,
+  build: ({ hold = 'dangle', size = 1, glint = 0, swing = 1, tag = '#ff4fa3', turn = .25 } = {}) => {
+    const root = new THREE.Group(), U = .2 / 1.23 * size, g = group(root, { s: U }), up = hold === 'up';
+    const pend = group(g), sw = group(pend, { ry: turn });
+    // the ring: hooked in the hand (dangle) or hanging under the fist (up)
+    const ringY = up ? -.46 : -.62, ring = put(pend, G.torus(.2, .022, 40), toonGloss(0xd9dee8, { gloss: 1.1 }), { y: ringY, ry: 1.15 });
+    // the key: an extruded brass blank, painted faces front and back
+    const sh = keyShape(), kb = group(up ? g : sw, up ? { x: .02, y: .33, rz: Math.PI - .08 } : { x: -.05, y: ringY - .2 - .085, rz: -.14 });
+    put(kb, new THREE.ExtrudeGeometry(sh, { depth: .045, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 24 }), toon(0xc4861c), { z: -.0225 });
+    put(kb, shapeFace(sh, KEY_BB), toon(0xffffff, { map: keyFaceTex(false), emissive: 0xffffff, emissiveMap: keyFaceTex(false), emissiveIntensity: .25 }), { z: .0355, noInk: true, shadow: false });
+    put(kb, shapeFace(sh, KEY_BB), toon(0xffffff, { map: keyFaceTex(true), side: THREE.BackSide }), { z: -.0355, noInk: true, shadow: false });
+    // the heart keychain on a short chain off the ring's bottom
+    if (tag) { const hg = group(sw, { x: up ? 0 : .1, y: ringY - .2, rz: up ? 0 : .55 });
+      for (let i = 0; i < 2; i++) put(hg, G.torus(.035, .011, 14), toonGloss(0xd9dee8), { y: -.04 - i * .065, ry: i % 2 ? Math.PI / 2 : 0 });
+      const hs = heartShape(.2), hcol = new THREE.Color(tag);
+      const heart = group(hg, { y: -.32 }); put(heart, new THREE.ExtrudeGeometry(hs, { depth: .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 3, curveSegments: 24 }), toonGloss(hcol.getHex(), { gloss: 1.2, cut: .94 }), { z: -.03 });
+      // painted shading on the heart's face (a canvas over the shape): a darker crescent down the shadow side (right), a hard white streak on the upper left lobe
+      const hbb = [-.33, -.2, .33, .26], H2 = (u, v, W, H) => [(u - hbb[0]) / (hbb[2] - hbb[0]) * W, (hbb[3] - v) / (hbb[3] - hbb[1]) * H];
+      const ht = ctex(256, 180, (x, W, H) => { const P = (u, v) => H2(u, v, W, H), base = '#' + hcol.getHexString(), dk = '#' + hcol.clone().multiplyScalar(.68).getHexString();
