@@ -96,3 +96,28 @@ function profilePage(x, w, h, o) {
   x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 5; for (let k = 0; k < 3; k++) { x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(i * w / 20, h * (.05 + k * .055) + Math.sin(i * .9 + k) * 8); x.stroke(); }
   const ar = w * .2, ax = w * .27, ay = h * .2;   // the round avatar overlapping the band
   x.fillStyle = '#ffd1e4'; x.beginPath(); x.arc(ax, ay, ar, 0, 7); x.fill(); x.save(); x.beginPath(); x.arc(ax, ay, ar, 0, 7); x.clip(); girlHead(x, ax - ar * .1, ay + ar * .12, ar * .62); x.restore();
+  x.lineWidth = 8; x.strokeStyle = '#ffffff'; x.beginPath(); x.arc(ax, ay, ar, 0, 7); x.stroke(); x.lineWidth = 5; x.strokeStyle = INK; x.beginPath(); x.arc(ax, ay, ar + 5, 0, 7); x.stroke();
+  x.fillStyle = INK; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `900 ${Math.round(w * .135)}px ${PRINT}`; x.fillText(o.name, w * .08, h * .42, w * .86);
+  // the job line, highlighted in yellow marker by Mia
+  x.font = `bold ${Math.round(w * .1)}px ${PRINT}`; const tw = x.measureText(o.role).width;
+  x.fillStyle = 'rgba(255,226,60,.85)'; x.save(); x.translate(w * .06, h * .52); x.rotate(-.02); rr(x, 0, -w * .07, tw + w * .06, w * .14, 8); x.fill(); x.restore();
+  x.fillStyle = '#3d3450'; x.fillText(o.role, w * .08, h * .525, w * .84);
+  x.fillStyle = '#c9c1cf'; for (let i = 0; i < 6; i++) rr(x, w * .08, h * (.62 + i * .055), w * (.84 - (i % 3) * .18), h * .025, 6), x.fill();
+  // Mia's red marker: a ring round a line and an arrow
+  x.strokeStyle = '#d81f2a'; x.lineWidth = 7; x.beginPath(); x.ellipse(w * .44, h * .73, w * .44, h * .05, -.03, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(w * .9, h * .9); x.quadraticCurveTo(w * .98, h * .82, w * .9, h * .77); x.stroke(); x.beginPath(); x.moveTo(w * .86, h * .79); x.lineTo(w * .9, h * .77); x.lineTo(w * .91, h * .82); x.stroke();
+  x.lineWidth = 6; x.strokeStyle = INK; x.strokeRect(0, 0, w, h);
+  x.fillStyle = 'rgba(80,60,90,.14)'; x.fillRect(w - 16, 4, 12, h - 8); x.fillRect(4, h - 14, w - 8, 10);   // shadow side of the sheet
+}
+/** a sticky note: flat top (the glue strip), the bottom edge curling up with a drawn shadow and a lighter curl */
+function stickyNote(x, w, h, col, lines) {
+  const dark = { '#ffe36a': '#e6c23a', '#ff9ec7': '#e8789f', '#9ff0c0': '#6fcf98', '#8fd0ff': '#5fa8e0' }[col] || 'rgba(0,0,0,.15)';
+  x.fillStyle = col; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0); x.lineTo(w, h * .86); x.quadraticCurveTo(w * .55, h * .98, w * .1, h); x.lineTo(0, h * .9); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, 0, w, h * .12);   // glue strip sheen
+  x.fillStyle = dark; x.beginPath(); x.moveTo(w, h * .7); x.lineTo(w, h * .86); x.quadraticCurveTo(w * .55, h * .98, w * .1, h); x.quadraticCurveTo(w * .55, h * .9, w, h * .7); x.fill();   // the curl's shadow side
+  x.lineWidth = 6; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0); x.lineTo(w, h * .86); x.quadraticCurveTo(w * .55, h * .98, w * .1, h); x.lineTo(0, h * .9); x.closePath(); x.stroke();
+  x.fillStyle = INK; const n = lines.length, big = lines.map((l) => (typeof l === 'object' ? l : { t: l, s: 1 }));
+  const tot = big.reduce((s, l) => s + l.s, 0), lh = Math.min(h * .62 / tot, h * .36);   // the words sit below the glue strip, clear of the pin
+  let y = h * .56 - (tot * lh) / 2 + (big[0].s * lh) / 2;
+  big.forEach((l, i) => { fit(x, l.t, w / 2, y, w * .84, Math.round(lh * .92 * l.s), MARKER, '900'); if (i < n - 1) y += (l.s + big[i + 1].s) * lh / 2; });
+}
