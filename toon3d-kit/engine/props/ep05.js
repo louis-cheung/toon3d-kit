@@ -40,3 +40,28 @@ function sparkles(parent, { n = 7, box = [.4, .5, .4], y0 = 0, size = .07, seed 
   f(0); return f;
 }
 
+// =====================================================================================================
+// Planar reflection (wet roads, polished floors). Same maths as three's Reflector (not shipped in lib/addons), plus a
+// downward smear and a ripple so a wet street reads painted, and a fresnel so it is strongest at grazing angles.
+// =====================================================================================================
+const REF_V = `uniform mat4 texM; varying vec4 vUv; varying vec2 vL; varying vec3 vW;
+  void main(){ vUv = texM * vec4(position, 1.); vL = position.xy; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const REF_F = `uniform sampler2D tMap; uniform sampler2D tMask; uniform vec3 tint; uniform float opacity, ripple, smear, time, fres, useMask, maskLo; uniform vec2 size;
+  varying vec4 vUv; varying vec2 vL; varying vec3 vW;
+  void main(){
+    vec4 uv = vUv;
+    float wob = sin(vL.x * 5.3 + time * 1.4) * .6 + sin(vL.y * 9.1 - time * 1.1 + vL.x * 1.7) * .4;
+    uv.x += wob * ripple * uv.w;
+    vec3 c = vec3(0.); float tot = 0.;
+    for (int i = 0; i < 7; i++) { float k = float(i) / 6.; float wt = 1. - k * .75; c += texture2DProj(tMap, uv + vec4(0., (k - .15) * smear * uv.w, 0., 0.)).rgb * wt; tot += wt; }
+    c /= tot;
+    vec3 V = normalize(cameraPosition - vW); float f = mix(1., .35 + .65 * pow(1. - abs(V.y), 1.6), fres);
+    float m = 1.; if (useMask > .5) m = mix(maskLo, 1., texture2D(tMask, vL / size + .5).r);
+    gl_FragColor = vec4(c * tint, clamp(opacity * f * m, 0., 1.));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+/**
+ * A horizontal mirror w x d metres (local origin at its centre, lying flat, facing +y). Put it 2-3 mm above the floor it glazes.
+ * o: { opacity (.45), tint (0xffffff), res (.5 of the frame), ripple (0: screen-space wobble, wet .004), smear (0: downward streak, wet .05),
+ *      fres (0..1, how much more it shows at grazing angles, .6), mask (a canvas texture: white = full reflection, black = maskLo), maskLo (.35) }
