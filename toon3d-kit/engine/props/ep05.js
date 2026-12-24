@@ -140,3 +140,28 @@ register('champagne-bottle', { inkWidth: .006,
       for (let i = 0; i < 4; i++) { const s = put(b, G.sph(.012 + i * .004, 10, 8), mm, { y: .35 + i * .018, noInk: true, shadow: false }); M.push(s); }
       anims.push((sec) => M.forEach((s, i) => { s.position.x = Math.sin(sec * 1.6 + i) * .006 * i; s.position.y = .35 + ((i * .018 + sec * .02) % .07); })); }
     if (pour) {
+      g.rotation.z = -(typeof pour === 'number' ? pour : 2.0);   // neck tips down toward +x
+      const st = new THREE.Group(); g.add(st);
+      const liq = new THREE.MeshBasicMaterial({ color: 0xf6dd88, transparent: true, opacity: .82, toneMapped: false });
+      put(st, G.cyl(.004, .006, pourLen, 8), liq, { y: -pourLen / 2, noInk: true, shadow: false });
+      const drops = []; for (let i = 0; i < 4; i++) drops.push(put(st, G.sph(.006, 8, 6), liq, { noInk: true, shadow: false }));
+      const mouth = new THREE.Vector3();
+      g.userData.update = (sec) => { anims.forEach((f) => f(sec)); g.updateWorldMatrix(true, false); mouth.set(.0, .345 * size, 0).applyMatrix4(g.matrixWorld);
+        const inv = g.matrixWorld.clone().invert(); st.position.copy(mouth.clone().applyMatrix4(inv)); g.getWorldQuaternion(_q); st.quaternion.copy(_q.invert());
+        drops.forEach((d, i) => { d.position.set(Math.sin(i * 2.1) * .006, -((sec * 1.4 + i * .25) % 1) * pourLen, 0); }); };
+    }
+    if (sparkle) anims.push(sparkles(g, { n: 6, box: [.26, .42, .26], y0: .02, size: .06, seed: 5 }));
+    if (!g.userData.update) g.userData.update = (sec) => anims.forEach((f) => f(sec));
+    g.userData.grip = { body: [0, .1 * size, 0], neck: [0, .29 * size, 0], mouth: [0, .345 * size, 0] };
+    return g;
+  } });
+
+// =====================================================================================================
+// champagne-flute
+// =====================================================================================================
+register('champagne-flute', { inkWidth: .004,
+  tags: ['champagne', 'flute', 'glass', 'drink', 'toast', 'restaurant', 'luxury', 'ep05'], aliases: ['flute'],
+  desc: 'A tall champagne flute (0.23 m): clear glass with a hard highlight, a thin stem, pale gold champagne with bubbles that rise (animated). Origin at the foot. Hold it by the stem: attach {cast, hand} with at [0, -.07, 0].',
+  opts: { fill: '0..1 champagne level (.7)', bubbles: 'false = still', clink: 'sec: a tiny sparkle at the rim (a toast)' },
+  build: ({ fill = .7, bubbles = true, clink = null } = {}) => {
+    const g = new THREE.Group(), gl = glassM();
