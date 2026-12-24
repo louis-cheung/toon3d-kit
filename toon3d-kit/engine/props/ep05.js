@@ -165,3 +165,28 @@ register('champagne-flute', { inkWidth: .004,
   opts: { fill: '0..1 champagne level (.7)', bubbles: 'false = still', clink: 'sec: a tiny sparkle at the rim (a toast)' },
   build: ({ fill = .7, bubbles = true, clink = null } = {}) => {
     const g = new THREE.Group(), gl = glassM();
+    put(g, G.cyl(.034, .036, .006, 24), gl, { y: .003 }); put(g, G.cyl(.0045, .0045, .095, 8), gl, { y: .05, noInk: true });
+    const bowl = [[.006, .098], [.016, .11], [.024, .14], [.027, .19], [.028, .232]]; put(g, new THREE.LatheGeometry(bowl.map(([r, y]) => new THREE.Vector2(r, y)), 24), gl, {});
+    const B = [];
+    if (fill > 0) { const top = .105 + .12 * fill; const pr = bowl.filter(([, y]) => y < top).map(([r, y]) => [r * .88, y]); pr.push([.025 * .88, top], [0, top]); pr.unshift([0, .1]);
+      put(g, new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 20), new THREE.MeshBasicMaterial({ color: 0xf3d77a, transparent: true, opacity: .85, toneMapped: false }), { noInk: true, shadow: false });
+      if (bubbles) { const bm = glow(0xfffbe8); for (let i = 0; i < 6; i++) B.push(put(g, G.sph(.0028, 6, 4), bm, { noInk: true, shadow: false })); }
+      g.userData.top = top; }
+    streak(g, .004, .1, { x: -.016, y: .17, z: .02, ry: -.7 });
+    const sp = clink != null ? sparkles(g, { n: 3, box: [.08, .03, .08], y0: .23, size: .07, seed: 8 }) : null;
+    g.userData.update = (sec) => { B.forEach((b, i) => { const u = (sec * .6 + i / 6) % 1; b.position.set(Math.sin(i * 2.4) * .01, .11 + u * ((g.userData.top || .19) - .115), Math.cos(i * 2.4) * .01); });
+      if (sp) { const k = c01(1 - Math.abs(sec - clink) / .35); sp(sec * 3); g.children.forEach((c) => { if (c.isSprite) c.scale.multiplyScalar(k); }); } };
+    g.userData.update(0); return g;
+  } });
+
+// =====================================================================================================
+// champagne-cart (gueridon)
+// =====================================================================================================
+function clothTex() {
+  return ctex(512, 256, (x, w, h) => {
+    x.fillStyle = '#fbf8f0'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 12; i++) { const gx = i * w / 12; const gr = x.createLinearGradient(gx, 0, gx + w / 12, 0); gr.addColorStop(0, 'rgba(160,150,190,.18)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(160,150,190,.12)'); x.fillStyle = gr; x.fillRect(gx, 0, w / 12, h); }   // soft folds
+    x.fillStyle = '#d9a441'; x.fillRect(0, h - 40, w, 10); x.fillRect(0, h - 22, w, 4);   // gold embroidered band
+    x.fillStyle = '#c99a2e'; for (let X = 8; X < w; X += 24) { x.beginPath(); x.arc(X, h - 52, 5, 0, 7); x.fill(); }
+    x.fillStyle = '#d9a441'; x.fillRect(0, 6, w, 5);
+  }, { key: 'ep05cloth' });

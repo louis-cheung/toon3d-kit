@@ -18,3 +18,8 @@ export function verb(name, o = {}) { return { verb: name, by: 0, at: 0, ...o }; 
  *  cam('follow-behind', { on: 'ETHAN' }), cam('ots', { with: 'MIA', on: 'MAX' }), cam('drone-drop', { on: 0, at: [0, 1.4] }).
  *  Use it as a shot's cam or a cut's cam. A bare string (cam: 'orbit') works too when the set has no camera of that name. */
 export function cam(name, o = {}) { return { lib: name, ...o }; }
+
+/** The second to cut on inside a physical action (2026-12-24, CAMERA.md 3): cutOn(act) is the moment the move is fastest, so the
+ *  eye carries it across the cut and both cameras hold the same movement. act: an entry of shot.acts, or [t0, t1]; q: how far in (0 to 1, .35).
+ *  Never use it on a hand-off or a contact: those stay whole in one frame (tools/shot_lint.py SPLIT). */
+export function cutOn(act, q = .35) { const [a, b] = Array.isArray(act) ? act : [act.at, act.at + (act.dur ?? 1)]; return Math.round((a + (b - a) * q) * 1000) / 1000; }
