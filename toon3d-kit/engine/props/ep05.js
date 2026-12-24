@@ -115,3 +115,28 @@ function labelTex(text) {
   }, { key: 'champLabel' + text });
 }
 const BOT_PROFILE = [[0, 0], [.044, 0], [.047, .006], [.047, .19], [.044, .215], [.033, .245], [.021, .27], [.0165, .285], [.0165, .325], [.019, .33], [.019, .34], [0, .34]];
+const FOIL_PROFILE = [[.0215, .262], [.018, .28], [.0185, .325], [.021, .33], [.021, .347], [.012, .352], [0, .352]];
+function lathe(pts, s = 1, seg = 28) { return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * s, y * s)), seg); }
+
+register('champagne-bottle', { inkWidth: .006,
+  tags: ['champagne', 'bottle', 'drink', 'luxury', 'gold', 'restaurant', 'rich', 'rich-system', 'ep05'], aliases: ['royal-reserve', 'gold-bottle'],
+  desc: 'A $90K champagne bottle: deep green glossy glass, gold foil over the neck and cork, a cream label with a gold crown and ROYAL RESERVE in red serif type (made-up), a gold neck band, a hard white highlight streak down the body. 0.34 m tall (size scales), origin at the base centre, label faces +z. Grip points: body y .10 (attach {cast, hand} with at [0, -.10*size, 0]), neck y .29. open: the foil torn back, no cork, a curl of cold mist at the mouth. pour: tilts it neck-down toward +x and runs a pale gold stream straight down (world) from the mouth, with drops. sparkle: twinkling stars round it. Reads in a hand, on the cart and poking out of an open delivery-bag.',
+  opts: { size: 'scale (1 = 0.34 m)', open: 'true = foil torn, cork out, mist at the mouth', pour: 'true = tilt neck-down toward +x and pour a stream (or a number: the tilt in rad, 2.0)', pourLen: 'stream length m (.3)', label: "label text ('ROYAL RESERVE')", glass: 'bottle colour (deep green 0x1d5a3c)', sparkle: 'true = twinkling stars round it', mist: 'false = no mist when open' },
+  build: ({ size = 1, open = false, pour = false, pourLen = .3, label = 'ROYAL RESERVE', glass = 0x1d5a3c, sparkle = false, mist = true } = {}) => {
+    const g = new THREE.Group(), b = group(g, { s: size }), anims = [];
+    put(b, lathe(BOT_PROFILE), toonGloss(glass, { cut: .88, gloss: 1.3 }), {});
+    if (!open) put(b, lathe(FOIL_PROFILE), goldM(), {});
+    else { put(b, lathe(FOIL_PROFILE.slice(0, 3).concat([[.0185, .3], [0, .3]])), goldM(), {}); put(b, G.torus(.0175, .004, 16), toonGloss(glass, { cut: .88 }), { y: .34, rx: Math.PI / 2, noInk: true });
+      put(b, G.cyl(.0165, .0165, .002, 16), toon(0xf6e7a8), { y: .337, noInk: true }); }   // the gold liquid at the mouth
+    put(b, G.cyl(.0215, .0225, .016, 24, 1), goldM(), { y: .248 });   // neck band
+    // the label: a curved patch on the front of the body
+    const lab = new THREE.CylinderGeometry(.0478, .0478, .1, 32, 1, true, -1.05, 2.1);
+    put(b, lab, toon(0xffffff, { map: labelTex(label) }), { y: .105, noInk: true });
+    // a small gold neck label (crest)
+    const neck = new THREE.CylinderGeometry(.034, .04, .024, 24, 1, true, -.8, 1.6); put(b, neck, toonGloss(0xc99a2e, { cut: .9 }), { y: .232, noInk: true });
+    // highlight streaks (glossy glass)
+    streak(b, .008, .16, { x: -.03, y: .1, z: .036, ry: -.75 }); streak(b, .004, .05, { x: -.012, y: .3, z: .015, ry: -.6, opacity: .7 });
+    if (open && mist) { const M = []; const mm = new THREE.MeshBasicMaterial({ color: 0xf2f6ff, transparent: true, opacity: .55, depthWrite: false });
+      for (let i = 0; i < 4; i++) { const s = put(b, G.sph(.012 + i * .004, 10, 8), mm, { y: .35 + i * .018, noInk: true, shadow: false }); M.push(s); }
+      anims.push((sec) => M.forEach((s, i) => { s.position.x = Math.sin(sec * 1.6 + i) * .006 * i; s.position.y = .35 + ((i * .018 + sec * .02) % .07); })); }
+    if (pour) {
