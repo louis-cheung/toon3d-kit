@@ -100,25 +100,17 @@ if __name__ == '__main__':
         g = load(ep)
         if g.get('sha') != sha(ep): raise SystemExit('Not recorded: tools/review.py has not run on this version of the episode file.')
     if A.scores:
-        g = load(A.episode)
-        if g.get('sha') != sha(A.episode): raise SystemExit('Scores not recorded: tools/review.py has not run on this version of the episode file.')
-        if len(A.scores) < VERIFIERS: raise SystemExit(f'Scores not recorded: RULES 20 needs {VERIFIERS} fresh verifiers, one --scores each (got {len(A.scores)}).')
-        sets = [parse_scores(t) for t in A.scores]; med = {k: statistics.median_low([x[k] for x in sets]) for k in AREAS}
-        blocking, pending = A.blocking, []
-        if A.blocked_shots is not None:
-            if not is_trial(A.episode): raise SystemExit('--blocked-shots is for trials only (META trial: true). Real episodes use --blocking.')
-            now = sorted({x.strip() for x in A.blocked_shots.split(',') if x.strip()})
-            hp = hist_path(A.episode); hist = json.loads(hp.read_text()) if hp.exists() else []
-            prev = set(hist[-1]['blocked']) if hist else None
-            twice = [x for x in now if prev is not None and x in prev]
-            blocking = len(twice); pending = [x for x in now if prev is None and x not in twice]
-            hist.append({'round': len(hist) + 1, 'blocked': now, 'at': time.strftime('%Y-%m-%d %H:%M')}); hp.write_text(json.dumps(hist, indent=1))
-            print(f"trial round {len(hist)}: blocked now {now or 'none'}; blocked two rounds in a row: {twice or 'none'}")
-        elif is_trial(A.episode): raise SystemExit('This is a trial (META trial: true): record blockers with --blocked-shots 0a,3b (empty string for none).')
-        g.update(scores=med, scoreSets=sets, blocking=blocking, trialPending=pending, scoredAt=time.strftime('%Y-%m-%d %H:%M')); path(A.episode).write_text(json.dumps(g, indent=1))
-        print('median: ' + ' | '.join(f'{k} {med[k]}' for k in AREAS))
-        low = [f'{k} {med[k]}' for k in AREAS if med[k] < MIN]
-        if low: print(f"note: median under {MIN} ({', '.join(low)}); recorded, not blocking. Only blocking fixes shut the gate.")
-    why = problems(A.episode)
-    print('GATE OPEN: the render may run.' if not why else 'GATE SHUT:\n' + '\n'.join('  - ' + w for w in why))
-    sys.exit(1 if why else 0)
+        sets = [parse(t, AREAS, '--scores') for t in A.scores]; med = report(sets, AREAS); b, pend = blockers(ep, A, 'still')
+        g.update(scores=med, scoreSets=sets, blocking=b, trialPending=pend, scoredAt=time.strftime('%Y-%m-%d %H:%M')); g.pop('motion', None)
+        path(ep).write_text(json.dumps(g, indent=1))
+    if A.motion:
+        if problems(ep): raise SystemExit('Not recorded: the render gate is not open for this episode file, so no cut of it can be reviewed yet.')
+        if not A.cut or not pathlib.Path(A.cut).exists(): raise SystemExit('--motion needs --cut <the MP4 the motion reviewer saw>.')
+        if pathlib.Path(A.cut).stat().st_mtime < newest_source(ep): raise SystemExit(f'Not recorded: {A.cut} is older than the episode file. Render it again, then review.')
+        sets = [parse(t, MOTION, '--motion') for t in A.motion]; med = report(sets, MOTION); b, pend = blockers(ep, A, 'motion')
+        g['motion'] = {'scores': med, 'scoreSets': sets, 'blocking': b, 'trialPending': pend, 'cut': str(pathlib.Path(A.cut).resolve()), 'cutId': cut_id(A.cut), 'at': time.strftime('%Y-%m-%d %H:%M')}
+        path(ep).write_text(json.dumps(g, indent=1))
+    why, cwhy = problems(ep), cut_problems(ep)
+    print('RENDER GATE OPEN: the render may run.' if not why else 'RENDER GATE SHUT:\n' + '\n'.join('  - ' + w for w in why))
+    if not why: print('CUT PASSED: it may go to Louis.' if not cwhy else 'CUT NOT PASSED:\n' + '\n'.join('  - ' + w for w in cwhy))
+    sys.exit(1 if (cwhy if A.deliver else why) else 0)

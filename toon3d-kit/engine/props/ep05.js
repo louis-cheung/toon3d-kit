@@ -65,3 +65,28 @@ const REF_F = `uniform sampler2D tMap; uniform sampler2D tMask; uniform vec3 tin
  * A horizontal mirror w x d metres (local origin at its centre, lying flat, facing +y). Put it 2-3 mm above the floor it glazes.
  * o: { opacity (.45), tint (0xffffff), res (.5 of the frame), ripple (0: screen-space wobble, wet .004), smear (0: downward streak, wet .05),
  *      fres (0..1, how much more it shows at grazing angles, .6), mask (a canvas texture: white = full reflection, black = maskLo), maskLo (.35) }
+ * Returns a Group (its mesh renders the scene from the mirrored camera every frame; mesh.userData.reflector = true).
+ */
+export function planarReflector(w, d, o = {}) {
+  const g = new THREE.Group();
+  const rt = new THREE.WebGLRenderTarget(64, 64); rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const U = { tMap: { value: rt.texture }, tMask: { value: o.mask || null }, texM: { value: new THREE.Matrix4() }, tint: { value: new THREE.Color(hex(o.tint ?? 0xffffff)) },
+    opacity: { value: o.opacity ?? .45 }, ripple: { value: o.ripple ?? 0 }, smear: { value: o.smear ?? 0 }, time: { value: 0 }, fres: { value: o.fres ?? .6 },
+    useMask: { value: o.mask ? 1 : 0 }, maskLo: { value: o.maskLo ?? .35 }, size: { value: new THREE.Vector2(w, d) } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: REF_V, fragmentShader: REF_F, transparent: true, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 1;
+  mesh.castShadow = false; mesh.receiveShadow = false; mesh.userData.noInk = true; mesh.userData.reflector = true; g.add(mesh);
+  const vcam = new THREE.PerspectiveCamera(), plane = new THREE.Plane(), N = new THREE.Vector3(), RP = new THREE.Vector3(), CP = new THREE.Vector3(), RM = new THREE.Matrix4(),
+    LA = new THREE.Vector3(), clip = new THREE.Vector4(), view = new THREE.Vector3(), tgt = new THREE.Vector3(), q = new THREE.Vector4(), sz = new THREE.Vector2();
+  const res = o.res ?? .5; let busy = false;
+  mesh.onBeforeRender = (r, scene, camera) => {
+    if (busy || scene.overrideMaterial || !camera.isPerspectiveCamera) return;
+    RP.setFromMatrixPosition(mesh.matrixWorld); CP.setFromMatrixPosition(camera.matrixWorld); RM.extractRotation(mesh.matrixWorld);
+    N.set(0, 0, 1).applyMatrix4(RM); view.subVectors(RP, CP); if (view.dot(N) > 0) return;
+    view.reflect(N).negate(); view.add(RP);
+    RM.extractRotation(camera.matrixWorld); LA.set(0, 0, -1).applyMatrix4(RM); LA.add(CP);
+    tgt.subVectors(RP, LA); tgt.reflect(N).negate(); tgt.add(RP);
+    vcam.position.copy(view); vcam.up.set(0, 1, 0).applyMatrix4(RM).reflect(N); vcam.lookAt(tgt); vcam.far = camera.far; vcam.updateMatrixWorld(); vcam.projectionMatrix.copy(camera.projectionMatrix);
+    U.texM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse).multiply(mesh.matrixWorld);
+    plane.setFromNormalAndCoplanarPoint(N, RP).applyMatrix4(vcam.matrixWorldInverse);
+    clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = vcam.projectionMatrix.elements;
