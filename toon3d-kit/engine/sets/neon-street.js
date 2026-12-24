@@ -98,3 +98,28 @@ function shopFront(g, x, side, i, anims, { detail = true } = {}) {   // side -1 
 }
 function tubes(b, x, y, z, r, len) { put(b, G.cyl(r * .3, r * .3, len, 6), toon(0x16122e), { x, y, z: z - len / 2, rx: Math.PI / 2 }); }
 
+register('neon-street', {
+  kind: 'set', tags: ['street', 'city', 'night', 'neon', 'wet', 'rain', 'road', 'bike', 'exterior', 'reflection', 'rich-system', 'ep05'], aliases: ['wet-neon-street', 'night-city-street'],
+  desc: 'A wet night city street full of made-up neon (LUCKY NOODLE, KARAOKE, HOTEL LUNA, 24H LAUNDRY, DUMPLINGS, ARCADE, BAR, DONUTS, PIZZA, TATTOO, NOODLE BAR). The road runs along x, dressed from x -36 to 36 (72 m, enough for a 40 m bike track). Far shopfronts along z -10 (lit shop windows, awnings, flat neon boards, vertical blade signs and tall vertical signs, fire escapes, lit upper windows), far sidewalk z -10..-6.6, the road z -6.6..3 (two lanes, yellow centre dashes at z -1.8), near sidewalk z 3..6.6, near shopfronts along z 6.6 facing the road. ' +
+    'The road is a REAL mirror (planarReflector): every sign, lamp, car and the bike reflect on it, smeared downward and rippling, brighter in puddles and the gutters. Street lamps every 12 m on both kerbs with visible beams and pools; festoon lights strung across the street; parked cars on the far kerb; a steaming manhole; near-kerb posts (parking meters, a hydrant, low flower boxes, bins, lamp posts) that sweep through the foreground of a track shot; a skyline and a purple night sky. A couple of neon OPEN signs flicker. Stage the action in the near lane z .6 (spot lane). ' +
+    'Cameras: track (side-on at bike height from the near sidewalk, z 5.6, looking at the lane: animate it along x with a from/to pair, e.g. from {pos:[-8, 1.05, 5.6], look:[-8, .95, .6]} to {pos:[8, ...], look:[8, ...]}), trackLow (same, lower, more road and reflection), wide (high, down the street from the -x end), front (in the lane ahead, the bike rides at the lens), low (at road level across the wet road), main = track at x 0. Spots: lane (x 0 in the bike lane), laneStart [-20, 0, .6], laneEnd [20, 0, .6], walkFar1..4 (far sidewalk), walkNear1..3 (near sidewalk), crossing.',
+  opts: { reflect: 'false = no real road mirror (cheaper; the painted puddles stay)', wet: 'mirror strength (.55)', cars: 'false = no parked cars', festoon: 'false = no lights across the street', steam: 'false = no manhole steam' },
+  build: ({ reflect = true, wet = .85, cars = true, festoon = true, steam = true } = {}) => {
+    const g = new THREE.Group(), anims = [];
+    // ground: road, kerbs, sidewalks
+    put(g, G.plane(LEN + 20, KERB_N - KERB_F), toon(0xffffff, { map: roadTex() }), { rx: -Math.PI / 2, z: (KERB_N + KERB_F) / 2, noInk: true, shadow: false }).receiveShadow = true;
+    for (const [z0, z1] of [[FAR, KERB_F], [KERB_N, NEAR]]) put(g, G.box(LEN + 20, .15, z1 - z0), toon(0xffffff, { map: walkTex() }), { y: .075, z: (z0 + z1) / 2 });
+    for (const z of [KERB_F, KERB_N]) put(g, G.box(LEN + 20, .16, .18), toon(0x8a88b0), { y: .08, z: z + (z > 0 ? .09 : -.09) });
+    // crosswalk at x 10
+    for (let i = 0; i < 9; i++) put(g, G.plane(.5, 3), toon(0xe8e8f4, { transparent: true, opacity: .8 }), { x: 10 + (i % 2) * 0, z: KERB_F + .6 + i * 1.05, rx: -Math.PI / 2, rz: Math.PI / 2, y: .004, noInk: true, shadow: false });
+    // the mirror on the road
+    if (reflect) { const rf = planarReflector(LEN + 20, KERB_N - KERB_F, { opacity: wet, ripple: .0035, smear: .06, fres: .5, mask: puddleMask(), maskLo: .65, res: .5 }); rf.position.set(0, .003, (KERB_N + KERB_F) / 2); g.add(rf); }
+    // painted puddle glints on the sidewalks (no mirror there)
+    { const r = rng(14); for (let i = 0; i < 26; i++) { const z = r() < .5 ? FAR + 1 + r() * 2.4 : KERB_N + .8 + r() * 2.4; put(g, G.plane(.8 + r() * 1.6, .3 + r() * .5), new THREE.MeshBasicMaterial({ color: [0xff7ad0, 0x7fe3ff, 0xffd890, 0xc8b0ff][i % 4], transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), { x: X0 + r() * LEN, y: .153, z, rx: -Math.PI / 2, noInk: true, shadow: false }); } }
+    // shopfronts both sides
+    const signs = [];
+    for (let k = 0; k < 11; k++) { const x = X0 + 3.2 + k * 6.6; signs.push(...shopFront(g, x, -1, k, anims)); signs.push(...shopFront(g, x + 1.5, 1, k + 4, anims, { detail: false })); }
+    // backdrop: skyline + sky behind both rows (shots look either way), buildings past the ends
+    { const sk = raw('skyline', { n: 24, seed: 33, spread: 120, base: '#2a2266', minH: 8, maxH: 20, dim: .8 }); sk.position.set(0, 0, -30); g.add(sk); const sk2 = raw('skyline', { n: 20, seed: 12, spread: 120, base: '#2a2266', minH: 8, maxH: 20, dim: .8 }); sk2.position.set(0, 0, 28); sk2.rotation.y = Math.PI; g.add(sk2); }
+    put(g, G.plane(260, 70), new THREE.MeshBasicMaterial({ map: skyTex(), toneMapped: false, fog: false }), { y: 26, z: -70, noInk: true, shadow: false });
+    put(g, G.plane(260, 70), new THREE.MeshBasicMaterial({ map: skyTex(), toneMapped: false, fog: false }), { y: 26, z: 70, ry: Math.PI, noInk: true, shadow: false });
