@@ -238,3 +238,28 @@ register('champagne-cart', { inkWidth: .008,
     return g;
   } });
 
+// =====================================================================================================
+// delivery-bike
+// =====================================================================================================
+register('delivery-bike', { inkWidth: .007,
+  tags: ['bike', 'bicycle', 'delivery', 'ride', 'street', 'vehicle', 'eats', 'rich-system', 'ep05'], aliases: ['bicycle', 'pedal-bike'],
+  desc: 'A pedal delivery bike, side view friendly: teal steel frame, black tyres with silver rims and spokes (8 per wheel, so the spin reads), mudguards, a brown saddle, swept-back bars with black grips and a bell, a front headlight with a soft beam, a red rear reflector, a chain and cranks with pedals, a kickstand, and a flat rear rack with the orange EATS delivery-bag strapped on (bag: the existing delivery-bag; bottle: the ROYAL RESERVE neck poking out of the open bag). Faces +x (front wheel at x +.52). Wheels .34 m radius. The wheels and pedals TURN by themselves as the bike moves (world position along its +x), so a prop slid with from/move rides properly; or give spin in rad/s. ' +
+    'Rider points (local, also in userData.points): saddle top [-.2, 1.0, 0]; grips L [.36, 1.06, -.25] R [.36, 1.06, .25] (L = rider\'s left = -z); crank centre [0, .3, 0], crank .16 m; pedal positions live in userData.pedalL/pedalR (Object3D, read getWorldPosition). Overall 1.75 m long, 1.12 m tall at the bars.',
+  opts: { color: 'frame colour (teal 0x2f8f86)', spin: "'auto' (default: wheels roll with travel) | rad/s | 0", bag: 'true (default) = delivery-bag on the rack', bagOpen: 'true = the bag flap open', bottle: "true | 'open' = the champagne neck out of the bag", light: 'false = headlight off', beam: 'false = no headlight beam', kickstand: 'true = stand down (parked)', lean: 'rad of lean (+ toward +z)' },
+  build: ({ color = 0x23b59a, spin = 'auto', bag = true, bagOpen = false, bottle = false, light = true, beam = true, kickstand = false, lean = 0 } = {}) => {
+    const root = new THREE.Group(), g = group(root, { rx: lean }), fr = toonGloss(color, { cut: .9, gloss: 1.0 }), blk = toon(0x22202c), sil = chromeM(), anims = [];
+    const R = .34, FX = .52, RX = -.52, BB = [0, .3, 0], ST = [-.15, .82, 0], HT = [.4, .86, 0], HB = [.45, .66, 0];
+    // wheels
+    const wheels = [];
+    for (const x of [RX, FX]) { const w = group(g, { x, y: R });
+      put(w, G.torus(R - .022, .024, 36), blk, {}); put(w, G.torus(R - .05, .008, 36), sil, { noInk: true });
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI; tube(w, [Math.cos(a) * -(R - .05), Math.sin(a) * -(R - .05), 0], [Math.cos(a) * (R - .05), Math.sin(a) * (R - .05), 0], .0035, sil, { noInk: true, seg: 5 }); }
+      put(w, G.cyl(.03, .03, .09, 14), sil, { rx: Math.PI / 2 }); wheels.push(w);
+      const fg = put(g, G.torus(R + .03, .018, 20, Math.PI * .62), fr, { x, y: R, rz: x > 0 ? Math.PI * .12 : Math.PI * .26 }); fg.scale.z = 2.2; }
+    // frame tubes
+    for (const [a, b, r] of [[BB, HB, .024], [ST, HT, .02], [BB, ST, .022], [HB, HT, .026]]) tube(g, a, b, r, fr);
+    for (const s of [-1, 1]) { tube(g, [BB[0], BB[1], s * .02], [RX, R, s * .05], .013, fr); tube(g, [ST[0] + .01, ST[1] - .05, s * .02], [RX, R, s * .05], .012, fr); tube(g, [HB[0], HB[1], s * .02], [FX, R, s * .05], .014, fr); }
+    // seat post and saddle
+    tube(g, ST, [-.19, .96, 0], .014, sil); put(g, G.rbox(.24, .05, .13, .022), toonGloss(0x2a2230, { cut: .9 }), { x: -.2, y: .975 });
+    // stem, bars, grips, bell
+    tube(g, HT, [.38, 1.02, 0], .016, sil); tube(g, [.38, 1.02, -.27], [.38, 1.02, .27], .013, sil);
