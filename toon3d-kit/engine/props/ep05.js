@@ -90,3 +90,28 @@ export function planarReflector(w, d, o = {}) {
     U.texM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse).multiply(mesh.matrixWorld);
     plane.setFromNormalAndCoplanarPoint(N, RP).applyMatrix4(vcam.matrixWorldInverse);
     clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = vcam.projectionMatrix.elements;
+    q.x = (Math.sign(clip.x) + P[8]) / P[0]; q.y = (Math.sign(clip.y) + P[9]) / P[5]; q.z = -1; q.w = (1 + P[10]) / P[14];
+    clip.multiplyScalar(2 / clip.dot(q)); P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1 - .003; P[14] = clip.w;
+    r.getDrawingBufferSize(sz); const W = Math.max(64, Math.round(sz.x * res)), H = Math.max(64, Math.round(sz.y * res)); if (rt.width !== W || rt.height !== H) rt.setSize(W, H);
+    busy = true; mesh.visible = false; const prev = r.getRenderTarget(), sa = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+    r.setRenderTarget(rt); r.state.buffers.depth.setMask(true); r.clear(); r.render(scene, vcam);
+    r.setRenderTarget(prev); r.shadowMap.autoUpdate = sa; mesh.visible = true; busy = false;
+  };
+  timeHook(g, (sec) => { U.time.value = sec; });
+  g.userData.reflector = mesh; return g;
+}
+
+// =====================================================================================================
+// champagne-bottle
+// =====================================================================================================
+function labelTex(text) {
+  return ctex(512, 256, (x, w, h) => {
+    x.fillStyle = '#f6ecd2'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c99a2e'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 3; x.strokeRect(24, 24, w - 48, h - 48);
+    // a little crown
+    x.fillStyle = '#c99a2e'; x.beginPath(); const cx = w / 2, cy = 66; x.moveTo(cx - 40, cy + 18); x.lineTo(cx - 44, cy - 14); x.lineTo(cx - 20, cy + 2); x.lineTo(cx, cy - 22); x.lineTo(cx + 20, cy + 2); x.lineTo(cx + 44, cy - 14); x.lineTo(cx + 40, cy + 18); x.fill();
+    x.fillStyle = '#7a1a2a'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const words = text.split(' '); x.font = '900 62px Georgia, serif'; x.fillText(words[0] || '', w / 2, 128, w - 70); x.font = '900 46px Georgia, serif'; x.fillText(words.slice(1).join(' '), w / 2, 180, w - 90);
+    x.fillStyle = '#c99a2e'; x.font = 'bold 22px Georgia, serif'; x.fillText('BRUT  ·  1990', w / 2, 220);
+  }, { key: 'champLabel' + text });
+}
+const BOT_PROFILE = [[0, 0], [.044, 0], [.047, .006], [.047, .19], [.044, .215], [.033, .245], [.021, .27], [.0165, .285], [.0165, .325], [.019, .33], [.019, .34], [0, .34]];
