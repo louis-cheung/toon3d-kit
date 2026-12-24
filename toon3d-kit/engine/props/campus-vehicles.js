@@ -37,3 +37,22 @@ function wheel(p, r, w, s, at, o = {}) {
 }
 const plateTex = (t) => ctex(256, 128, (x, w, h) => { x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1f2f5a'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#1f2f5a'; x.font = 'bold 74px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 4, w - 44); }, { key: 'cvPlate' + t });
 
+// =====================================================================================================================
+// padlock
+// =====================================================================================================================
+/** A big brass padlock hanging from its origin. Returns { root, set(k) }: k 1 = snapped shut, 0 = shackle up and swung open. */
+export function padlock(o = {}) {
+  const root = new THREE.Group(), g = group(root, { s: o.s ?? 1 }), brass = toonGloss(o.color ?? 0xe0ab3a, { cut: .92, gloss: .9 }), sh = group(g, {});
+  const c = new THREE.CatmullRomCurve3([V(-.036, -.1, 0), V(-.036, -.045, 0), V(-.026, -.014, 0), V(0, 0, 0), V(.026, -.014, 0), V(.036, -.045, 0), V(.036, -.085, 0)]); put(sh, new THREE.TubeGeometry(c, 30, .0115, 12), CHROME(), {});
+  const body = group(g, { y: -.135 }); put(body, rb(.125, .115, .046, .012), brass, {}); for (const y of [-.034, .034]) put(body, rb(.127, .01, .048, .003), toonGloss(0xb9842a, { cut: .93 }), { y, noInk: true });
+  put(body, G.cyl(.017, .017, .008, 18), toon(0x7a5520), { z: .024, rx: PI / 2, noInk: true }); put(body, G.box(.007, .024, .004), toon(0x1d1408), { z: .029, y: -.004, noInk: true });
+  const set = (k) => { sh.position.y = 0; body.position.y = -.135 - .035 * (1 - k); body.rotation.z = -.5 * (1 - k); body.position.x = -.03 * (1 - k); }; set(1);
+  return { root, set };
+}
+register('padlock', {
+  kind: 'prop', tags: ['real', 'padlock', 'lock', 'gate', 'cage', 'zoo', 'monkey-pledge'],
+  desc: 'CURRENT STYLE (Monkey Pledge): a big brass padlock with a steel shackle, hanging from its origin (the top of the shackle), face +z, .2 m tall at size 1. Snaps shut in .1 s.',
+  opts: { closed: '0|1 or [[sec, 0|1], ...] (1)', size: 'scale (1)', color: 'brass' },
+  build: (o = {}) => { const p = padlock({ s: o.size ?? 1, color: o.color }); realInk(p.root, .008); p.root.userData.update = (sec) => p.set(snapped(o.closed, sec, 1)); p.set(snapped(o.closed, 0, 1)); return p.root; },
+});
+
