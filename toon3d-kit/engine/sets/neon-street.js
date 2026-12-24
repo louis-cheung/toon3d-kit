@@ -123,3 +123,45 @@ register('neon-street', {
     { const sk = raw('skyline', { n: 24, seed: 33, spread: 120, base: '#2a2266', minH: 8, maxH: 20, dim: .8 }); sk.position.set(0, 0, -30); g.add(sk); const sk2 = raw('skyline', { n: 20, seed: 12, spread: 120, base: '#2a2266', minH: 8, maxH: 20, dim: .8 }); sk2.position.set(0, 0, 28); sk2.rotation.y = Math.PI; g.add(sk2); }
     put(g, G.plane(260, 70), new THREE.MeshBasicMaterial({ map: skyTex(), toneMapped: false, fog: false }), { y: 26, z: -70, noInk: true, shadow: false });
     put(g, G.plane(260, 70), new THREE.MeshBasicMaterial({ map: skyTex(), toneMapped: false, fog: false }), { y: 26, z: 70, ry: Math.PI, noInk: true, shadow: false });
+    for (const s of [-1, 1]) for (const [z, w] of [[FAR - 4, 8], [NEAR + 4, 8]]) put(g, G.box(10, 16, w), toon(0x241c58), { x: s * (X1 + 9), y: 8, z });
+    // street lamps on both kerbs, heads over the road, beams and pools
+    for (let k = 0; k < 7; k++) for (const side of [-1, 1]) { const x = X0 + 4 + k * 12 + (side > 0 ? 6 : 0), kz = side < 0 ? KERB_F - .45 : KERB_N + .45;
+      const l = raw('street-lamp', { h: 4.6 }); l.position.set(x, .15, kz); l.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2; g.add(l);
+      const hz = kz + (side < 0 ? .7 : -.7); g.add(lightBeam({ from: [x, 4.5, hz], to: [x, .02, hz + (side < 0 ? .8 : -.8)], r0: .18, r1: 1.5, color: 0xffd8a0, strength: .16, dust: 18, seed: k * 3 + side, ends: [.02, .25] }));
+      g.add(lightPool({ at: [x, .012, hz + (side < 0 ? .8 : -.8)], r: 1.7, color: 0xffd090, strength: .32 })); }
+    // near-kerb posts that pass in front of the track camera: parking meters, a hydrant, planters with small trees, a bin
+    { const r = rng(41); for (let x = X0 + 2; x < X1; x += 3.4 + r() * 2.4) { const k = r(), z = KERB_N + .35;
+      if (k < .4) { const m = group(g, { x, y: .15, z }); put(m, G.cyl(.04, .04, 1.1, 10), toon(0x5a5e78), { y: .55 }); put(m, G.rbox(.18, .3, .14, .04), toonGloss(0x9aa0b8, { cut: .9 }), { y: 1.2 }); put(m, G.plane(.1, .08), glow(0x7fffb0), { y: 1.25, z: .072, noInk: true }); }
+      else if (k < .55) { const h = group(g, { x, y: .15, z }); put(h, G.cyl(.13, .15, .55, 14), toonGloss(0xd8342a, { cut: .9 }), { y: .28 }); put(h, G.sph(.13, 12, 8), toonGloss(0xd8342a), { y: .56 }); }
+      else if (k < .8) { const p = group(g, { x, y: .15, z: z + .15 }); put(p, G.box(1.1, .22, .45), toon(0x3a3a6a), { y: .11 }); const fr = rng(Math.round(x * 3) + 99); for (let j = 0; j < 9; j++) { put(p, G.sph(.07, 8, 6), toon(0x3f8a55), { x: -.45 + j * .11, y: .26, z: (fr() - .5) * .2, noInk: true }); put(p, G.sph(.045, 8, 6), toon([0xff7ad0, 0xf5c84a, 0xfbfaf4][j % 3]), { x: -.45 + j * .11, y: .31, z: (fr() - .5) * .2, noInk: true }); } }   // a low flower box (a tall plant here blocked the track camera)
+      else { const b = group(g, { x, y: .15, z }); put(b, G.cyl(.25, .22, .8, 16), toon(0x2f6a5a), { y: .4 }); put(b, G.cyl(.27, .27, .06, 16), toon(0x22504a), { y: .82 }); } } }
+    // parked cars on the far kerb (and two at the ends of the near kerb), tail lights glowing
+    if (cars) for (const [x, z, c, ry] of [[-26, -5.5, 0x3a7be0, 0], [-13, -5.5, 0xe2463b, 0], [3, -5.5, 0xf5c84a, Math.PI], [17, -5.5, 0x7a3ab0, 0], [29, -5.5, 0x2f8f86, Math.PI], [-31, 2.0, 0xf2a6b3, Math.PI], [31, 2.0, 0x3c7be0, 0]]) {
+      const car = raw('car', { color: c }); car.position.set(x, 0, z); car.rotation.y = ry; car.scale.setScalar(1.4); g.add(car);
+      const back = ry === 0 ? -1 : 1; for (const s of [-1, 1]) put(g, G.box(.04, .12, .2), glow(0xff3a4a), { x: x + back * 1.36, y: .64, z: z + s * .38, noInk: true }); }
+    // festoon lights across the street
+    if (festoon) for (const x of [-22, -6, 8, 24]) { const s = raw('string-lights', { points: [[0, 6.2, FAR + .4], [0, 6.0, NEAR - .4]], sag: .5, spacing: .55, size: .06, halo: .45, color: [0xffd38a, 0xff9ad0, 0x9ff6ff, 0xffd38a][(x + 22) / 16 % 4 | 0] }); s.position.x = x; g.add(s); }
+    // a manhole with steam, a noodle cart, bins and bags on the far sidewalk
+    { put(g, G.cyl(.4, .4, .01, 24), toon(0x3a3a5a), { x: -3, y: .006, z: -3.4, noInk: true }); if (steam) { const st = raw('steam', { h: .9, n: 4 }); st.position.set(-3, 0, -3.4); st.scale.setScalar(1.3); g.add(st); } }
+    { const cart = group(g, { x: -8.5, y: .15, z: FAR + 1.6 }); put(cart, G.box(1.6, .9, .7), toon(0xe2463b), { y: .65 }); put(cart, G.box(1.8, .06, .9), toon(0xf6ecd8), { y: 1.13 }); for (const s of [-1, 1]) put(cart, G.cyl(.04, .04, 1.2, 8), toon(0x2a2440), { x: s * .8, y: 1.7 });
+      put(cart, G.box(1.9, .08, 1.0), toon(0xffffff, { map: awningTex('#f0b43a', '#e2463b') }), { y: 2.32 }); for (const s of [-1, 1]) put(cart, G.cyl(.25, .25, .1, 12), toon(0x2a2440), { x: s * .55, y: .2, z: .38, rx: Math.PI / 2 });
+      const lan = put(cart, G.sph(.16, 14, 10), glow(0xff5a4a), { x: .7, y: 2.0, z: .4, s: [1, 1.3, 1], noInk: true }); lan.userData.practical = true; const st = raw('steam', { h: .4, n: 3 }); st.position.set(-.3, 1.2, 0); cart.add(st); }
+    for (const x of [6.5, 21, -19]) { put(g, G.cyl(.28, .25, .9, 14), toon(0x3a4a7a), { x, y: .6, z: FAR + .6 }); for (let i = 0; i < 3; i++) put(g, G.sph(.26, 10, 8), toon(0x2a2440), { x: x + .5 + i * .3, y: .38, z: FAR + .7 + (i % 2) * .25, s: [1, .8, 1] }); }
+    { const vm = group(g, { x: 14.2, y: .15, z: FAR + .5 }); put(vm, G.box(1.0, 1.9, .8), toon(0xe2463b), { y: .95 }); put(vm, G.plane(.8, 1.2), glow(0xc8f0ff), { y: 1.15, z: .41, noInk: true }); for (let i = 0; i < 12; i++) put(vm, G.box(.12, .14, .02), toon([0xf5c84a, 0x3c7be0, 0x7bbf5a, 0xe86aa0][i % 4]), { x: -.27 + (i % 4) * .18, y: .7 + Math.floor(i / 4) * .3, z: .42, noInk: true }); }
+    // neon spill along the bike lane: coloured pools on the wet road every ~5 m, so the rider passes through pink, cyan, gold
+    const SPILL = [0xff4f9a, 0x5af0ff, 0xffd34a, 0xc07aff, 0xff7a3a, 0x7dff9a];
+    for (let i = 0; i < 10; i++) { const x = -22.5 + i * 5; g.add(lightPool({ at: [x, .006, LANE - .4], r: 2.4, sx: 1.2, sz: 1.3, color: SPILL[i % 6], strength: .3 })); }
+    timeHook(g, (sec) => anims.forEach((f) => f(sec)));
+    const lights = [(s) => pointLight(s, -6, 4.2, -5.6, 0xffd8a0, 8, 10), (s) => pointLight(s, 6, 4.2, 2.6, 0xffd8a0, 8, 10), (s) => pointLight(s, 0, 3.4, -8.4, 0xff6ac0, 10, 12), (s) => pointLight(s, 12, 3.4, -8.4, 0x6ae8ff, 8, 12), (s) => pointLight(s, -12, 3.4, -8.4, 0xffd34a, 7, 12),
+      (s) => pointLight(s, -18, 2.4, -1.5, 0xff4f9a, 7, 7), (s) => pointLight(s, -9, 2.4, -1.5, 0x5af0ff, 7, 7), (s) => pointLight(s, 4, 2.4, -1.5, 0xff4f9a, 7, 7), (s) => pointLight(s, 18, 2.4, -1.5, 0x5af0ff, 7, 7)];   // neon spill on the rider
+    const T = (x, y = 1.05, z = 5.6, fov = 46) => ({ pos: [x, y, z], look: [x, y - .1, LANE], fov });
+    return { root: g, shadowSize: 18, lights, fog: [0x3a2a7a, 26, 90],
+      light: { base: 'night', hemi: [0xc0b0ff, 0x3a2266, 1.15], sun: [0xb8b0ff, 1.2, [-6, 12, 8]], fill: [0xff9ad8, .45], sky: [[0, '#0e1240'], [.6, '#2a1f6a'], [1, '#6a2a7e']] },
+      cameras: { track: T(0), main: T(0), trackLow: T(0, .55, 5.4, 48), wide: { pos: [-25, 8, 1.2], look: [-2, 1.0, -1.5], fov: 50 },
+        front: { pos: [12, 1.25, LANE + .3], look: [0, 1.0, LANE], fov: 42 }, low: { pos: [2, .32, 4.4], look: [-1, 1.6, -4], fov: 50 } },
+      spots: { lane: [0, 0, LANE], laneStart: [-20, 0, LANE], laneEnd: [20, 0, LANE], walkFar1: [-6, .15, -8.2], walkFar2: [-1, .15, -7.6], walkFar3: [4, .15, -8.4], walkFar4: [9, .15, -7.8], walkNear1: [-4, .15, 4.6], walkNear2: [3, .15, 5.0], walkNear3: [8, .15, 4.4], crossing: [10, 0, -1.8] },
+      facing: { lane: Math.PI / 2 },
+      keys: { default: { kind: 'lamp', at: [0, 4.2, -5.6], color: 0xffd8a0, power: 20, reach: 5, dist: 16 }, neon: { kind: 'lamp', at: [0, 3.4, -8.4], color: 0xff6ac0, power: 20, reach: 4, dist: 14 } },
+      mood: { shadow: 'navy' } };
+  },
+});
