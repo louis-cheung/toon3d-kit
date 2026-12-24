@@ -19,3 +19,21 @@ export const keyed = (K, sec, def = 0) => { if (K == null) return def; if (!Arra
 /** Keys that snap: each value takes over at its own second (in .1 s). Before the first key: that key's opposite is not guessed, its value holds. */
 export const snapped = (K, sec, def = 0) => { if (K == null) return def; if (!Array.isArray(K)) return +K; if (!K.length) return def; let v = K[0][1]; for (let i = 1; i < K.length; i++) v = lerp(v, K[i][1], ease.smooth(clamp01((sec - K[i][0]) / .1))); return v; };
 
+const mapMat = (map, o = {}) => new THREE.MeshToonMaterial({ map, gradientMap: GRAD(), ...o });
+const decal = (p, w, h, tex, o = {}) => { const m = put(p, G.plane(w, h), mapMat(tex, { transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...(o.mat || {}) }), { ...o, noInk: true, shadow: false }); m.receiveShadow = true; return m; };
+/** Side profile [[z, y], ...] (or a THREE.Shape) extruded across x, centred: width w, edges rounded by b. */
+function across(p, prof, w, b, mat, o = {}) {
+  const s = prof instanceof THREE.Shape ? prof : new THREE.Shape(prof.map(([z, y]) => new THREE.Vector2(z, y))), geo = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelEnabled: b > 0, bevelSize: b * .8, bevelThickness: b, bevelSegments: 3, curveSegments: 18 });
+  geo.translate(0, 0, -(w - 2 * b) / 2); geo.rotateY(-PI / 2); return put(p, geo, mat, o);
+}
+/** A road wheel, axle along x, outer face on side s: a lathed tyre, a pressed steel rim, a hub cap. */
+function wheel(p, r, w, s, at, o = {}) {
+  const hold = group(p, { x: at[0], y: r, z: at[1] }), spin = group(hold), g = group(spin, { rz: -s * PI / 2 }), q = r * (o.rim ?? .6);
+  const prof = [[q, -w * .42], [r * .86, -w * .5], [r * .97, -w * .4], [r, -w * .2], [r, w * .2], [r * .97, w * .4], [r * .86, w * .5], [q, w * .42]].map(([a, b]) => new THREE.Vector2(a, b));
+  put(g, new THREE.LatheGeometry(prof, 40), toonGloss(0x1d1e21, { cut: .95, gloss: .25, side: THREE.DoubleSide }), {});
+  const rim = toonGloss(o.rimColor ?? 0xe4e6e8, { cut: .92, gloss: .7 }); put(g, G.cyl(q, q, w * .5, 32), rim, { y: w * .08 }); put(g, G.torus(q * .97, r * .035, 36), rim, { y: w * .4, rx: PI / 2, noInk: true });
+  put(g, G.cyl(q * .34, q * .4, w * .2, 24), toonGloss(0xb9bec4, { cut: .9 }), { y: w * .36 }); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; put(g, G.cyl(q * .13, q * .13, .012, 14), toon(0x2a2c30), { x: Math.cos(a) * q * .67, y: w * .335, z: Math.sin(a) * q * .67, noInk: true }); }
+  return spin;
+}
+const plateTex = (t) => ctex(256, 128, (x, w, h) => { x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1f2f5a'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#1f2f5a'; x.font = 'bold 74px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 4, w - 44); }, { key: 'cvPlate' + t });
+
