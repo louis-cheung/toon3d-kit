@@ -215,3 +215,26 @@ register('champagne-cart', { inkWidth: .008,
       put(wh, G.box(.07, .008, .036), br, { noInk: true }); wheels.push(wh); }
     // push bar at the back
     for (const sz of [-1, 1]) tube(g, [-L / 2 + .02, TOP, sz * .2], [-L / 2 - .1, .95, sz * .2], .013, br);
+    tube(g, [-L / 2 - .1, .95, -.24], [-L / 2 - .1, .95, .24], .018, br);
+    streak(g, .5, .006, { x: -L / 2 - .1, y: .962, z: 0, ry: Math.PI / 2, opacity: .7 });
+    // on top
+    const top = group(g, { y: TOP + .03 });
+    if (bucket) { const bk = group(top, { x: .18, z: -.02 }); const sil = chromeM();
+      put(bk, G.cyl(.105, .082, .2, 28), sil, { y: .1 }); put(bk, G.torus(.105, .009, 28), sil, { y: .2, rx: Math.PI / 2 });
+      for (const s of [-1, 1]) put(bk, G.torus(.03, .007, 12, Math.PI), sil, { y: .16, z: s * .105, ry: s > 0 ? 0 : Math.PI, noInk: true });
+      streak(bk, .012, .16, { x: -.06, y: .1, z: .082, ry: -.6 });
+      const ice = toonGloss(0xd8f0ff, { cut: .9, transparent: true, opacity: .9 }), r = rng(4); for (let i = 0; i < 9; i++) put(bk, G.box(.04, .035, .04), ice, { x: (r() - .5) * .14, y: .195 + r() * .02, z: (r() - .5) * .14, ry: r() * 3, rx: r(), noInk: true });
+      if (bottle) { const bt = raw('champagne-bottle', { open: bottle === 'open', size: 1.05 }); bt.position.set(-.01, .07, 0); bt.rotation.z = .32; bk.add(bt); anims.push((s) => bt.userData.update?.(s)); }
+    } else if (bottle) { const bt = raw('champagne-bottle', { open: bottle === 'open' }); bt.position.set(.18, 0, 0); top.add(bt); anims.push((s) => bt.userData.update?.(s)); }
+    for (let i = 0; i < flutes; i++) { const f = raw('champagne-flute', { fill: 0 }); f.position.set(-.18 - (i % 2) * .02, 0, (i % 2 ? -1 : 1) * .13); top.add(f); }
+    // folded napkin and the tent card
+    put(top, G.box(.14, .02, .1), toon(0xfbf8f0), { x: -.36, y: .01, z: -.08 }); put(top, G.box(.14, .004, .02), goldM(), { x: -.36, y: .021, z: -.08, noInk: true });
+    const card = group(top, { x: -.36, z: .14, ry: -Math.PI / 2 }); const ctx = ctex(256, 128, (x, w, h) => { x.fillStyle = '#1c1430'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e6c25a'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#e6c25a'; x.font = 'italic 900 40px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RESERVED', w / 2, h / 2 + 2); }, { key: 'ep05tent' });
+    for (const s of [-1, 1]) put(card, G.box(.14, .07, .004), toon(0xffffff, { map: ctx }), { y: .03, z: s * .012, rx: s * .18 });
+    if (sparkle) anims.push(sparkles(g, { n: 8, box: [.5, .55, .45], y0: TOP + .1, size: .07, seed: 9 }));
+    const R = .05, spinF = (sec) => (spin === 'auto' ? travel(g) / R : (+spin || 0) * sec);
+    g.userData.update = (sec) => { const a = -spinF(sec); wheels.forEach((w) => { w.rotation.z = a; }); anims.forEach((f) => f(sec)); };
+    g.userData.points = { pushBar: [-.6, .95, 0], gripL: [-.6, .95, -.2], gripR: [-.6, .95, .2], pusher: [-.95, 0, 0], bottle: [.18, TOP + .3, -.02], top: TOP };
+    return g;
+  } });
+
