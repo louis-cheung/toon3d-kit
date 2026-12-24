@@ -190,3 +190,28 @@ function clothTex() {
     x.fillStyle = '#c99a2e'; for (let X = 8; X < w; X += 24) { x.beginPath(); x.arc(X, h - 52, 5, 0, 7); x.fill(); }
     x.fillStyle = '#d9a441'; x.fillRect(0, 6, w, 5);
   }, { key: 'ep05cloth' });
+}
+register('champagne-cart', { inkWidth: .008,
+  tags: ['champagne', 'cart', 'trolley', 'gueridon', 'restaurant', 'luxury', 'gold', 'service', 'rich-system', 'ep05'], aliases: ['service-cart', 'gold-cart', 'gueridon'],
+  desc: 'A restaurant service cart (gueridon) for the $90K bottle: a white cloth top with a gold embroidered band hanging to a skirt, a polished brass frame, a lower brass shelf, four brass casters, a brass push bar at the back (-x end). On top a silver ice bucket with ice and the ROYAL RESERVE bottle tilted in it, two champagne flutes, a folded napkin and a small gold RESERVED tent card. Travels toward +x. The casters ROLL by themselves as the cart moves (they read its world position, so a from/move slide or a moving set rolls them); twinkling sparkles round the bottle. 1.0 m long (x), .56 wide, top .82 m. Origin on the floor at the centre. Pusher: stand at [-.95, 0, 0] (local) facing +x; the push bar is at [-.6, .95, 0] (grips at z +-.2).',
+  opts: { bottle: "true | 'open' | false", flutes: 'number of flutes on top (2)', sparkle: 'false = no twinkles', spin: "'auto' (casters roll with travel) | rad/s | 0", cloth: 'cloth colour (white)', bucket: 'false = bottle stands on the cloth' },
+  build: ({ bottle = true, flutes = 2, sparkle = true, spin = 'auto', cloth = 0xfbf8f0, bucket = true } = {}) => {
+    const g = new THREE.Group(), br = brassM(), anims = [];
+    const L = 1.0, W = .56, TOP = .82;
+    // brass frame: four posts, a top rim, a lower shelf
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(g, [sx * (L / 2 - .04), .1, sz * (W / 2 - .04)], [sx * (L / 2 - .04), TOP - .02, sz * (W / 2 - .04)], .016, br);
+    put(g, G.box(L - .04, .025, W - .04), br, { y: .26 }); put(g, G.box(L - .1, .006, W - .1), toon(0x3a2a40), { y: .275, noInk: true });
+    // the cloth: a top slab and a skirt that hangs to y .44 on all four sides
+    put(g, G.box(L + .04, .03, W + .04), toon(cloth), { y: TOP });
+    const ct = clothTex(); const skirtH = TOP - .44;
+    for (const [w, x, z, ry] of [[L + .04, 0, W / 2 + .022, 0], [L + .04, 0, -W / 2 - .022, Math.PI], [W + .04, L / 2 + .022, 0, Math.PI / 2], [W + .04, -L / 2 - .022, 0, -Math.PI / 2]]) {
+      put(g, G.box(w, skirtH, .006), toon(cloth, { map: ct }), { x, y: TOP - skirtH / 2, z, ry }); }
+    put(g, G.box(L + .06, .02, W + .06), goldM(), { y: TOP + .018, noInk: false });   // gold edge on the top
+    // casters
+    const wheels = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = group(g, { x: sx * (L / 2 - .06), z: sz * (W / 2 - .06) });
+      tube(c, [0, .1, 0], [0, .16, 0], .012, br); put(c, G.box(.05, .03, .06), br, { y: .1 });
+      const wh = group(c, { y: .055 }); put(wh, G.cyl(.05, .05, .03, 18), toon(0x2a2430), { rx: Math.PI / 2 }); put(wh, G.cyl(.022, .022, .034, 12), br, { rx: Math.PI / 2, noInk: true });
+      put(wh, G.box(.07, .008, .036), br, { noInk: true }); wheels.push(wh); }
+    // push bar at the back
+    for (const sz of [-1, 1]) tube(g, [-L / 2 + .02, TOP, sz * .2], [-L / 2 - .1, .95, sz * .2], .013, br);
