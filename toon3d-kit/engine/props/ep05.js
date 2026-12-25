@@ -308,3 +308,28 @@ register('bike-helmet', { inkWidth: .006,
     return g;
   } });
 
+// =====================================================================================================
+// single-flower
+// =====================================================================================================
+register('single-flower', { inkWidth: .004,
+  tags: ['flower', 'rose', 'daisy', 'date', 'gift', 'romance', 'ep05'], aliases: ['rose', 'single-rose'],
+  desc: 'One flower to hold: a red rose (layered petals, a green calyx) or a daisy, on a 0.4 m stem with two leaves and a thorn or two. Origin at the grip, one third up the stem; the bloom is at y .27. Attach {cast, hand} with at [0, 0, 0]; tip it with rz to hold it out. wrap: a twist of clear cellophane with a red ribbon round the grip.',
+  opts: { kind: "'rose' (default) | 'daisy'", color: 'rose colour (0xd8202e)', wrap: 'true = cellophane and a ribbon', droop: 'rad the bloom nods (.15)' },
+  build: ({ kind = 'rose', color = 0xd8202e, wrap = false, droop = .15 } = {}) => {
+    const g = new THREE.Group(), stem = toon(0x3f8a45), leaf = toon(0x4f9c50);
+    const pts = [[0, -.13, 0], [.005, .05, 0], [.01, .2, 0], [.02, .26, 0]].map((v) => new THREE.Vector3(...v)); put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, .0045, 6), stem, {});
+    for (const [y, s] of [[.02, 1], [.1, -1]]) { const l = put(g, G.sph(.03, 12, 8), leaf, { x: s * .022, y, rz: s * -.9, s: [1, .35, .55] }); l.position.z = .003; }
+    for (const y of [-.06, .07]) put(g, G.cone(.004, .012, 6), stem, { x: .004, y, rz: -1.2, noInk: true });
+    const head = group(g, { x: .02, y: .27, rz: -droop });
+    if (kind === 'daisy') { head.rotation.x = .95; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; put(head, G.sph(.012, 10, 6), toon(0xfbfaf4), { x: Math.cos(a) * .026, y: .01, z: Math.sin(a) * .026, ry: -a, s: [2.2, .35, .9] }); }
+      put(head, G.sph(.014, 14, 10), toon(0xf5c84a), { y: .014, s: [1, .6, 1] }); }
+    else { const pm = toon(color), dk = toon(new THREE.Color(hex(color)).multiplyScalar(.62).getHex());
+      put(head, G.cone(.02, .03, 12), toon(0x3f8a45), { y: .005, rx: Math.PI });
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; put(head, G.sph(.014, 8, 6), toon(0x3f8a45), { x: Math.cos(a) * .018, y: .006, z: Math.sin(a) * .018, s: [1.6, .4, .8], ry: -a, noInk: true }); }   // sepals
+      put(head, G.cyl(.026, .02, .05, 16), dk, { y: .035 });                                     // the cup of the bloom
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; put(head, G.sph(.026, 14, 10), pm, { x: Math.cos(a) * .02, y: .04, z: Math.sin(a) * .02, ry: -a, s: [.55, 1.1, 1.05] }); }   // outer petals
+      put(head, G.sph(.02, 12, 10), dk, { y: .06, s: [1, .8, 1] }); put(head, G.torus(.011, .005, 10), pm, { y: .07, rx: Math.PI / 2, noInk: true });   // the tight centre
+      streak(head, .004, .022, { x: -.016, y: .045, z: .03, ry: -.5, opacity: .55 }); }
+    if (wrap) { const cel = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }); put(g, new THREE.ConeGeometry(.06, .2, 14, 1, true), cel, { y: .02, rx: Math.PI, noInk: true, shadow: false });
+      put(g, G.torus(.012, .004, 10), toon(0xd8202e), { y: -.06, rx: Math.PI / 2 }); put(g, G.box(.04, .03, .004), toon(0xd8202e), { x: .015, y: -.075, rz: .5, noInk: true }); }
+    return g;
