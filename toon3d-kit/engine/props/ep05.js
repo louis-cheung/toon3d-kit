@@ -333,3 +333,48 @@ register('single-flower', { inkWidth: .004,
     if (wrap) { const cel = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }); put(g, new THREE.ConeGeometry(.06, .2, 14, 1, true), cel, { y: .02, rx: Math.PI, noInk: true, shadow: false });
       put(g, G.torus(.012, .004, 10), toon(0xd8202e), { y: -.06, rx: Math.PI / 2 }); put(g, G.box(.04, .03, .004), toon(0xd8202e), { x: .015, y: -.075, rz: .5, noInk: true }); }
     return g;
+  } });
+
+// =====================================================================================================
+// kitchen bits: kettle, fruit-bowl, kitchen-mug
+// =====================================================================================================
+register('kettle', { inkWidth: .006,
+  tags: ['kettle', 'kitchen', 'stove', 'home', 'tea', 'ep05'], aliases: ['tea-kettle'],
+  desc: 'A round enamel stove-top kettle (red by default) with a black knob on the lid, a curved spout toward +x, a black arched handle and a hard white highlight. 0.22 m tall, origin at the base. steam: wisps out of the spout.',
+  opts: { color: 'enamel colour (0xd8342a)', steam: 'true = steam from the spout' },
+  build: ({ color = 0xd8342a, steam = false } = {}) => {
+    const g = new THREE.Group(), en = toon(color), blk = toon(0x22202c);
+    put(g, lathe([[0, 0], [.085, 0], [.1, .03], [.1, .08], [.085, .12], [.05, .14], [0, .145]], 1, 28), en, {});
+    put(g, G.cyl(.045, .05, .015, 20), en, { y: .145 }); put(g, G.sph(.018, 12, 8), blk, { y: .165 });
+    tube(g, [.08, .05, 0], [.15, .12, 0], .016, en); tube(g, [.15, .12, 0], [.17, .135, 0], .012, en);
+    put(g, G.torus(.075, .01, 16, Math.PI), blk, { y: .15 });
+    streak(g, .01, .06, { x: -.055, y: .075, z: .086, ry: -.6 });
+    if (steam) { const s = raw('steam', { h: .22, n: 3 }); s.position.set(.17, .14, 0); s.scale.setScalar(.7); g.add(s); }
+    return g;
+  } });
+
+register('fruit-bowl', { inkWidth: .006,
+  tags: ['fruit', 'bowl', 'kitchen', 'home', 'table', 'ep05'], aliases: ['bowl-of-fruit'],
+  desc: 'A shallow blue-and-white bowl piled with fruit: oranges, a red apple, a green apple, a few grapes. 0.3 m across, origin at the base.',
+  opts: { bowl: 'bowl colour (0x3f7aba)' },
+  build: ({ bowl = 0x3f7aba } = {}) => {
+    const g = new THREE.Group();
+    put(g, lathe([[0, 0], [.06, 0], [.06, .01], [.15, .06], [.155, .075], [.14, .07], [.05, .02], [0, .02]], 1, 28), toonGloss(bowl, { cut: .92 }), {});
+    put(g, G.torus(.148, .006, 28), toon(0xf6f2ea), { y: .07, rx: Math.PI / 2, noInk: true });
+    for (const [x, z, c, r] of [[-.05, .02, 0xf28a1e, .042], [.05, -.03, 0xf28a1e, .04], [.0, -.07, 0xd8202e, .038], [.07, .05, 0x7bbf5a, .036], [-.02, .08, 0xf28a1e, .038]]) put(g, G.sph(r, 16, 12), toonGloss(c, { cut: .93, gloss: .7 }), { x, y: .06 + r * .7, z });
+    for (let i = 0; i < 6; i++) put(g, G.sph(.014, 8, 6), toon(0x7a3a8a), { x: .08 + (i % 2) * .02, y: .1 + Math.floor(i / 2) * .012, z: -.07 + (i % 3) * .015, noInk: true });
+    return g;
+  } });
+
+function mugTex(pattern, base) {
+  return ctex(512, 160, (x, w, h) => {
+    x.fillStyle = base; x.fillRect(0, 0, w, h);
+    if (pattern === 'dots') { x.fillStyle = '#e2463b'; for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(i * 32 + (j % 2) * 16 + 8, j * 40 + 20, 8, 0, 7); x.fill(); } }
+    else if (pattern === 'stripes') { x.fillStyle = '#26337e'; for (let j = 0; j < 4; j++) x.fillRect(0, 18 + j * 38, w, 12); }
+    else if (pattern === 'mom') { x.fillStyle = '#e2463b'; x.font = '900 70px Helvetica, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('#1 MOM', w * .44, h / 2 + 4);
+      x.beginPath(); const cx = w * .44 + 140, cy = h / 2; x.moveTo(cx, cy + 22); x.bezierCurveTo(cx - 40, cy - 6, cx - 18, cy - 34, cx, cy - 12); x.bezierCurveTo(cx + 18, cy - 34, cx + 40, cy - 6, cx, cy + 22); x.fill(); }
+    else if (pattern === 'flowers') { const r = rng(6); for (let i = 0; i < 14; i++) { const cx = r() * w, cy = 20 + r() * (h - 40); x.fillStyle = ['#f2a6b3', '#f5c84a', '#7ed3a0'][i % 3]; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(cx + Math.cos(k * 1.256) * 9, cy + Math.sin(k * 1.256) * 9, 7, 0, 7); x.fill(); } x.fillStyle = '#fff6e6'; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); } }
+    x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, h - 10, w, 10);
+  }, { key: 'ep05mug' + pattern + base });
+}
+register('kitchen-mug', { inkWidth: .005,
