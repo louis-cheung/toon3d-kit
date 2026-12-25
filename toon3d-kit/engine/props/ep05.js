@@ -378,3 +378,18 @@ function mugTex(pattern, base) {
   }, { key: 'ep05mug' + pattern + base });
 }
 register('kitchen-mug', { inkWidth: .005,
+  tags: ['mug', 'cup', 'kitchen', 'home', 'toast', 'mom', 'ep05'], aliases: ['mom-mug', 'mismatched-mug'],
+  desc: 'A homely mug, 0.11 m tall, the handle toward +x: pattern "mom" (cream with a red #1 MOM and a heart), "dots" (white with red polka dots), "stripes" (yellow with navy bands), "flowers" (mint with little flowers), "plain". fill: champagne (pale gold with bubbles), coffee or tea showing at the rim. Origin at the base; hold it by the body with attach {cast, hand: "holdR"} at [-.06, -.05, 0] or by the handle. Two different patterns make the mismatched pair for the toast.',
+  opts: { pattern: "'mom' | 'dots' | 'stripes' | 'flowers' | 'plain'", color: 'base colour (each pattern has its own)', fill: "'champagne' | 'coffee' | 'tea' | null", chip: 'true = a little chip out of the rim' },
+  build: ({ pattern = 'mom', color = null, fill = null, chip = false } = {}) => {
+    const g = new THREE.Group(), base = color != null ? '#' + new THREE.Color(hex(color)).getHexString() : { mom: '#f6eedc', dots: '#fbfaf4', stripes: '#f5c84a', flowers: '#bfe8d2', plain: '#7fb0e0' }[pattern] || '#f6eedc';
+    const m = toon(base);
+    put(g, G.cyl(.048, .044, .11, 28), m, { y: .055 });
+    put(g, new THREE.CylinderGeometry(.0485, .0445, .1, 32, 1, true, -1.9, 3.8), toon(0xffffff, { map: mugTex(pattern, base) }), { y: .056, noInk: true });
+    put(g, G.torus(.03, .011, 14), m, { x: .052, y: .06 });
+    if (fill) { const col = { champagne: 0xf3d77a, coffee: 0x5a3220, tea: 0xb8743a }[fill] || 0xf3d77a; put(g, G.cyl(.042, .042, .004, 24), fill === 'champagne' ? glow(col) : toon(col), { y: .1, noInk: true });
+      if (fill === 'champagne') for (let i = 0; i < 6; i++) put(g, G.sph(.004, 6, 4), glow(0xfffbe8), { x: Math.cos(i) * .025, y: .103, z: Math.sin(i * 1.7) * .025, noInk: true }); }
+    if (chip) put(g, G.box(.016, .012, .01), toon(0x22202c), { x: -.03, y: .108, z: .036, ry: .6, noInk: true });
+    streak(g, .006, .07, { x: -.03, y: .06, z: .042, ry: -.6, opacity: .8 });
+    return g;
+  } });
