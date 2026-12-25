@@ -263,3 +263,48 @@ register('delivery-bike', { inkWidth: .007,
     tube(g, ST, [-.19, .96, 0], .014, sil); put(g, G.rbox(.24, .05, .13, .022), toonGloss(0x2a2230, { cut: .9 }), { x: -.2, y: .975 });
     // stem, bars, grips, bell
     tube(g, HT, [.38, 1.02, 0], .016, sil); tube(g, [.38, 1.02, -.27], [.38, 1.02, .27], .013, sil);
+    for (const s of [-1, 1]) put(g, G.cyl(.019, .019, .1, 12), blk, { x: .37, y: 1.04, z: s * .25, rx: Math.PI / 2 });
+    put(g, G.sph(.025, 12, 8), sil, { x: .38, y: 1.05, z: -.15, s: [1, .6, 1] });
+    // headlight (+ beam) and the rear reflector
+    put(g, G.cyl(.04, .032, .07, 16), blk, { x: .5, y: .86, rz: Math.PI / 2 }); if (light) { put(g, G.cyl(.032, .032, .006, 16), glow(0xfff4c8), { x: .537, y: .86, rz: Math.PI / 2, noInk: true }); put(g, G.sph(.03, 12, 8), glow(0xfff4c8), { x: .54, y: .86, s: [.6, 1, 1], noInk: true }).userData.practical = true;
+      if (beam) g.add(lightBeam({ from: [.55, .86, 0], to: [2.6, .02, 0], r0: .04, r1: .6, color: 0xfff0b8, strength: .22, dust: 0, ends: [.02, .35], nearFade: 1.6 })); }
+    put(g, G.box(.012, .05, .07), glow(0xff3a3a), { x: -.86, y: .74, noInk: true });
+    // chain ring, chain, cranks and pedals
+    put(g, G.torus(.09, .01, 24), sil, { x: BB[0], y: BB[1], z: .05, noInk: true }); put(g, G.cyl(.09, .09, .006, 24), toon(0x5a5e70), { x: BB[0], y: BB[1], z: .05, rx: Math.PI / 2, noInk: true });
+    for (const dy of [.09, -.09]) tube(g, [BB[0], BB[1] + dy, .055], [RX, R + dy * .45, .055], .006, toon(0x3a3c48), { noInk: true, seg: 5 });
+    const crank = group(g, { x: BB[0], y: BB[1] }); const pedals = {};
+    for (const [s, n] of [[1, 'pedalR'], [-1, 'pedalL']]) { const arm = group(crank, { rz: s > 0 ? 0 : Math.PI }); tube(arm, [0, 0, s * .07], [0, -.16, s * .09], .011, sil);
+      const pd = group(arm, { y: -.16, z: s * .13 }); put(pd, G.box(.09, .02, .08), blk, {}); pedals[n] = pd; }
+    // kickstand
+    if (kickstand) tube(g, [-.1, .3, .06], [-.25, 0, .22], .012, blk); else tube(g, [-.1, .3, .06], [-.42, .22, .07], .012, blk);
+    // rear rack
+    put(g, G.box(.5, .02, .26), blk, { x: -.62, y: .8 }); for (let i = 0; i < 4; i++) put(g, G.box(.5, .012, .012), sil, { x: -.62, y: .815, z: -.09 + i * .06, noInk: true });
+    for (const s of [-1, 1]) { tube(g, [-.86, .8, s * .12], [RX, R, s * .06], .01, blk); tube(g, [-.38, .8, s * .12], [ST[0], ST[1] - .1, s * .03], .01, blk); }
+    if (bag) { const S = 1.35, bg = raw('delivery-bag', { open: bagOpen }); bg.scale.setScalar(S); bg.position.set(-.62, .81 + .42 * S, 0); bg.rotation.y = 0; g.add(bg);
+      for (const s of [-1, 1]) put(g, G.box(.012, .45, .02), toon(0x2a2430), { x: -.62 + s * .16, y: .81 + .2, z: 0, noInk: true, s: [1, 1, 18] });   // strap down round the bag
+      if (bottle) { const bt = raw('champagne-bottle', { open: bottle === 'open', size: 1.15 }); bt.position.set(-.6, 1.02, .03); bt.rotation.z = .22; bt.rotation.x = .12; g.add(bt); anims.push((s) => bt.userData.update?.(s)); } }
+    const spinF = (sec) => (spin === 'auto' ? travel(root) / R : (+spin || 0) * sec);
+    root.userData.update = (sec) => { const a = -spinF(sec); wheels.forEach((w) => { w.rotation.z = a; }); crank.rotation.z = a * .42; for (const p of Object.values(pedals)) p.rotation.z = -crank.rotation.z - p.parent.rotation.z; anims.forEach((f) => f(sec)); };
+    root.userData.pedalL = pedals.pedalL; root.userData.pedalR = pedals.pedalR;
+    root.userData.points = { saddle: [-.2, 1.0, 0], gripL: [.36, 1.06, -.25], gripR: [.36, 1.06, .25], crank: [0, .3, 0], crankLen: .16, bagTop: [-.62, 1.24, 0] };
+    return root;
+  } });
+
+// =====================================================================================================
+// bike-helmet
+// =====================================================================================================
+register('bike-helmet', { inkWidth: .006,
+  tags: ['helmet', 'bike', 'delivery', 'ride', 'ep05'], aliases: ['cycle-helmet'],
+  desc: 'A bike helmet to carry under one arm: a rounded shell with three dark vent slots, a short brim at the front (+x), black straps with a buckle hanging below. 0.3 m long, 0.16 tall. Origin at the centre of the rim; held under the arm it sits about [0, -.05, 0] from the hand (attach {cast, hand}).',
+  opts: { color: 'shell colour (0xef7d2a orange to match the EATS bag)' },
+  build: ({ color = 0xef7d2a } = {}) => {
+    const g = new THREE.Group(), sh = toon(color);
+    const shell = put(g, new THREE.SphereGeometry(.13, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), sh, {}); shell.scale.set(1.18, 1.1, .92);
+    put(g, G.torus(.128, .012, 28), toon(0x2a2430), { rx: Math.PI / 2, s: [1.18, .92, 1] });
+    for (let i = -1; i <= 1; i++) put(g, G.box(.12, .012, .022), toon(0x2a2430), { x: -.01, y: .135, z: i * .045, noInk: true });
+    const vz = put(g, new THREE.SphereGeometry(.16, 20, 4, Math.PI - .75, 1.5, Math.PI / 2 - .3, .3), toon(color, { side: THREE.DoubleSide }), { y: -.012, noInk: true }); vz.scale.set(1.22, .7, .95);   // visor lip at the front
+    for (const s of [-1, 1]) tube(g, [.03, 0, s * .11], [.0, -.12, s * .02], .005, toon(0x22202c), { noInk: true, seg: 5 }); put(g, G.box(.03, .02, .02), toon(0x22202c), { y: -.125, noInk: true });
+    streak(g, .012, .1, { x: -.03, y: .105, z: .085, rx: -.6, ry: -.4 });
+    return g;
+  } });
+
