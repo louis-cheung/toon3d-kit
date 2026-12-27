@@ -70,3 +70,28 @@ function chair(g, x, z, ry, col, style) {
   return c;
 }
 
+register('mom-kitchen', {
+  kind: 'set', tags: ['kitchen', 'home', 'mom', 'night', 'interior', 'warm', 'family', 'rich-system', 'ep05'], aliases: ['moms-kitchen', 'kitchen-night'],
+  desc: "Mom's small warm kitchen at night (Rich System Ep 5). Back wall at z -3, side walls at x -4 / +4 dressed to z 6 (wide enough for 16:9). Cream wallpaper with little flower sprigs, terracotta and cream checker floor, sage cabinets with brass knobs, a butcher-block counter, a blue-and-white tile backsplash. Back wall left to right: the stove (x -3.25) with a red kettle and a hood light, the sink under a window onto the night garden (moon, fence, the neighbour's lit house; x -1.5), a counter with a toaster, bread box, cookie jar, utensil crock and herbs (x -.6..0.6), an open shelf of plates, the cream fridge (x 1.25) with magnets, photos, a shopping list and a kid's crayon drawing (ME + MOM), the BACK DOOR (x 2.7, glass upper half with a gingham curtain, a porch light outside) that swings into the room, coat hooks with a cardigan and a radio shelf. " +
+    'The table (centre x 0, z .25, top .76, 1.3 x .8, a gingham cloth) under a pendant lamp with a visible warm beam and a pool on the table; two mismatched chairs (a red-cushion spindle chair at chair, a mustard one at chair2) BEHIND it facing the camera (+z), so two people sit side by side, face to camera. Left wall: a calendar (a red circle: date!), a cat clock, a dresser with plates. Foreground: the end of a counter run front left (fruit bowl, a plant) and a step stool front right. ' +
+    'Cameras: table (still medium on chair, row 9), door (from the front left: the table mid-frame and the back door behind it, row 18), wide, follow (the two chairs face to camera, end frame), doorIn (from the table side at the door, a walk-in close), window. Spots: chair, chair2 (seat top .5; a seated bean stands at [x, .5 - .3*height, z], ry 0), door (just inside), outside (porch), toFront (beside the table, facing camera), stove, fridge, sink. set.facing gives the ry for each spot.',
+  opts: { doorOpen: "0..1 or [t0, t1] (shot seconds): the back door swings into the room (0 = shut, the default)", lamp: 'false = pendant off (the room falls to the window and stove light)', steam: 'true = the kettle steams', mugs: 'true = the two mismatched kitchen-mugs sit on the table (empty)', beam: 'pendant beam strength (.2)' },
+  build: ({ doorOpen = 0, lamp = true, steam = false, mugs = false, beam = .2 } = {}) => {
+    const g = new THREE.Group(), wall = toon(0xffffff, { map: wallTex() }), trim = toon(0xf6efe0), sage = '#8fbf9a';
+    // floor, walls, ceiling
+    put(g, G.plane(XR - XL, ZF - BACK), toon(0xffffff, { map: floorTex() }), { rx: -Math.PI / 2, z: (ZF + BACK) / 2, noInk: true, shadow: false }).receiveShadow = true;
+    const WIN = { x: -1.5, w: 1.3, y0: 1.25, y1: 2.15 };
+    // back wall with the window and door openings
+    const segs = [[XL, WIN.x - WIN.w / 2], [WIN.x + WIN.w / 2, DOOR.x - DOOR.w / 2], [DOOR.x + DOOR.w / 2, XR]];
+    for (const [a, b] of segs) put(g, G.box(b - a, H, .2), wall, { x: (a + b) / 2, y: H / 2, z: BACK - .1 });
+    put(g, G.box(WIN.w, WIN.y0, .2), wall, { x: WIN.x, y: WIN.y0 / 2, z: BACK - .1 }); put(g, G.box(WIN.w, H - WIN.y1, .2), wall, { x: WIN.x, y: (H + WIN.y1) / 2, z: BACK - .1 });
+    put(g, G.box(DOOR.w, H - DOOR.h, .2), wall, { x: DOOR.x, y: (H + DOOR.h) / 2, z: BACK - .1 });
+    for (const s of [-1, 1]) put(g, G.box(.2, H, ZF - BACK), wall, { x: s > 0 ? XR + .1 : XL - .1, y: H / 2, z: (ZF + BACK) / 2 });
+    put(g, G.box(XR - XL + .4, .1, ZF - BACK), toon(0x5e4a5e), { y: H + .05, z: (ZF + BACK) / 2 });
+    for (const z of [-1.6, .6, 2.8, 5.0]) put(g, G.box(XR - XL, .14, .16), toon(0x9a6a44), { y: H - .07, z });   // ceiling beams
+    // skirting and a picture rail
+    for (const s of [-1, 1]) { put(g, G.box(.04, .12, ZF - BACK), trim, { x: s * (XR - .02), y: .06, z: (ZF + BACK) / 2 }); put(g, G.box(.03, .04, ZF - BACK), toon(0xc9955a), { x: s * (XR - .015), y: 2.25, z: (ZF + BACK) / 2 }); }
+    // outside: what the window and the door look onto
+    put(g, G.plane(14, 7), new THREE.MeshBasicMaterial({ map: outsideTex(), toneMapped: false }), { x: 0, y: 2.4, z: BACK - 4.2, noInk: true, shadow: false });
+    put(g, G.plane(10, 4.2), toon(0x24305a), { rx: -Math.PI / 2, y: -.01, z: BACK - 2.1, noInk: true, shadow: false });
+    put(g, G.box(1.5, .14, 1.0), toon(0x6a5a7a), { x: DOOR.x, y: .02, z: BACK - .6 });   // the back step
