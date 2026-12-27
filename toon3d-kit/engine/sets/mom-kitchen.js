@@ -145,3 +145,28 @@ register('mom-kitchen', {
       put(fx, G.plane(.16, .24), toon(0xffffff, { map: ctex(64, 96, (x, w, h) => { x.fillStyle = '#fff9c8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3c7be0'; x.lineWidth = 2; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(6, 16 + i * 13); x.lineTo(w - 6 - (i * 7) % 20, 16 + i * 13); x.stroke(); } }, { key: 'mkList' }) }), { x: .1, y: .7, z: .333, noInk: true });
       put(fx, G.box(.86, .12, .1), toon(0xc9955a), { y: 1.98, z: -.1 }); put(fx, G.sph(.07, 12, 10), toon(0xf2a6b3), { x: -.2, y: 2.1, z: -.05 }); put(fx, G.cyl(.08, .08, .16, 14), toon(0x7bbf5a), { x: .15, y: 2.12, z: -.05 }); }   // baskets on top
     // the back door: frame, leaf (glass upper half + curtain), knob; hinged on the left, swings into the room
+    const frameM = toon(0xf6efe0); for (const [bx, by, bw, bh] of [[DOOR.x - DOOR.w / 2 - .05, DOOR.h / 2, .1, DOOR.h], [DOOR.x + DOOR.w / 2 + .05, DOOR.h / 2, .1, DOOR.h], [DOOR.x, DOOR.h + .05, DOOR.w + .2, .1]]) put(g, G.box(bw, bh, .26), frameM, { x: bx, y: by, z: BACK - .02 });
+    const hinge = group(g, { x: DOOR.x + DOOR.w / 2, z: BACK + .02 }), leaf = group(hinge, { ry: Math.PI }); const dcol = toon(0x3f7a8a);   // hinged on the RIGHT, so the open leaf folds against the coat-hook wall, clear of the walk-in
+    put(leaf, G.box(DOOR.w, DOOR.h * .5, .05), dcol, { x: DOOR.w / 2, y: DOOR.h * .25 });
+    for (const [w, h, x, y] of [[DOOR.w, .1, DOOR.w / 2, DOOR.h - .05], [.1, DOOR.h * .5, .05, DOOR.h * .75], [.1, DOOR.h * .5, DOOR.w - .05, DOOR.h * .75], [DOOR.w - .2, .04, DOOR.w / 2, DOOR.h * .75]]) put(leaf, G.box(w, h, .05), dcol, { x, y });
+    for (const [x, y] of [[DOOR.w / 2, DOOR.h * .13], [DOOR.w / 2, DOOR.h * .36]]) put(leaf, G.box(DOOR.w - .26, .3, .02), toon(0x356a78), { x, y, z: .03, noInk: true });
+    put(leaf, G.plane(DOOR.w - .2, DOOR.h * .5 - .1), new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide }), { x: DOOR.w / 2, y: DOOR.h * .75, noInk: true, shadow: false });
+    put(leaf, G.plane(DOOR.w - .24, .38), toon(0xffffff, { map: ging, side: THREE.DoubleSide }), { x: DOOR.w / 2, y: DOOR.h * .62 + .2, z: -.04, noInk: true });   // half curtain (top of the glass)
+    for (const s of [-1, 1]) { put(leaf, G.sph(.035, 12, 10), toonGloss(0xd9a441, { cut: .9 }), { x: DOOR.w - .1, y: 1.0, z: s * .06 }); put(leaf, G.cyl(.03, .03, .03, 10), toonGloss(0xd9a441), { x: DOOR.w - .1, y: 1.0, z: s * .035, rx: Math.PI / 2 }); }
+    put(g, G.box(DOOR.w - .1, .02, .6), toon(0x7a4a5a), { x: DOOR.x, y: .011, z: BACK + .45, noInk: true });   // the door mat
+    put(g, G.plane(DOOR.w - .2, .38), toon(0xffffff, { map: ctex(128, 56, (x, w, h) => { x.fillStyle = '#7a4a5a'; x.fillRect(0, 0, w, h); x.fillStyle = '#f6e6c8'; x.font = 'bold 26px Georgia'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HOME', w / 2, h / 2 + 2); }, { key: 'mkMat' }) }), { x: DOOR.x, y: .023, z: BACK + .45, rx: -Math.PI / 2, noInk: true, shadow: false });
+    const setDoor = (sec) => { let k; if (Array.isArray(doorOpen)) { const u = c01((sec - doorOpen[0]) / Math.max(.01, doorOpen[1] - doorOpen[0])); k = u * u * (3 - 2 * u); } else k = +doorOpen || 0; hinge.rotation.y = 1.5 * k; };
+    timeHook(g, setDoor);
+    // right of the door: coat hooks (a cardigan, a tote), a radio on a little shelf, a broom
+    { const w = group(g, { x: 3.6, z: BACK + .02 }); put(w, G.box(.6, .06, .04), toon(0xc9955a), { y: 1.75 }); for (let i = 0; i < 3; i++) put(w, G.cyl(.012, .012, .08, 6), toonGloss(0xd9a441), { x: -.2 + i * .2, y: 1.72, z: .05, rx: Math.PI / 2 });
+      put(w, G.rbox(.3, .55, .08, .06), toon(0x2f8f86), { x: -.18, y: 1.45, z: .07 }); put(w, G.rbox(.24, .3, .05, .03), toon(0xf5c84a), { x: .17, y: 1.5, z: .07 }); put(w, G.box(.5, .03, .22), toon(0xc9955a), { y: 1.1, z: .1 });
+      put(w, G.rbox(.3, .17, .12, .03), toon(0xe2463b), { x: -.05, y: 1.2, z: .1 }); put(w, G.cyl(.05, .05, .02, 14), toon(0xf6efe0), { x: -.1, y: 1.2, z: .17, rx: Math.PI / 2 }); put(w, G.cyl(.004, .004, .25, 4), toon(0x2a2430), { x: .05, y: 1.36, z: .1, rz: -.3, noInk: true });
+      put(w, G.cyl(.015, .015, 1.3, 8), toon(0xc9955a), { x: .2, y: .65, z: .1, rz: .08 }); put(w, G.box(.25, .2, .05), toon(0xf0b43a), { x: .25, y: .1, z: .1 }); }
+    // the left wall: calendar, cat clock, a dresser with plates
+    { const L = group(g, { x: XL + .01, ry: Math.PI / 2 });
+      put(L, G.plane(.34, .46), toon(0xffffff, { map: calTex() }), { x: -1.0, y: 1.6, z: .01, noInk: true });
+      const ck = group(L, { x: .9, y: 2.1, z: .03 }); put(ck, G.cyl(.16, .16, .04, 24), toon(0x2a2430), { rx: Math.PI / 2 }); put(ck, G.cyl(.13, .13, .02, 24), toon(0xfbf6ea), { z: .02, rx: Math.PI / 2, noInk: true });
+      for (const s of [-1, 1]) put(ck, G.cone(.05, .08, 4), toon(0x2a2430), { x: s * .1, y: .16, rz: -s * .3 }); put(ck, G.box(.012, .09, .01), toon(0x2a2430), { y: .03, z: .035, noInk: true }); put(ck, G.box(.06, .01, .01), toon(0x2a2430), { x: .02, z: .035, noInk: true });
+      put(ck, G.cyl(.012, .012, .3, 6), toon(0x2a2430), { y: -.32, rz: .15 });
+      const dr = group(L, { x: -2.2 - 0.2, z: .25 }); put(dr, G.box(1.3, .9, .48), toon(0x9a6a44), { y: .45 }); put(dr, G.box(1.36, .04, .52), toon(0xc9955a), { y: .92 }); for (let i = 0; i < 2; i++) put(dr, G.plane(.58, .34), toon(0xffffff, { map: cabTex('#9a6a44') }), { x: -.32 + i * .64, y: .5, z: .242, noInk: true });
+      put(dr, G.box(1.3, 1.0, .2), toon(0x9a6a44), { y: 1.45, z: -.14 }); for (const y of [1.25, 1.62]) put(dr, G.box(1.24, .03, .2), toon(0xc9955a), { y, z: -.06 });
