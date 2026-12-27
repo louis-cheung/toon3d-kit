@@ -164,3 +164,28 @@ export function paintTwoYachts(x, t, W = 800, H = 520) {
   for (let i = 0; i < 6; i++) { const k = (t * .9 + i / 6) % 1; star4(x, 90 + i * 125, 90 + Math.sin(i * 2.1) * 40, 12 * Math.sin(k * Math.PI), '#ffffff'); }
 }
 
+// =====================================================================================================================
+// toast: Mom's kitchen, the two of them clinking mugs over the gold bottle
+// =====================================================================================================================
+const MOM = { hair: 'bun', hairColor: '#8a7a6e', body: '#d9663a' };
+function glasses(x, cx, cy, r) { const ey = cy + r * .02; x.lineWidth = r * .07; x.strokeStyle = '#7a4a24'; for (const s of [-1, 1]) { x.beginPath(); x.arc(cx + s * r * .3, ey, r * .2, 0, 7); x.stroke(); }
+  x.beginPath(); x.moveTo(cx - r * .1, ey); x.lineTo(cx + r * .1, ey); x.stroke(); x.fillStyle = 'rgba(255,255,255,.35)'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(cx + s * r * .3 - r * .07, ey - r * .07, r * .06, r * .03, -.6, 0, 7); x.fill(); } }
+function mug(x, cx, cy, s, body, rot = 0) { x.save(); x.translate(cx, cy); x.rotate(rot); rr(x, -18 * s, -22 * s, 36 * s, 44 * s, 6 * s, body, 4); x.lineWidth = 6 * s; x.strokeStyle = INK; x.beginPath(); x.arc(20 * s, 0, 9 * s, -1.4, 1.4); x.stroke();
+  ell(x, 0, -22 * s, 18 * s, 5 * s, '#ffe08a', 3); x.restore(); }
+function bottle(x, cx, by, s, t) { x.save(); x.translate(cx, by); x.scale(s, s);
+  x.beginPath(); x.moveTo(-26, 0); x.lineTo(-26, -96); x.quadraticCurveTo(-26, -124, -10, -138); x.lineTo(-10, -178); x.lineTo(10, -178); x.lineTo(10, -138); x.quadraticCurveTo(26, -124, 26, -96); x.lineTo(26, 0); x.closePath(); inked(x, '#1f5a3a', 5);
+  rr(x, -12, -186, 24, 30, 4, '#ffd23f', 4); rr(x, -22, -84, 44, 50, 4, '#fbf2dc', 4); x.fillStyle = '#c0392b'; x.font = '900 11px Georgia, serif'; x.textAlign = 'center'; x.fillText('ROYAL', 0, -66); x.fillText('RESERVE', 0, -52);
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(-8, -80); x.lineTo(-4, -74); x.lineTo(0, -80); x.lineTo(4, -74); x.lineTo(8, -80); x.lineTo(8, -72); x.lineTo(-8, -72); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(-18, -120, 5, 100);
+  for (let i = 0; i < 5; i++) { const k = (t * 1.2 + i / 5) % 1; x.globalAlpha = 1 - k; ell(x, Math.sin(i * 2 + t * 3) * 8, -190 - k * 60, 4 + k * 6, 4 + k * 6, '#fff6c8', 0); } x.globalAlpha = 1;
+  x.restore(); }
+export function paintToast(x, t, W = 800, H = 520) {
+  // the wall: warm cream wallpaper with little red sprigs, a window onto the night on the left, the fridge edge on the right
+  x.fillStyle = grad(x, 0, H, ['#ffe2b8', '#f6c890']); x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(200,80,60,.35)'; for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const px = i * 96 + (j % 2) * 48 + 20, py = j * 80 + 30; x.beginPath(); x.ellipse(px, py, 5, 8, .4, 0, 7); x.fill(); }
+  rr(x, 40, 70, 150, 130, 6, '#2a3a7a', 6); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(150, 104, 16, 0, 7); x.fill(); limb(x, [[115, 70], [115, 200]], 5); limb(x, [[40, 135], [190, 135]], 5);
+  rr(x, 690, 40, 140, 380, 18, '#f6ead2', 6); x.fillStyle = '#e2463b'; x.fillRect(720, 120, 30, 22); x.fillStyle = '#3f7aba'; x.fillRect(760, 160, 22, 30);
+  // the pendant lamp and its warm cone
+  limb(x, [[400, 0], [400, 40]], 4); x.fillStyle = 'rgba(255,220,140,.35)'; x.beginPath(); x.moveTo(370, 70); x.lineTo(430, 70); x.lineTo(620, 470); x.lineTo(180, 470); x.closePath(); x.fill();
+  poly(x, [[350, 74], [450, 74], [425, 38], [375, 38]], '#e2463b', 5); ell(x, 400, 76, 22, 8, '#fff2b0', 3);
+  // the two of them behind the table: Mom left, Ethan right, mugs clinking over the middle
