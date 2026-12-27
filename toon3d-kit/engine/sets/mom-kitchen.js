@@ -120,3 +120,28 @@ register('mom-kitchen', {
       put(sv, G.plane(.6, .36), toon(0x2a2a3e), { y: .45, z: .312, noInk: true }); put(sv, G.box(.62, .03, .02), toonGloss(0xdfe3ee), { y: .66, z: .33 });
       for (let i = 0; i < 4; i++) put(sv, G.cyl(.026, .026, .03, 12), toon(0x2a2430), { x: -.24 + i * .16, y: .82, z: .33, rx: Math.PI / 2 });
       put(sv, G.box(.12, .1, .04), toon(0x3ab08a), { x: 0, y: .82, z: .33, noInk: true }); put(sv, G.plane(.1, .06), glow(0x7fffd0), { y: .82, z: .353, noInk: true });   // clock display
+      const kt = raw('kettle', { steam }); kt.position.set(.18, .95, .14); kt.rotation.y = -.6; sv.add(kt);
+      put(sv, G.cyl(.12, .11, .14, 20), toonGloss(0x3f7aba, { cut: .9 }), { x: -.18, y: 1.02, z: -.12 }); put(sv, G.cyl(.125, .125, .02, 20), toonGloss(0x3f7aba), { x: -.18, y: 1.1, z: -.12 });   // a pot
+      const hd = group(sv, { y: 1.85, z: -.08 }); put(hd, G.box(.82, .3, .5), toon(0xe9e2d2), {}); put(hd, G.box(.86, .06, .54), toon(0xc9955a), { y: -.16 }); put(hd, G.box(.4, .5, .3), toon(0xe9e2d2), { y: .4, z: -.1 });
+      const hl = put(hd, G.plane(.5, .2), glow(0xffd8a0), { y: -.195, rx: Math.PI / 2, noInk: true }); hl.userData.practical = true; }
+    // counter clutter
+    { const c = group(g, { y: .95, z: BACK + .3 });
+      put(c, G.rbox(.3, .2, .18, .05), toonGloss(0xe2463b, { cut: .9 }), { x: -.45, y: .1 }); for (const s of [-1, 1]) put(c, G.box(.2, .01, .03), toon(0x2a2430), { x: -.45, y: .205, z: s * .04, noInk: true });   // toaster
+      put(c, G.rbox(.4, .24, .26, .05), toon(0xf0b43a), { x: .05, y: .12, z: -.02 }); put(c, G.plane(.3, .08), toon(0xffffff, { map: ctex(128, 32, (x, w, h) => { x.fillStyle = '#f0b43a'; x.fillRect(0, 0, w, h); x.fillStyle = '#7a3a1a'; x.font = 'bold 22px Georgia'; x.textAlign = 'center'; x.fillText('BREAD', w / 2, 23); }, { key: 'mkBread' }) }), { x: .05, y: .14, z: .113, noInk: true });
+      put(c, G.cyl(.09, .1, .2, 20), toon(0xf2a6b3), { x: .45, y: .1 }); put(c, G.sph(.09, 16, 8), toon(0xf2a6b3), { x: .45, y: .2, s: [1, .4, 1] }); put(c, G.sph(.025, 10, 8), toon(0xe86a8a), { x: .45, y: .25 });   // cookie jar
+      put(c, G.cyl(.07, .06, .16, 16), toon(0x3f7aba), { x: -1.0 - 1.5, y: .08 }); for (let i = 0; i < 5; i++) put(c, G.cyl(.008, .008, .26, 6), toon([0xc9955a, 0xdfe3ee, 0x2a2430][i % 3]), { x: -2.5 + (i - 2) * .02, y: .2, rz: (i - 2) * .12, noInk: true });   // utensil crock
+      put(c, G.box(.3, .02, .2), toon(0xc98a52), { x: -2.1, y: .01, rz: 0, ry: .3 });   // cutting board
+      }
+    upperCab(g, -2.55, .7, { col: sage }); upperCab(g, -.2, .9, { col: sage });
+    put(g, G.box(.9, .03, .26), toon(0xc9955a), { x: .45 + .0, y: 1.72 - .1, z: BACK + .13 });   // open plate shelf under the right upper
+    // fridge
+    { const fx = group(g, { x: 1.25, z: BACK + .36 }); const cream = toonGloss(0xf6ead2, { cut: .9, gloss: .7 });
+      put(fx, G.rbox(.82, 1.82, .66, .08), cream, { y: .91 }); put(fx, G.box(.8, .015, .02), toon(0x9a9aa8), { y: 1.26, z: .335, noInk: true });
+      for (const y of [1.55, .95]) put(fx, G.rbox(.04, .3, .05, .015), toonGloss(0xdfe3ee), { x: -.33, y, z: .36 });
+      put(fx, G.plane(.32, .25), toon(0xffffff, { map: drawingTex() }), { x: .08, y: 1.5, z: .332, rz: .04, noInk: true });
+      const MC = [0xe2463b, 0xf5c84a, 0x3c7be0, 0x7bbf5a, 0xe86aa0, 0xef8a3c], r = rng(21);
+      for (let i = 0; i < 14; i++) { const mx = -.25 + r() * .55, my = .4 + r() * 1.35; if (my > 1.36 && my < 1.66 && mx > -.1) continue; const k = r(); put(fx, k < .5 ? G.cyl(.025, .025, .015, 12) : G.box(.05, .04, .015), toon(MC[i % 6]), { x: mx, y: my, z: .34, rx: k < .5 ? Math.PI / 2 : 0, noInk: true }); }
+      put(fx, G.plane(.14, .18), toon(0xffffff, { map: photoTex(3) }), { x: -.14, y: 1.1, z: .333, rz: -.08, noInk: true }); put(fx, G.plane(.14, .18), toon(0xffffff, { map: photoTex(5) }), { x: .2, y: 1.05, z: .333, rz: .1, noInk: true });
+      put(fx, G.plane(.16, .24), toon(0xffffff, { map: ctex(64, 96, (x, w, h) => { x.fillStyle = '#fff9c8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3c7be0'; x.lineWidth = 2; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(6, 16 + i * 13); x.lineTo(w - 6 - (i * 7) % 20, 16 + i * 13); x.stroke(); } }, { key: 'mkList' }) }), { x: .1, y: .7, z: .333, noInk: true });
+      put(fx, G.box(.86, .12, .1), toon(0xc9955a), { y: 1.98, z: -.1 }); put(fx, G.sph(.07, 12, 10), toon(0xf2a6b3), { x: -.2, y: 2.1, z: -.05 }); put(fx, G.cyl(.08, .08, .16, 14), toon(0x7bbf5a), { x: .15, y: 2.12, z: -.05 }); }   // baskets on top
+    // the back door: frame, leaf (glass upper half + curtain), knob; hinged on the left, swings into the room
