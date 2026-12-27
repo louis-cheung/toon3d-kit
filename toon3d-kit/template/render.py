@@ -1,6 +1,6 @@
 """Render an episode.
   python3 template/render.py episodes/<slug>/episode.js --stills        # one still per shot + contact sheet (fast check)
-  python3 template/render.py episodes/<slug>/episode.js                 # all frames -> out.mp4 (refused until tools/gate.py is open)
+  python3 template/render.py episodes/<slug>/episode.js                 # all frames -> out.mp4 (refused until tools/gate.py and, at full size, tools/rules_gate.py are open)
 Options: --scale 0.5 (draft resolution), --audio voice.mp3 (muxed in), --out <dir>, --frames 0-120, --cpu (software drawing, for a machine with no GPU)
   --fps 60 (2026-12-07): render at a whole multiple of META.fps; shots keep their META.fps frame count (each 30 fps frame split in two), so
     the picture stays on voice/mix.wav; counts kept in frames (shakes, flashes, mouth tracks, the character clock) keep their seconds.
@@ -19,6 +19,9 @@ ep = pathlib.Path(A.episode).resolve(); A.audio = A.audio or (str(ep.parent / 'v
 if not A.stills:   # the render gate (RULES 20): no frames until the stills passed. tools/gate.py explains it. No override.
     sys.path.insert(0, str(ROOT / 'tools')); import gate; why = gate.problems(ep)
     if why: raise SystemExit('RENDER REFUSED: the stills have not passed.\n' + '\n'.join('  - ' + w for w in why))
+    if A.scale >= 1:   # a full-size render also asks the RULES gate (2026-12-27). Drafts under full size, test folders (_x) and episodes finished before that day don't.
+        import rules_gate; why = rules_gate.render_problems(ep)
+        if why: raise SystemExit('RENDER REFUSED: RULES.md is not answered yet (tools/rules_gate.py --stage render). A draft with --scale .5 still works.\n' + '\n'.join('  - ' + w for w in why))
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
