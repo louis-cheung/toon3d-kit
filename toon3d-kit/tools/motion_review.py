@@ -18,5 +18,6 @@ second camera) when the episode's voice/built.json matches the video's length, e
 else from local Whisper on the video's own audio. Nothing here scores anything: it is what the reviewer looks at.
 """
 import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import rules_gate
 from PIL import Image, ImageDraw, ImageFont
 
