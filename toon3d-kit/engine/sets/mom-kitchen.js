@@ -95,3 +95,28 @@ register('mom-kitchen', {
     put(g, G.plane(14, 7), new THREE.MeshBasicMaterial({ map: outsideTex(), toneMapped: false }), { x: 0, y: 2.4, z: BACK - 4.2, noInk: true, shadow: false });
     put(g, G.plane(10, 4.2), toon(0x24305a), { rx: -Math.PI / 2, y: -.01, z: BACK - 2.1, noInk: true, shadow: false });
     put(g, G.box(1.5, .14, 1.0), toon(0x6a5a7a), { x: DOOR.x, y: .02, z: BACK - .6 });   // the back step
+    { const pl = group(g, { x: DOOR.x + .75, y: 2.05, z: BACK - .24 }); put(pl, G.box(.12, .18, .08), toon(0x2a2430), {}); const b = put(pl, G.sph(.07, 14, 10), glow(0xffd98a), { y: -.04, z: -.06, noInk: true }); b.userData.practical = true; }   // porch light
+    for (const [x, s] of [[DOOR.x - 1.3, .8], [DOOR.x + 1.4, .9], [-3.0, 1.0]]) { const p = raw('plant', { size: s, seed: Math.round(x * 7) }); p.position.set(x, 0, BACK - 1.1); g.add(p); }
+    // window: frame, sill, cafe curtains, herbs, glass
+    for (const [w, h, x, y] of [[WIN.w + .16, .08, WIN.x, WIN.y1 + .04], [WIN.w + .22, .06, WIN.x, WIN.y0 - .02], [.08, WIN.y1 - WIN.y0, WIN.x - WIN.w / 2 - .04, (WIN.y0 + WIN.y1) / 2], [.08, WIN.y1 - WIN.y0, WIN.x + WIN.w / 2 + .04, (WIN.y0 + WIN.y1) / 2], [.04, WIN.y1 - WIN.y0, WIN.x, (WIN.y0 + WIN.y1) / 2], [WIN.w, .04, WIN.x, (WIN.y0 + WIN.y1) / 2]]) put(g, G.box(w, h, .12), trim, { x, y, z: BACK - .04 });
+    put(g, G.box(WIN.w + .3, .04, .22), trim, { x: WIN.x, y: WIN.y0 - .04, z: BACK + .08 });
+    put(g, G.plane(WIN.w, WIN.y1 - WIN.y0), new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: .12, depthWrite: false }), { x: WIN.x, y: (WIN.y0 + WIN.y1) / 2, z: BACK - .05, noInk: true, shadow: false });
+    for (const i of [0, 1]) put(g, G.plane(.08, .7), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .14, depthWrite: false }), { x: WIN.x - .35 + i * .5, y: 1.72, z: BACK - .04, rz: -.5, noInk: true, shadow: false });
+    const ging = ctex(64, 64, (x, w) => { x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, w, w); x.fillStyle = 'rgba(226,70,59,.55)'; for (let i = 0; i < 4; i++) { x.fillRect(i * 16, 0, 8, w); x.fillRect(0, i * 16, w, 8); } }, { key: 'mkGing', repeat: [3, 2] });
+    for (const s of [-1, 1]) put(g, G.box(.42, .42, .02), toon(0xffffff, { map: ging }), { x: WIN.x + s * .44, y: 1.48, z: BACK + .02 });
+    put(g, G.cyl(.01, .01, WIN.w + .1, 8), toonGloss(0xd9a441), { x: WIN.x, y: 1.7, z: BACK + .02, rz: Math.PI / 2, noInk: true });
+    put(g, G.box(WIN.w + .3, .12, .04), toon(0xffffff, { map: ging }), { x: WIN.x, y: WIN.y1 - .04, z: BACK + .02 });   // valance
+    for (let i = 0; i < 3; i++) { put(g, G.cyl(.05, .04, .08, 12), toon(0xc8763f), { x: WIN.x - .35 + i * .35, y: WIN.y0 + .02, z: BACK + .1 }); for (let k = 0; k < 5; k++) put(g, G.sph(.03, 8, 6), toon(0x5e9c55), { x: WIN.x - .35 + i * .35 + (k - 2) * .018, y: WIN.y0 + .1 + (k % 2) * .03, z: BACK + .1, noInk: true }); }
+    // base cabinets and counter: left run (stove gap), right run up to the fridge
+    cabinetRun(g, XL, -3.65, { col: sage }); cabinetRun(g, -2.85, .7, { col: sage });
+    put(g, G.box(4.65, .55, .02), toon(0xffffff, { map: tileTex() }), { x: -1.68, y: 1.22, z: BACK + .01, noInk: true });   // backsplash
+    // sink
+    put(g, G.box(.7, .04, .44), toonGloss(0xc9ccd8, { cut: .9 }), { x: WIN.x, y: .955, z: BACK + .32 }); put(g, G.box(.62, .02, .36), toon(0x6a7088), { x: WIN.x, y: .975, z: BACK + .32, noInk: true });
+    { const fa = group(g, { x: WIN.x, y: .95, z: BACK + .1 }); const ch = toonGloss(0xdfe3ee, { cut: .9 }); put(fa, G.cyl(.018, .022, .26, 10), ch, { y: .13 }); put(fa, G.torus(.08, .014, 10, Math.PI), ch, { y: .26, z: .08, ry: Math.PI / 2 }); for (const s of [-1, 1]) put(fa, G.cyl(.02, .02, .05, 8), ch, { x: s * .1, y: .03 }); }
+    { const rk = group(g, { x: WIN.x + .62, y: .95, z: BACK + .3 }); put(rk, G.box(.36, .02, .26), toonGloss(0xdfe3ee), { y: .01 }); for (let i = 0; i < 4; i++) put(rk, G.cyl(.1, .1, .012, 18), toon([0xf6f2ea, 0x3f7aba, 0xf6f2ea, 0xf2a6b3][i]), { x: -.12 + i * .08, y: .11, rz: Math.PI / 2 - .25 }); }   // dish rack with plates
+    // stove + hood + kettle
+    { const sv = group(g, { x: -3.25, z: BACK + .32 }); put(sv, G.box(.76, .9, .62), toon(0xf4f0e6), { y: .45 }); put(sv, G.box(.78, .04, .64), toon(0x2a2430), { y: .92 });
+      for (const [x, z] of [[-.18, -.14], [.18, -.14], [-.18, .14], [.18, .14]]) put(sv, G.torus(.08, .012, 18), toon(0x3a3446), { x, y: .945, z, rx: Math.PI / 2, noInk: true });
+      put(sv, G.plane(.6, .36), toon(0x2a2a3e), { y: .45, z: .312, noInk: true }); put(sv, G.box(.62, .03, .02), toonGloss(0xdfe3ee), { y: .66, z: .33 });
+      for (let i = 0; i < 4; i++) put(sv, G.cyl(.026, .026, .03, 12), toon(0x2a2430), { x: -.24 + i * .16, y: .82, z: .33, rx: Math.PI / 2 });
+      put(sv, G.box(.12, .1, .04), toon(0x3ab08a), { x: 0, y: .82, z: .33, noInk: true }); put(sv, G.plane(.1, .06), glow(0x7fffd0), { y: .82, z: .353, noInk: true });   // clock display
