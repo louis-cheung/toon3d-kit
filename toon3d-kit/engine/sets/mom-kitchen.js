@@ -170,3 +170,28 @@ register('mom-kitchen', {
       put(ck, G.cyl(.012, .012, .3, 6), toon(0x2a2430), { y: -.32, rz: .15 });
       const dr = group(L, { x: -2.2 - 0.2, z: .25 }); put(dr, G.box(1.3, .9, .48), toon(0x9a6a44), { y: .45 }); put(dr, G.box(1.36, .04, .52), toon(0xc9955a), { y: .92 }); for (let i = 0; i < 2; i++) put(dr, G.plane(.58, .34), toon(0xffffff, { map: cabTex('#9a6a44') }), { x: -.32 + i * .64, y: .5, z: .242, noInk: true });
       put(dr, G.box(1.3, 1.0, .2), toon(0x9a6a44), { y: 1.45, z: -.14 }); for (const y of [1.25, 1.62]) put(dr, G.box(1.24, .03, .2), toon(0xc9955a), { y, z: -.06 });
+      for (let i = 0; i < 5; i++) put(dr, G.cyl(.1, .1, .015, 20), toon([0x3f7aba, 0xf6f2ea, 0xe2463b, 0xf6f2ea, 0x3f7aba][i]), { x: -.48 + i * .24, y: 1.38, z: -.03, rx: Math.PI / 2 - .2 });
+      for (let i = 0; i < 4; i++) put(dr, G.cyl(.045, .04, .1, 12), toon([0xf5c84a, 0x7bbf5a, 0xf2a6b3, 0x7fb0e0][i]), { x: -.4 + i * .27, y: 1.69, z: -.05 });
+      put(dr, G.plane(.2, .26), toon(0xffffff, { map: photoTex(1) }), { x: .35, y: 1.07, z: .2, noInk: true }); put(dr, G.box(.24, .3, .03), toon(0xc9955a), { x: .35, y: 1.07, z: .18 }); }
+    // the right wall: framed photos and a towel rail
+    { const R = group(g, { x: XR - .01, ry: -Math.PI / 2 }); [[-1.4, 1.7, 7], [-.9, 1.5, 9], [-1.15, 2.05, 11], [1.0, 1.6, 2]].forEach(([x, y, sd]) => { put(R, G.box(.32, .36, .03), toon(0xc9955a), { x, y }); put(R, G.plane(.26, .3), toon(0xffffff, { map: photoTex(sd) }), { x, y, z: .02, noInk: true }); });
+      put(R, G.cyl(.012, .012, .6, 8), toonGloss(0xd9a441), { x: .1, y: 1.0, z: .06, rz: Math.PI / 2 }); put(R, G.box(.3, .4, .015), toon(0xffffff, { map: ging }), { x: .1, y: .82, z: .07 }); }
+    // the table, gingham cloth, chairs, the pendant
+    { const t = group(g, { x: TABLE.x, z: TABLE.z }); const wd = toon(0xb98552);
+      put(t, G.box(TABLE.w, .04, TABLE.d), wd, { y: TABLE.top - .02 }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(t, G.cyl(.03, .025, TABLE.top - .04, 10), wd, { x: sx * (TABLE.w / 2 - .08), y: (TABLE.top - .04) / 2, z: sz * (TABLE.d / 2 - .08) });
+      const tc = ctex(128, 128, (x, w) => { x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, w, w); x.fillStyle = 'rgba(60,124,200,.5)'; for (let i = 0; i < 8; i++) { x.fillRect(i * 16, 0, 8, w); x.fillRect(0, i * 16, w, 8); } }, { key: 'mkCloth', repeat: [4, 3] });
+      put(t, G.box(TABLE.w * .7, .006, TABLE.d + .1), toon(0xffffff, { map: tc }), { y: TABLE.top + .003, noInk: true }); put(t, G.box(TABLE.w * .7, .2, .006), toon(0xffffff, { map: tc }), { y: TABLE.top - .1, z: TABLE.d / 2 + .05, noInk: true });
+      put(t, G.cyl(.05, .05, .1, 14), toon(0xf6f2ea), { x: .45, y: TABLE.top + .05, z: -.2 }); for (let i = 0; i < 5; i++) put(t, G.sph(.03, 10, 8), toon([0xf5c84a, 0xf2a6b3, 0xfbfaf4][i % 3]), { x: .45 + Math.cos(i * 1.25) * .035, y: TABLE.top + .14, z: -.2 + Math.sin(i * 1.25) * .035, noInk: true });   // a small jar of flowers
+      put(t, G.cyl(.022, .02, .07, 10), toon(0xf6f2ea), { x: -.5, y: TABLE.top + .035, z: -.25 }); put(t, G.cyl(.022, .02, .07, 10), toon(0x2a2430), { x: -.44, y: TABLE.top + .035, z: -.25 });   // salt and pepper
+      put(t, G.box(.18, .012, .14), toon(0xdfd8c8), { x: -.15, y: TABLE.top + .008, z: .2, ry: .2, noInk: true });   // a folded newspaper
+      put(t, G.box(.12, .1, .02), toon(0x26337e), { x: -.22, y: TABLE.top + .02, z: -.08, rx: -Math.PI / 2 + .02, noInk: true });   // reading-glasses case
+      if (mugs) { const m1 = raw('kitchen-mug', { pattern: 'mom' }); m1.position.set(-.3, TABLE.top, .05); m1.rotation.y = -.6; t.add(m1); const m2 = raw('kitchen-mug', { pattern: 'dots', chip: true }); m2.position.set(.3, TABLE.top, .05); m2.rotation.y = -2.4; t.add(m2); } }
+    chair(g, TABLE.x - .38, TABLE.z - .62, 0, 0xb98552, 'spindle'); chair(g, TABLE.x + .38, TABLE.z - .62, 0, 0x7fb0a8, 'panel');
+    put(g, G.cyl(.6, .6, .01, 40), toon(0xffffff, { map: ctex(256, 256, (x, w) => { const c = w / 2; for (let i = 8; i > 0; i--) { x.fillStyle = ['#8a5a4a', '#b89a78', '#6a7a8a', '#9a7a5a', '#a8806a', '#7a6a7a', '#c4ae8c', '#5a5a72'][i % 8]; x.beginPath(); x.arc(c, c, i * 16, 0, 7); x.fill(); } }, { key: 'mkRug' }) }), { x: TABLE.x, y: .006, z: TABLE.z + .1, s: [1.15, 1, .85], noInk: true, shadow: false });   // small muted braided rug
+    if (lamp) { const L = raw('pendant-lamp', { drop: .55, color: 0xe2463b }); L.position.set(TABLE.x, H, TABLE.z); g.add(L);
+      g.add(lightBeam({ from: [TABLE.x, 2.12, TABLE.z], to: [TABLE.x, TABLE.top, TABLE.z], r0: .2, r1: .75, color: 0xffcf8a, strength: beam, dust: 36, seed: 5, ends: [.02, .2] }));
+      g.add(lightPool({ at: [TABLE.x, TABLE.top + .008, TABLE.z], r: .8, sx: 1.1, color: 0xffc070, strength: .36 })); }
+    g.add(lightBeam({ shape: 'shaft', from: [WIN.x, 1.7, BACK + .05], to: [WIN.x + .3, 0, BACK + 1.6], r0: .62, r1: .9, aspect: 1.4, color: 0xa8c0ff, strength: .1, soft: 1.1, streaks: .5, dust: 20, dustColor: 0xdfe6ff, seed: 9, ends: [.05, .15] }));
+    g.add(lightPool({ at: [WIN.x + .4, .004, BACK + 1.5], r: .9, sx: 1.3, sz: .7, color: 0x9fb6ff, strength: .3 }));
+    // foreground: the end of a counter run front left with a fruit bowl and a plant; a step stool front right
+    { const f = group(g, { x: -3.2, z: 2.3 }); put(f, G.box(1.4, .82, .6), toon(sage), { y: .51 }); put(f, G.box(1.44, .05, .66), toon(0xc9955a), { y: .945 }); put(f, G.box(1.36, .1, .54), toon(0x3a3046), { y: .05 });
