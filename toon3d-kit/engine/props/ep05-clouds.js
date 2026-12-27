@@ -92,3 +92,28 @@ function person(x, o) {
   head(x, cx, cy, r, o);
 }
 
+
+// ---------- the yacht ----------
+/** Side view, bow to the RIGHT. cx = midships, wy = waterline, L = length. dancers: [{...person opts, dx, phase}] on the top deck. */
+function yacht(x, cx, wy, L, t, o = {}) {
+  const s = L / 600; x.save(); x.translate(cx, wy); x.scale(s, s); const lw = 6 / Math.max(.6, s);
+  const bob = Math.sin(t * 1.6) * 3; x.translate(0, bob); x.rotate(Math.sin(t * 1.2) * .006);
+  // wake and bow spray
+  x.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 6; i++) { const q = (t * .8 + i / 6) % 1; x.globalAlpha = .8 * (1 - q); ell(x, -300 - q * 220, 6 + q * 6, 30 + q * 40, 6 + q * 4, '#ffffff', 0); } x.globalAlpha = 1;
+  for (let i = 0; i < 4; i++) { const q = (t * 1.6 + i / 4) % 1; x.globalAlpha = 1 - q; ell(x, 300 + q * 40, -10 - q * 26, 10 + q * 8, 8 + q * 6, '#ffffff', 0); } x.globalAlpha = 1;
+  // hull: a long sleek white wedge, navy boot stripe, a gold pinstripe, portholes
+  x.beginPath(); x.moveTo(-300, -70); x.lineTo(250, -78); x.quadraticCurveTo(320, -80, 340, -66); x.quadraticCurveTo(300, -10, 240, 10); x.lineTo(-270, 10); x.quadraticCurveTo(-298, 0, -300, -70); x.closePath(); inked(x, '#fbfbff', lw);
+  x.save(); x.clip(); x.fillStyle = '#1c2a6a'; x.fillRect(-320, -6, 680, 30); x.fillStyle = '#e6c25a'; x.fillRect(-320, -14, 680, 5); x.fillStyle = 'rgba(160,170,210,.35)'; x.fillRect(-320, -40, 680, 26); x.restore();
+  for (let i = 0; i < 9; i++) ell(x, -220 + i * 50, -42, 7, 7, '#6fc8ff', 3);
+  // main deck cabin with a long dark window band
+  x.beginPath(); x.moveTo(-250, -70); x.lineTo(-250, -138); x.lineTo(150, -138); x.quadraticCurveTo(210, -134, 240, -76); x.closePath(); inked(x, '#ffffff', lw);
+  x.beginPath(); x.moveTo(-230, -88); x.lineTo(-230, -120); x.lineTo(140, -120); x.quadraticCurveTo(178, -116, 196, -88); x.closePath(); inked(x, '#26337e', lw * .7);
+  x.save(); x.clip(); x.fillStyle = 'rgba(255,200,120,.75)'; for (let i = 0; i < 7; i++) x.fillRect(-214 + i * 56, -114, 30, 22); x.fillStyle = 'rgba(255,255,255,.45)'; x.beginPath(); x.moveTo(-180, -120); x.lineTo(-140, -120); x.lineTo(-170, -88); x.lineTo(-210, -88); x.fill(); x.restore();
+  // upper deck: the party deck with a glass rail, a radar arch
+  x.beginPath(); x.moveTo(-200, -138); x.lineTo(-200, -176); x.lineTo(60, -176); x.quadraticCurveTo(110, -172, 130, -138); x.closePath(); inked(x, '#ffffff', lw);
+  x.beginPath(); x.moveTo(-180, -146); x.lineTo(-180, -166); x.lineTo(56, -166); x.quadraticCurveTo(86, -162, 100, -146); x.closePath(); inked(x, '#26337e', lw * .6);
+  limb(x, [[-40, -176], [-20, -232], [40, -232], [70, -176]], 10, INK); limb(x, [[-40, -176], [-20, -232], [40, -232], [70, -176]], 5, '#e9ecf6');   // the arch
+  ell(x, 10, -238, 14, 6, '#e9ecf6', 4);
+  // string lights from the arch to the bow and the stern
+  const bulbs = (pts, n, ph) => { x.lineWidth = 2; x.strokeStyle = INK; x.beginPath(); x.moveTo(...pts[0]); x.quadraticCurveTo(...pts[1], ...pts[2]); x.stroke();
+    for (let i = 1; i < n; i++) { const u = i / n, px = (1 - u) ** 2 * pts[0][0] + 2 * u * (1 - u) * pts[1][0] + u * u * pts[2][0], py = (1 - u) ** 2 * pts[0][1] + 2 * u * (1 - u) * pts[1][1] + u * u * pts[2][1];
