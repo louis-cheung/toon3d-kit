@@ -139,3 +139,28 @@ function sunsetSea(x, W, H, horizon, t, sunX) {
   x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 16; i++) { const sx = ((i * 131 - t * 20) % W + W) % W, sy = horizon + 20 + (i * 37) % (H - horizon - 20); x.fillRect(sx, sy, 20, 2); }
 }
 
+// =====================================================================================================================
+// twoyachts: the marina at sunset, two yachts side by side, Ethan on the dock pointing at both
+// =====================================================================================================================
+function goldText(x, s, cx, cy, px) { x.font = `900 ${px}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = px * .16; x.strokeStyle = INK; x.strokeText(s, cx, cy); x.fillStyle = '#ffd23f'; x.fillText(s, cx, cy); }
+export function paintTwoYachts(x, t, W = 800, H = 520) {
+  sunsetSea(x, W, H, 250, t, 400);
+  // the far shore: marina lights
+  x.fillStyle = '#2a1a5a'; x.fillRect(0, 242, W, 10); x.fillStyle = '#ffd98a'; for (let i = 0; i < 40; i++) x.fillRect(i * 20 + 4, 244 + (i % 3) * 2, 5, 3);
+  // the two yachts, moored, bows to the right; the left one has a few guests on the deck
+  const guests = [{ dx: -90, hair: 'long', hairColor: '#f2c94c', body: '#ff4f8a', kind: 'dress', face: 'whoop', lashes: true, phase: .4, up: true }, { dx: 60, hair: 'bob', hairColor: '#1e1a30', body: '#3fd0ff', kind: 'dress', face: 'open', lashes: true, phase: 1.9 }];
+  yacht(x, 205, 372, 330, t * .6, { dancers: guests });
+  yacht(x, 590, 380, 350, t * .6 + 1.3, {});
+  goldText(x, 'I', 120, 352, 34); goldText(x, 'II', 505, 360, 34);
+  // the dock: teak planks across the bottom, two pilings, a rope
+  x.fillStyle = grad(x, 418, H, ['#c98a52', '#8a522c']); x.beginPath(); x.moveTo(0, 430); x.lineTo(W, 418); x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(60,30,20,.5)'; x.lineWidth = 3; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(i * 72, 428 - i); x.lineTo(i * 72 - 40, H); x.stroke(); }
+  limb(x, [[0, 430], [W, 418]], 6, INK);
+  for (const px of [60, 740]) { rr(x, px - 14, 360, 28, 80, 6, '#7a4a2a', 5); ell(x, px, 360, 14, 5, '#9a6a3a', 4); }
+  x.lineWidth = 4; x.strokeStyle = '#f2e6c8'; x.beginPath(); x.moveTo(60, 380); x.quadraticCurveTo(110, 400, 150, 372); x.stroke(); x.beginPath(); x.moveTo(740, 380); x.quadraticCurveTo(700, 402, 660, 378); x.stroke();
+  // Ethan on the dock, sunglasses and a grin, an arm out to each yacht (a little bob)
+  const b = Math.sin(t * 3) * 3, cx = 400, cy = 318 + b, r = 40;
+  person(x, { x: cx, y: cy, r, ...ETHAN, kind: 'hoodie', shades: true, face: 'grin', arms: [[[cx - r * 2.2, cy + r * .9], [cx - r * 1.2, cy + r * 1.3]], [[cx + r * 2.2, cy + r * .7], [cx + r * 1.2, cy + r * 1.2]]], legs: [[cx - r * .3, cy + r * 3.15], [cx + r * .3, cy + r * 3.15]] });
+  for (let i = 0; i < 6; i++) { const k = (t * .9 + i / 6) % 1; star4(x, 90 + i * 125, 90 + Math.sin(i * 2.1) * 40, 12 * Math.sin(k * Math.PI), '#ffffff'); }
+}
+
