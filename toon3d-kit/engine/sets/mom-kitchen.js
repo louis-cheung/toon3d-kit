@@ -195,3 +195,28 @@ register('mom-kitchen', {
     g.add(lightPool({ at: [WIN.x + .4, .004, BACK + 1.5], r: .9, sx: 1.3, sz: .7, color: 0x9fb6ff, strength: .3 }));
     // foreground: the end of a counter run front left with a fruit bowl and a plant; a step stool front right
     { const f = group(g, { x: -3.2, z: 2.3 }); put(f, G.box(1.4, .82, .6), toon(sage), { y: .51 }); put(f, G.box(1.44, .05, .66), toon(0xc9955a), { y: .945 }); put(f, G.box(1.36, .1, .54), toon(0x3a3046), { y: .05 });
+      for (let i = 0; i < 2; i++) put(f, G.plane(.62, .66), toon(0xffffff, { map: cabTex(sage) }), { x: -.34 + i * .68, y: .5, z: .302, noInk: true });
+      const fb = raw('fruit-bowl'); fb.position.set(.25, .97, 0); f.add(fb); const p = raw('plant', { size: .7, seed: 3 }); p.position.set(-.45, .97, -.05); f.add(p);
+      put(f, G.box(.04, .3, .6), toon(sage), { x: .72, y: .75 }); }
+    { const st = group(g, { x: 3.1, z: 2.6, ry: -.4 }); put(st, G.box(.42, .04, .32), toon(0xe2463b), { y: .5 }); put(st, G.box(.42, .04, .3), toon(0xe2463b), { y: .25, z: .14 }); for (const s of [-1, 1]) put(st, G.box(.03, .52, .4), toon(0xf6efe0), { x: s * .2, y: .26 }); }
+    const lights = [(s) => pointLight(s, TABLE.x, 2.0, TABLE.z, 0xffb860, lamp ? 16 : 0, 4.2), (s) => pointLight(s, -3.25, 1.6, BACK + .4, 0xffd0a0, 2.2, 3.5), (s) => pointLight(s, DOOR.x + .75, 1.9, BACK - .5, 0xffd98a, 3, 4), (s) => pointLight(s, -1.0, 2.2, 2.4, 0xffd0a0, .8, 5)];
+    const spots = { chair: [TABLE.x - .38, 0, TABLE.z - .62], chair2: [TABLE.x + .38, 0, TABLE.z - .62], door: [DOOR.x, 0, BACK + .55], outside: [DOOR.x, 0, BACK - .8], toFront: [TABLE.x + 1.0, 0, TABLE.z + .1],
+      stove: [-3.25, 0, BACK + 1.05], fridge: [1.25, 0, BACK + 1.15], sink: [WIN.x, 0, BACK + 1.0], mid: [1.4, 0, -1.2] };
+    const facing = { chair: 0, chair2: 0, door: Math.PI - .35, outside: 0, toFront: -.15, stove: Math.PI, fridge: Math.PI, sink: Math.PI, mid: .3 };
+    return { root: g, shadowSize: 8, lights, spots, facing,
+      light: { base: 'night', hemi: [0x9aa4e8, 0x2a1a4a, .55], sun: [0x8fa6ff, .55, [-2.5, 5, -9]], fill: [0x8a90e0, .2], sky: [[0, '#141c58'], [1, '#3a3592']] },
+      cameras: {
+        table: { pos: [TABLE.x - .3, 1.32, 2.05], look: [TABLE.x - .36, 1.12, TABLE.z - .62], fov: 38 },
+        door: { pos: [.85, 1.65, 3.4], look: [1.6, 1.12, -2.6], fov: 46 },
+        doorIn: { pos: [1.1, 1.55, .4], look: [DOOR.x, 1.3, BACK], fov: 44 },
+        wide: { pos: [0, 1.85, 4.9], look: [0, 1.1, -1.4], fov: 50 },
+        main: { pos: [0, 1.85, 4.9], look: [0, 1.1, -1.4], fov: 50 },
+        follow: { pos: [0, 1.32, 2.95], look: [0, 1.15, TABLE.z - .62], fov: 42 },
+        window: { pos: [.8, 1.5, .8], look: [-1.5, 1.4, BACK], fov: 46 },
+      },
+      keys: { default: { kind: 'spot', at: [TABLE.x, 2.1, TABLE.z], target: [TABLE.x, TABLE.top, TABLE.z], color: 0xffb870, power: 40, angle: .7, penumbra: .8, reach: 1.5 },
+        pendant: { kind: 'spot', at: [TABLE.x, 2.1, TABLE.z], target: [TABLE.x, TABLE.top, TABLE.z], color: 0xffb870, power: 40, angle: .7, penumbra: .8, reach: 1.5 },
+        window: { kind: 'window', at: [WIN.x, 1.7, BACK + .4], color: 0x9fb6ff, power: 10, reach: 2 }, door: { kind: 'window', at: [DOOR.x, 1.6, BACK + .4], color: 0xffd98a, power: 6, reach: 1.5 } },
+      mood: { shadow: 'plum' } };
+  },
+});
