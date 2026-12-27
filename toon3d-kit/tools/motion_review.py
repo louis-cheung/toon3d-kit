@@ -11,7 +11,7 @@ Writes, in the output folder:
   cuts_NN.jpg       continuity: the last frame before every cut beside the first frame after it, with the words around
                     the cut. Props that teleport, vanish or change hands between shots.
   motion.json       cuts, spans and words, for the director.
-  MOTION-BRIEF.md   what to judge and the answer shape. One fresh shot-verifier reads it (motion mode), then tools/gate.py --motion.
+  MOTION-BRIEF.md   what to judge and the answer shape. One fresh shot-verifier reads it (motion mode), then tools/rules_gate.py --record motion.
 Cuts come from ffmpeg scene detection on the video itself, so camera cuts and inserts inside a voice shot are found; a fast
 whip or flash can add an extra cut, which costs one harmless pair. Spans are named by episode shot (6a, 6b = shot 6, first and
 second camera) when the episode's voice/built.json matches the video's length, else c01, c02. Words come from that built.json,

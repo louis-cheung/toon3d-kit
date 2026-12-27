@@ -15,10 +15,14 @@ It also runs the clip check (tools/clipcheck.py, PLAYBOOK 12 rule 38) over every
 through a seat, a table, a wall or another character marks those shots CLIP in red on the sheets, is listed in the brief, and makes
 this script exit 1. Clipping fails the stills: fix it before the scored review and before the full render. --no-clip skips it.
 
-Then ONE fresh shot-verifier (never the agent that built the episode) reads BRIEF.md and the sheets and answers with seven
-scores and its fixes; tools/gate.py records it and opens the render (RULES 20). Scores are recorded, never blocking (RULES 20, 23).
+Beside it, tools/shot_lint.py and tools/headcheck.py run on the same file (2026-12-27): their notes go into the brief as leads, and
+the ones that break a rule are kept in review/tools.json for tools/rules_gate.py.
+
+Then ONE fresh shot-verifier (never the agent that built the episode) reads BRIEF.md and the sheets and answers with seven scores,
+its fixes and one row per RULES clause; save the reply word for word and file it with tools/rules_gate.py --record still, which
+passes the scores on to tools/gate.py and opens the render (RULES 20). Scores are recorded, never blocking (RULES 20, 23).
 Stills cannot show motion: after the render, tools/motion_review.py packs the moving cut for the motion reviewer.
 """
-import argparse, json, pathlib, re, subprocess, tempfile, shutil
+import argparse, concurrent.futures, json, pathlib, re, subprocess, sys, tempfile, shutil
 from PIL import Image, ImageDraw, ImageFont
 
