@@ -117,3 +117,25 @@ function yacht(x, cx, wy, L, t, o = {}) {
   // string lights from the arch to the bow and the stern
   const bulbs = (pts, n, ph) => { x.lineWidth = 2; x.strokeStyle = INK; x.beginPath(); x.moveTo(...pts[0]); x.quadraticCurveTo(...pts[1], ...pts[2]); x.stroke();
     for (let i = 1; i < n; i++) { const u = i / n, px = (1 - u) ** 2 * pts[0][0] + 2 * u * (1 - u) * pts[1][0] + u * u * pts[2][0], py = (1 - u) ** 2 * pts[0][1] + 2 * u * (1 - u) * pts[1][1] + u * u * pts[2][1];
+      const on = .6 + .4 * Math.sin(t * 6 + i * 1.7 + ph); x.fillStyle = `rgba(255,220,120,${.35 * on})`; x.beginPath(); x.arc(px, py + 6, 11, 0, 7); x.fill(); ell(x, px, py + 6, 5, 6, ['#fff1a0', '#ff8ac0', '#8ff0ff'][i % 3], 2); } };
+  bulbs([[10, -232], [180, -170], [330, -84]], 9, 0); bulbs([[10, -232], [-160, -180], [-290, -76]], 9, 2);
+  // the party on the upper deck (people stand on y -176)
+  for (const d of o.dancers || []) { const b = Math.abs(Math.sin(t * 5.2 + (d.phase || 0))) * 8, sway = Math.sin(t * 2.6 + (d.phase || 0)) * 6;
+    const hy = -176 - (d.r || 26) * 3.2 - b, arms = d.up ? [[[d.dx - 30 + sway, hy - 30]], [[d.dx + 30 + sway, hy - 34]]] : [[[d.dx - 34, hy + 10 - b]], [[d.dx + 36, hy - 18]]];
+    person(x, { r: 26, ...d, x: d.dx + sway * .4, y: hy, arms, legs: [[d.dx - 10, -176], [d.dx + 12, -176]] }); }
+  x.restore();
+}
+const SUNSET = ['#3a1a7a', '#a02a8a', '#ff4f8a', '#ff9a4a', '#ffd06a'];
+function sunsetSea(x, W, H, horizon, t, sunX) {
+  x.fillStyle = grad(x, 0, horizon, SUNSET); x.fillRect(0, 0, W, horizon);
+  for (const [a, b, s] of [[90, horizon * .3, 1], [W - 160, horizon * .18, .8], [W * .45, horizon * .5, .6]]) { x.fillStyle = 'rgba(255,170,190,.85)'; for (const [px, py, pr] of [[0, 0, 30], [36, -10, 36], [74, 2, 26], [110, 6, 18]]) { x.beginPath(); x.ellipse(a + px * s, b + py * s, pr * s, pr * s * .5, 0, 0, 7); x.fill(); } }
+  // the sun, half set, with stripes
+  x.save(); x.beginPath(); x.rect(0, 0, W, horizon); x.clip(); ell(x, sunX, horizon, 70, 70, '#ffe36a', 0); x.fillStyle = '#ff9a4a'; for (let i = 0; i < 4; i++) x.fillRect(sunX - 80, horizon - 14 - i * 16, 160, 4 + i); x.restore();
+  // birds
+  x.strokeStyle = INK; x.lineWidth = 3; for (let i = 0; i < 3; i++) { const bx = ((i * 230 + t * 40) % (W + 100)) - 50, by = horizon * (.25 + i * .12); x.beginPath(); x.moveTo(bx - 12, by); x.quadraticCurveTo(bx - 6, by - 8, bx, by); x.quadraticCurveTo(bx + 6, by - 8, bx + 12, by); x.stroke(); }
+  // the sea with the sun's reflection
+  x.fillStyle = grad(x, horizon, H, ['#5a2a8a', '#2a3a9a', '#1a2a6a']); x.fillRect(0, horizon, W, H - horizon);
+  for (let i = 0; i < 14; i++) { const yy = horizon + 6 + i * i * 1.6, w = 120 - i * 4 + Math.sin(t * 3 + i) * 16; x.fillStyle = `rgba(255,${190 - i * 6},110,${.85 - i * .05})`; x.fillRect(sunX - w / 2 + Math.sin(t * 2 + i * 1.3) * 10, yy, w, 4); }
+  x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 16; i++) { const sx = ((i * 131 - t * 20) % W + W) % W, sy = horizon + 20 + (i * 37) % (H - horizon - 20); x.fillRect(sx, sy, 20, 2); }
+}
+
