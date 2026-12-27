@@ -42,3 +42,28 @@ function head(x, cx, cy, r, o = {}) {
   if (!o.shades) { x.lineWidth = r * .07; x.strokeStyle = INK; x.beginPath(); x.moveTo(cx - r * .48 + look, ey - r * .3); x.lineTo(cx - r * .16 + look, ey - r * .34); x.moveTo(cx + r * .48 + look, ey - r * .3); x.lineTo(cx + r * .16 + look, ey - r * .34); x.stroke(); }
   const my = cy + r * .48; x.lineWidth = r * .065; x.strokeStyle = INK;
   if (o.face === 'whoop' || o.face === 'open') { ell(x, cx + look, my, r * .2, r * (o.face === 'whoop' ? .22 : .16), '#6a2238', lw * .8); x.save(); x.beginPath(); x.ellipse(cx + look, my, r * .2, r * .22, 0, 0, 7); x.clip(); ell(x, cx + look, my + r * .16, r * .14, r * .08, '#ef5a6e', 0); x.restore(); }
+  else if (o.face === 'smile' || o.face === 'kiss') { x.beginPath(); x.arc(cx + look, my - r * .12, r * .2, .2 * Math.PI, .8 * Math.PI); x.stroke(); }
+  else { x.beginPath(); x.moveTo(cx - r * .3 + look, my - r * .06); x.quadraticCurveTo(cx + look, my + r * .36, cx + r * .32 + look, my - r * .08); x.closePath(); x.fillStyle = '#ffffff'; x.fill(); x.stroke(); }   // grin: a white toothy D
+  if (o.blush !== false) { x.fillStyle = 'rgba(255,120,150,.35)'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(cx + s * r * .55 + look, cy + r * .32, r * .13, r * .07, 0, 0, 7); x.fill(); } }
+  // hair in front
+  const blow = o.blow || 0;
+  if (o.hair === 'shag') {   // Ethan's mop: a fringe of soft points and three loose licks off the crown (they stream back with blow)
+    x.beginPath(); x.moveTo(...P(-.95, .12));
+    x.bezierCurveTo(...P(-1.22 - blow * .3, -.95), ...P(-.5, -1.32), ...P(.08, -1.2)); x.bezierCurveTo(...P(.78, -1.2), ...P(1.24, -.7), ...P(.95, .12));
+    const fr = [[.84, -.08], [.74, -.34], [.58, -.2], [.44, -.5], [.24, -.3], [.04, -.56], [-.16, -.33], [-.36, -.52], [-.56, -.27], [-.72, -.44], [-.86, -.1]];
+    for (let i = 0; i < fr.length - 1; i += 2) x.quadraticCurveTo(...P(...fr[i]), ...P((fr[i][0] + fr[i + 1][0]) / 2, (fr[i][1] + fr[i + 1][1]) / 2)), x.lineTo(...P(...fr[i + 1]));
+    x.closePath(); inked(x, hc, lw);
+    for (const [a, b, c, d] of [[-.3, -1.16, -.48, -1.5], [.02, -1.2, .06, -1.56], [.3, -1.16, .5, -1.44]]) { const cc = c - blow * 1.1, dd = d + blow * .55;
+      x.beginPath(); x.moveTo(...P(a - .1, b + .04)); x.quadraticCurveTo(...P(cc - .06 + blow * .3, dd + .1 - blow * .2), ...P(cc, dd)); x.quadraticCurveTo(...P(a + .12, b - .12), ...P(a + .14, b + .04)); x.closePath(); inked(x, hc, lw * .8); }
+    if (blow) for (const [a, b, l] of [[-.85, -.7, .7], [-.95, -.35, .55], [-.75, -1.0, .6]]) { x.beginPath(); x.moveTo(...P(a + .1, b - .08)); x.quadraticCurveTo(...P(a - l * .5, b - .12), ...P(a - l, b + .05)); x.quadraticCurveTo(...P(a - l * .4, b + .08), ...P(a + .1, b + .1)); x.closePath(); inked(x, hc, lw * .7); }
+    x.lineWidth = lw * .55; x.strokeStyle = 'rgba(255,230,200,.45)'; x.beginPath(); x.moveTo(...P(-.45, -.95)); x.quadraticCurveTo(...P(-.2, -1.08), ...P(.15, -1.05)); x.stroke();   // a hair shine
+  } else if (o.hair === 'quiff' || o.hair === 'short') {
+    const tall = o.hair === 'quiff' ? .55 : .2;
+    x.beginPath(); x.moveTo(...P(-.92, -.05)); x.quadraticCurveTo(...P(-1.0, -.9 - tall * .4), ...P(-.3, -1.05 - tall)); x.quadraticCurveTo(...P(.4, -1.2 - tall), ...P(.85, -.8 - tall * .3));
+    x.quadraticCurveTo(...P(1.02, -.45), ...P(.9, -.05)); x.quadraticCurveTo(...P(.75, -.45), ...P(.4, -.48)); x.quadraticCurveTo(...P(-.1, -.4), ...P(-.5, -.5)); x.quadraticCurveTo(...P(-.8, -.4), ...P(-.92, -.05)); x.closePath(); inked(x, hc, lw);
+  } else if (o.hair === 'long' || o.hair === 'bob') {
+    x.beginPath(); x.moveTo(...P(-.92, .1)); x.quadraticCurveTo(...P(-1.0, -1.05), ...P(.05, -1.08)); x.quadraticCurveTo(...P(1.0, -1.05), ...P(.92, .1)); x.quadraticCurveTo(...P(.7, -.5), ...P(.1, -.5)); x.quadraticCurveTo(...P(-.3, -.38), ...P(-.6, -.62)); x.quadraticCurveTo(...P(-.85, -.3), ...P(-.92, .1)); x.closePath(); inked(x, hc, lw);
+    x.lineWidth = lw * .7; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(cx - r * .1, cy - r * .5, r * .55, -2.6, -1.8); x.stroke();
+  } else if (o.hair === 'bun') {
+    x.beginPath(); x.moveTo(...P(-.9, -.1)); x.quadraticCurveTo(...P(-.95, -1.0), ...P(0, -1.05)); x.quadraticCurveTo(...P(.95, -1.0), ...P(.9, -.1)); x.quadraticCurveTo(...P(.5, -.6), ...P(0, -.62)); x.quadraticCurveTo(...P(-.5, -.6), ...P(-.9, -.1)); x.closePath(); inked(x, hc, lw);
+  } else if (o.hair === 'curly') { for (let i = 0; i < 8; i++) { const a = Math.PI * (1.0 + i * .143); ell(x, cx + Math.cos(a) * r * .9, cy + Math.sin(a) * r * .92, r * .3, r * .3, hc, lw * .8); } }
