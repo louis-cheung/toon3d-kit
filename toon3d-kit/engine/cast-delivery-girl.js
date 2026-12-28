@@ -119,3 +119,28 @@ export const FAIRY_FACES = { ...GIRL_FACES,
   pout: { eyes: 'dot', brows: [.36, .36], mouth: 'wavy', browY: -8, extra: ['blush'] },
   shocked: { eyes: 'pin', brows: [.5, .5], mouth: 'gasp', browY: -40 },
   sulk: { eyes: 'downcast', brows: [.3, -.1], mouth: 'sour', browY: [-4, 6], extra: ['blush'] } };
+export const FAIRY_POSES = {
+  cross: { L: [.5, .9, 2.3], R: [.5, .9, 2.3], head: [-.06, 0, 0], reach: { L: [.14, .36, .26], R: [-.14, .36, .26] } },
+  fpoint: { L: [.5, .9, 2.3], R: [.4, 1.5, .2], head: [-.04, 0, 0], reach: { L: [.14, .36, .26] } },
+  tap_wrist: { L: [.4, .9, 1.4], R: [.5, .7, 1.7], head: [.2, 0, 0], reach: { L: [-.02, .42, .34], R: [.08, .44, .36] } },
+  stamp: { L: [1.3, .8, 1.6], R: [1.3, .8, 1.6], head: [-.12, 0, 0], legL: [.3, .9] },
+  fhips: { L: [.95, -.35, 2.0], R: [.95, -.35, 2.0], head: [-.12, 0, 0] },
+};
+function wingsAddon(col) {
+  return (rig, k) => { const { put: P, group: Gp } = k;
+    const tex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+      const g = x.createRadialGradient(128, 128, 10, 128, 128, 128); g.addColorStop(0, 'rgba(230,255,255,.95)'); g.addColorStop(.6, 'rgba(127,227,255,.75)'); g.addColorStop(1, 'rgba(127,227,255,.0)');
+      x.fillStyle = g; x.beginPath(); x.ellipse(128, 128, 120, 120, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 6; x.beginPath(); x.ellipse(128, 128, 104, 104, 0, 0, 7); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 3; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.cos(i * .5 - .7) * 100, 128 + Math.sin(i * .5 - .7) * 100); x.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, color: col });
+    const root = Gp(rig.hips, { y: .42, z: -.16 }); const wings = [];
+    for (const s of [-1, 1]) { const w = Gp(root, { x: s * .04 }); const up = P(w, new THREE.PlaneGeometry(.62, .46), mat, { x: s * .3, y: .12, rz: s * .5 }); up.userData.noInk = true; up.renderOrder = 3;
+      const lo = P(w, new THREE.PlaneGeometry(.42, .3), mat, { x: s * .22, y: -.12, rz: -s * .5 }); lo.userData.noInk = true; lo.renderOrder = 3; wings.push([w, s]); }
+    root.userData.update = (sec) => { for (const [w, s] of wings) w.rotation.y = s * (.35 + .45 * Math.sin(sec * 26)); };
+  };
+}
+function tiaraAddon() {
+  return (rig, k) => { const { put: P, group: Gp, G: GG, flatMat: fm, inkPart: ink, tint } = k;
+    const tg = Gp(rig.head, { y: BR * .9, z: BR * .1, rx: -.25 }); const gold = fm(0xffd23f, { tint });
+    ink(P(tg, GG.torus(BR * .42, .022, 24, Math.PI), gold, { rx: 0, s: [1, 1, 1] }), .008);
