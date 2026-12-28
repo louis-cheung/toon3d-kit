@@ -73,3 +73,24 @@ function bagAddon(color) {
     for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([[s * .12, .5, -.22], [s * .13, .64, -.06], [s * .13, .56, .2], [s * .14, .26, .232]].map((p) => new THREE.Vector3(...p)));
       add(new THREE.TubeGeometry(c, 20, .02, 6, false), 0x1f6f66, {}, .005); }
   };
+}
+/** The reflective stripe across the jacket at the chest, and the jacket zip. */
+function stripeAddon() {
+  return (rig, k) => { const { put: P, G: GG, flatMat: fm, inkPart: ink, tint } = k, girth = k.o.girth || 1;
+    const s = P(rig.hips, GG.cyl(.29, .29, .055, 40, 1, true), fm(0xe9eef6, { tint, side: THREE.DoubleSide }), { y: .27, s: [girth, 1, .9] }); ink(s, .006); s.userData.gloss = 1;
+    P(rig.hips, GG.cyl(.293, .293, .012, 40, 1, true), fm(0xb8c2d4, { tint, side: THREE.DoubleSide }), { y: .27, s: [girth, 1, .9] });
+  };
+}
+
+export const DELIVERY_GIRL = { body: 0xf0533a, garment: 'jacket', inner: 0x26305e, pants: 0x26305e, hair: 'short', hairColor: 0x5a2e1e, lashes: true, bags: true, freckles: '#d98a6a',
+  shade: true, detail: true, height: .8, expression: 'tired' };
+register('bean-delivery-girl', { kind: 'character', tags: ['character', 'cast', 'delivery', 'courier', 'girl', 'woman', 'rich-system'], aliases: ['delivery-girl', 'courier-girl'],
+  desc: 'The tired delivery girl (Rich System Ep 4), flat 2D look with the rich finish on, height .8. Coral-red delivery jacket open over a navy tee, a reflective silver stripe across the chest, navy trousers, a navy cap with an orange brim over a dark chestnut ponytail, freckles, tired eye bags, a teal insulated delivery bag on her back (white band, reflective strip, shoulder straps). Faces: tired (default), sigh, glum, shock, stunned, welling, joy (teary joy), thanks, smile. Poses: run, hand_over, check_phone, phone_both, phone_up, mouth_cover, sigh_slump, plus every Rich System and dating pose. holdPhone + phoneScreen work like the Rich System cast; for a readable screen use a separate phone prop.',
+  opts: { bagColor: 'bag colour (teal 0x18a08c)', capColor: 'cap crown (navy)', brimColor: 'cap brim (orange)', cap: 'false = no cap (the bun shows)', bag: 'false = no bag', shade: 'true (default)', detail: 'true (default)', tint: 'colour multiplied in', pose: 'see desc', expression: 'see desc' },
+  build: (o = {}) => {
+    const addons = [stripeAddon(), ponyAddon(o.hairColor ?? DELIVERY_GIRL.hairColor)];
+    if (o.cap !== false) addons.push(capAddon(o.capColor ?? 0x26305e, o.brimColor ?? 0xff8a2a));
+    if (o.bag !== false) addons.push(bagAddon(o.bagColor ?? 0x18a08c));
+    return withHeadPt(makeBean({ ...DELIVERY_GIRL, faces: GIRL_FACES, poses: POSES, ...o, addons, look: 'flat' }));
+  } });
+
