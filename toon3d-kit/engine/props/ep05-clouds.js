@@ -189,3 +189,23 @@ export function paintToast(x, t, W = 800, H = 520) {
   limb(x, [[400, 0], [400, 40]], 4); x.fillStyle = 'rgba(255,220,140,.35)'; x.beginPath(); x.moveTo(370, 70); x.lineTo(430, 70); x.lineTo(620, 470); x.lineTo(180, 470); x.closePath(); x.fill();
   poly(x, [[350, 74], [450, 74], [425, 38], [375, 38]], '#e2463b', 5); ell(x, 400, 76, 22, 8, '#fff2b0', 3);
   // the two of them behind the table: Mom left, Ethan right, mugs clinking over the middle
+  const b = Math.sin(t * 4) * 2, clink = Math.max(0, Math.sin(t * 2.4)) * 10;
+  const mx = 270, my = 230 + b, ex = 530, eyy = 222 - b, r = 52;
+  person(x, { x: mx, y: my, r, ...MOM, kind: 'tee', face: 'grin', happyEyes: true, legs: null, arms: [[[mx - r * .9, my + r * 2.6]], [[388 - clink, 196], [mx + r * 1.4, my + r * 1.6]]] });
+  glasses(x, mx, my, r);
+  person(x, { x: ex, y: eyy, r, ...ETHAN, body: '#f08a2a', kind: 'hoodie', hood: '#8a8f9a', face: 'grin', happyEyes: true, legs: null, arms: [[[412 + clink, 192], [ex - r * 1.4, eyy + r * 1.6]], [[ex + r * .9, eyy + r * 2.6]]] });
+  mug(x, 388 - clink, 180, 1.1, '#f6efe0', -.15); x.fillStyle = '#e2463b'; x.font = '900 13px Helvetica, Arial'; x.textAlign = 'center'; x.fillText('#1 MOM', 386 - clink, 186);
+  mug(x, 412 + clink, 176, 1.1, '#ffffff', .15); x.fillStyle = '#e2463b'; for (const [a, c] of [[-6, -6], [8, 4], [-2, 12]]) { x.beginPath(); x.arc(412 + clink + a, 176 + c, 3.5, 0, 7); x.fill(); }
+  // the clink: a little burst and golden drops over the mugs
+  const k = (t * 2.4 / Math.PI) % 1; if (k < .5) { x.globalAlpha = 1 - k * 2; for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * .45; star4(x, 400 + Math.cos(a) * (20 + k * 120), 150 + Math.sin(a) * (20 + k * 90), 10, '#fff1a0'); } x.globalAlpha = 1; }
+  // the table: a red gingham cloth across the bottom, the bottle in the middle
+  x.fillStyle = '#fbf6ea'; x.fillRect(0, 400, W, H - 400); x.fillStyle = 'rgba(226,70,59,.5)'; for (let i = 0; i < 20; i++) { x.fillRect(i * 44, 400, 20, H - 400); } for (let j = 0; j < 4; j++) x.fillRect(0, 410 + j * 30, W, 14);
+  limb(x, [[0, 400], [W, 400]], 6);
+  bottle(x, 400, 452, .9, t);
+  for (let i = 0; i < 7; i++) { const q = (t * .9 + i / 7) % 1; star4(x, 120 + i * 95, 300 + Math.sin(i * 1.7) * 60, 14 * Math.sin(q * Math.PI), '#ffffff'); }
+  // hearts floating up
+  for (let i = 0; i < 3; i++) { const q = (t * .5 + i / 3) % 1; x.globalAlpha = 1 - q; x.fillStyle = '#ff5a7a'; const hx = 300 + i * 100, hy = 140 - q * 110, s = 12; x.beginPath(); x.moveTo(hx, hy + s); x.bezierCurveTo(hx - s * 1.6, hy, hx - s, hy - s * 1.2, hx, hy - s * .4); x.bezierCurveTo(hx + s, hy - s * 1.2, hx + s * 1.6, hy, hx, hy + s); x.fill(); } x.globalAlpha = 1;
+}
+
+addCloudPicture('twoyachts', paintTwoYachts);
+addCloudPicture('toast', paintToast);
