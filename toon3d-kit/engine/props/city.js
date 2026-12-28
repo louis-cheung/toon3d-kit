@@ -64,3 +64,28 @@ register('warehouse', {
   },
 });
 
+register('storefront', {
+  tags: ['street', 'shop', 'cafe', 'store', 'city'], aliases: ['shop', 'cafe', 'store'], desc: 'Shop facade with striped awning, sign, glowing window, OPEN sign. gas: true (2026-11-14) makes it a corner gas station with a mini-mart: a white canopy out front on two posts with a glowing underside, two pumps, a tall pylon sign with a glowing GAS & SNACKS neon face (it stays full brightness in mood shots), a price board, and real orange and white light under the sign and canopy.',
+  opts: { name: 'sign text', awning: 'stripe color', wall: 'facade color', gas: 'true = the GAS & SNACKS gas station (off by default)', neon: "gas: the pylon lines [[text, colour], ...] ([['GAS &', '#ff8a2a'], ['SNACKS', '#ffd34a']])", price: "gas: price board text ('REGULAR 3.49')" },
+  build: ({ name = 'CORNER SHOP', awning = PAL.orange, wall = 0x2f5a52, gas = false, neon, price = 'REGULAR  3.49' } = {}) => {
+    if (gas) return gasStation({ name: name === 'CORNER SHOP' ? 'GAS & SNACKS' : name, wall, neon, price });
+    const g = g0(); put(g, G.box(6, 3.6, .4), toon(wall), { y: 1.8 }); put(g, G.box(6.4, 3.6, .3), toon(0xffffff, { map: windowsTex(21, { base: '#6a6cc0', lit: ['#fbe9c0', '#cfe3ff'], density: .9, cols: 5, rows: 3 }) }), { y: 5.4 });
+    put(g, G.plane(4.2, 1.9), glow(0xffd9a0), { x: -.5, y: 1.35, z: .21, noInk: true }); put(g, G.box(.1, 1.9, .1), toon(PAL.black), { x: -.5, y: 1.35, z: .24 });
+    put(g, G.box(1.1, 2.4, .08), toon(0x223030), { x: 2.3, y: 1.2, z: .22 });
+    put(g, G.plane(4.6, .7), glow(0xffffff, { map: textTex(name, { fg: '#f7ecd4', bg: '#22413b', font: 'bold 130px Helvetica', key: 'sf' + name }) }), { y: 3.25, z: .21, noInk: true });
+    const st = ctex(512, 64, (x, W, H) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#fbf3e6' : new THREE.Color(awning).getStyle(); x.fillRect(i * W / 16, 0, W / 16, H); } }, { key: 'aw' + awning });
+    const aw = new THREE.CylinderGeometry(.5, .5, 5.6, 16, 1, true, 0, Math.PI); put(g, aw, toon(0xffffff, { map: st, side: THREE.DoubleSide }), { y: 2.55, z: .45, rz: Math.PI / 2, rx: -.5, noInk: true });
+    put(g, G.plane(.8, .35), glow(0xffffff, { map: textTex('OPEN', { fg: '#ff6a9a', bg: '#00000000', font: 'bold 180px Helvetica', key: 'open' }), transparent: true }), { x: .6, y: 1.8, z: .23, noInk: true });
+    return g;
+  },
+});
+
+/** The gas-station variant of storefront (built by storefront gas: true). Origin at the facade's ground centre, front +z. */
+function gasStation({ name, wall, neon, price }) {
+  const g = g0(); put(g, G.box(6, 3.6, .4), toon(wall), { y: 1.8 }); put(g, G.box(6.4, .5, .5), toon(0x22413b), { y: 3.85 });
+  put(g, G.plane(4.2, 1.9), glow(0xffe9b0), { x: -.5, y: 1.35, z: .21, noInk: true }); put(g, G.box(.1, 1.9, .1), toon(PAL.black), { x: -.5, y: 1.35, z: .24 });
+  for (let i = 0; i < 4; i++) put(g, G.box(.5, .9, .02), toon([0xe2463b, 0x3c7be0, 0xf5c84a, 0x5e9c55][i]), { x: -2.2 + i * .55, y: .7, z: .22, noInk: true });   // snack shelves in the window
+  put(g, G.box(1.1, 2.4, .08), toon(0x223030), { x: 2.3, y: 1.2, z: .22 }); put(g, G.plane(.9, 2.0), glow(0xfff2c8), { x: 2.3, y: 1.15, z: .27, noInk: true });
+  const sg = put(g, G.plane(4.6, .7), glow(0xffffff, { map: textTex(name, { fg: '#ffe7a8', bg: '#22413b', font: 'bold 120px Helvetica', key: 'sfgas' + name }) }), { y: 3.25, z: .21, noInk: true }); sg.userData.practical = true;
+  // the canopy over the pumps, glowing underneath
+  const cz = 3.0; put(g, G.box(6.6, .45, 3.2), toon(0xf2f0f8), { y: 3.45, z: cz }); put(g, G.box(6.62, .14, 3.22), toon(0xe2463b), { y: 3.32, z: cz });
