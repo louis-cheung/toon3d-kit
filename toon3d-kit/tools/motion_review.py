@@ -21,3 +21,24 @@ import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import rules_gate
 from PIL import Image, ImageDraw, ImageFont
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+a = argparse.ArgumentParser()
+a.add_argument('video'); a.add_argument('--episode'); a.add_argument('--out')
+a.add_argument('--fps', type=float, default=8); a.add_argument('--per-row', type=int, default=6); a.add_argument('--rows', type=int, default=4)
+a.add_argument('--tile', type=int, default=256, help='strip tile width in px'); a.add_argument('--threshold', type=float, default=.25)
+a.add_argument('--from', dest='t0', type=float, default=0); a.add_argument('--to', dest='t1', type=float); a.add_argument('--asr', action='store_true')
+A = a.parse_args()
+V = pathlib.Path(A.video).resolve(); EP = pathlib.Path(A.episode).resolve() if A.episode else None
+OUT = pathlib.Path(A.out).resolve() if A.out else (EP.parent / 'review' / 'motion' if EP else V.parent / (V.stem + '_motion'))
+OUT.mkdir(parents=True, exist_ok=True)
+for old in list(OUT.glob('strip_*.jpg')) + list(OUT.glob('cuts_*.jpg')): old.unlink()
+
+def run(cmd): return subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+def font(size):
+    for f in ('/System/Library/Fonts/Helvetica.ttc', '/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
+        try: return ImageFont.truetype(f, size)
+        except OSError: pass
+    return ImageFont.load_default()
+F14, F18, F22, F30, F44 = font(14), font(18), font(22), font(30), font(44)
+def clean(w): return re.sub(r'\[bleep(?:=[^\]]*)?\]|\*', '', w)
+
