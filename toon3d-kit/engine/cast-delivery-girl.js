@@ -48,3 +48,28 @@ function capAddon(crown, brim) {
     // the brim: a flattened half-disc out the front, tipped down so it reads from the front as a curved peak
     const bg = Gp(hg, { y: .01, z: BR * .9, rx: .42 });
     const shape = new THREE.Shape(); shape.absarc(0, 0, BR * .78, Math.PI, 0, true); shape.lineTo(BR * .78, 0); shape.lineTo(-BR * .78, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: .03, bevelEnabled: false, curveSegments: 24 }); geo.rotateX(Math.PI / 2); geo.translate(0, .015, -.02);
+    const b = P(bg, geo, fm(brim, { tint }), { s: [1, 1, .7] }); ink(b, .012);
+    P(hg, GG.sph(.04, 12, 8), fm(brim, { tint }), { y: BR * .78 });   // top button
+  };
+}
+/** A long ponytail out of the back of the cap: a fat capsule with a tie, swinging a little. */
+function ponyAddon(color) {
+  return (rig, k) => { const { put: P, group: Gp, G: GG, flatMat: fm, inkPart: ink, tint } = k;
+    const pg = Gp(rig.head, { y: BR * .2, z: -BR * .92, rx: .25 });
+    ink(P(pg, GG.sph(.085, 14, 10), fm(0x2a3a7a, { tint }), { y: .0 }), .008);   // the hair tie
+    const tail = P(pg, GG.cap(.11, .42), fm(color, { tint }), { y: -.3, z: -.04, s: [1, 1, .8] }); ink(tail, .014); tail.userData.gloss = .5;
+    P(pg, GG.sph(.1, 14, 10), fm(color, { tint }), { y: -.56, z: -.06, s: [.8, 1, .7] });
+  };
+}
+/** The insulated delivery bag on her back, with straps over the shoulders, a white band and a reflective strip. */
+function bagAddon(color) {
+  return (rig, k) => { const { put: P, G: GG, flatMat: fm, inkPart: ink, tint } = k, girth = k.o.girth || 1;
+    const add = (geo, c, at, w = .012) => ink(P(rig.hips, geo, fm(c, { tint }), at), w);
+    add(GG.rbox(.5, .5, .34, .05), color, { y: .32, z: -.37 * girth }, .016);
+    add(GG.box(.505, .07, .345), 0xf6f2e8, { y: .4, z: -.37 * girth }, .006);                         // white band
+    add(GG.box(.36, .04, .02), 0xe8eef6, { y: .2, z: -.37 * girth - .17 }, .004);                     // reflective strip on the back face
+    add(GG.box(.52, .03, .36), new THREE.Color(hex(color)).multiplyScalar(.7).getHex(), { y: .55, z: -.37 * girth }, .006);   // lid seam
+    for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([[s * .12, .5, -.22], [s * .13, .64, -.06], [s * .13, .56, .2], [s * .14, .26, .232]].map((p) => new THREE.Vector3(...p)));
+      add(new THREE.TubeGeometry(c, 20, .02, 6, false), 0x1f6f66, {}, .005); }
+  };
