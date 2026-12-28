@@ -144,3 +144,28 @@ function tiaraAddon() {
   return (rig, k) => { const { put: P, group: Gp, G: GG, flatMat: fm, inkPart: ink, tint } = k;
     const tg = Gp(rig.head, { y: BR * .9, z: BR * .1, rx: -.25 }); const gold = fm(0xffd23f, { tint });
     ink(P(tg, GG.torus(BR * .42, .022, 24, Math.PI), gold, { rx: 0, s: [1, 1, 1] }), .008);
+    for (const [x, h] of [[-.11, .08], [0, .14], [.11, .08]]) ink(P(tg, GG.cone(.035, h, 4), gold, { x, y: .02 + h / 2 }), .006);
+    P(tg, GG.sph(.03, 12, 8), fm(0xff4f9a, { tint }), { y: .17 });
+  };
+}
+register('bean-system-fairy', { kind: 'character', tags: ['character', 'cast', 'system', 'fairy', 'rich-system'], aliases: ['system-fairy', 'sys-fairy'],
+  desc: 'The SYSTEM as a tiny fairy (Rich System Ep 4): a very spoiled little girl. A tiny flat bean (height .3, so about 0.6 m: float her next to a head), pink-blonde pigtails with lilac bows, a gold tiara with a pink gem, a lilac sequin party dress with a flared skirt, glowing cyan wings that flap fast (the system-panel cyan), lashes, blush. Flat 2D look with the rich finish. Faces: huffy (default), furious, smug, bored, pout, shocked, sulk (+ the delivery-girl faces). Poses: cross (arms folded, default), fpoint, tap_wrist, stamp, fhips, + every Rich System pose. Float her: give `at` a y of about 1.1 to 1.5 and hop: .03 for a bob.',
+  opts: { wingColor: 'wing tint (white keeps the cyan)', pose: 'see desc', expression: 'see desc' },
+  build: (o = {}) => withHeadPt(makeBean({ body: 0xb98aff, pattern: 'sequin', patternColor: 0xf0dcff, skirt: { len: .22, flare: .6, color: 0xc89cff }, hair: 'pigtails', hairColor: 0xffc2a8, bandColor: 0x9a6ae0,
+    lashes: true, blush: true, shade: true, detail: true, height: .24, expression: 'huffy', pose: 'cross', faces: FAIRY_FACES, poses: { ...POSES, ...FAIRY_POSES }, ...o,
+    addons: [wingsAddon(o.wingColor ?? 0xffffff), tiaraAddon()], look: 'flat' })) });
+
+// ---- Ethan after the shopping (Rich System Ep 4, 2026-11-15): bean-ethan with the new red sneakers and the big gold watch on ----
+import { find } from './registry.js';
+function sneakersAddon(color) {
+  return (rig, k) => { const { put: P, G: GG, flatMat: fm, inkPart: ink, tint } = k;
+    for (const leg of [rig.LL, rig.LR]) { if (!leg?.ankle) continue;
+      ink(P(leg.ankle, GG.sph(1, 18, 12), fm(color, { tint }), { y: .0, z: .03, s: [.066, .05, .1] }), .008);   // the red upper
+      ink(P(leg.ankle, GG.rbox(.13, .026, .22, .01), fm(0xffffff, { tint }), { y: -.036, z: .032 }), .006);   // the white sole
+      P(leg.ankle, GG.box(.08, .012, .012), fm(0xffffff, { tint }), { y: .018, z: .09 }); }   // a white toe stripe
+  };
+}
+register('bean-ethan-rich', { kind: 'character', tags: ['character', 'cast', 'ethan', 'rich-system', 'guy'], aliases: ['ethan-sneakers'],
+  desc: 'bean-ethan (Rich System lead) after the Ep 4 shopping: the same Ethan wearing chunky red sneakers with white soles and the big gold watch on his L wrist. Every bean-ethan option works (sneakers: colour).',
+  opts: { sneakers: 'sneaker colour (red 0xe2463b)', watch: 'true (default)' },
+  build: (o = {}) => find('bean-ethan').build({ watch: true, ...o, addons: [...[].concat(o.addons || []), sneakersAddon(o.sneakers ?? 0xe2463b)] }) });
