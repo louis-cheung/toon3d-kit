@@ -94,3 +94,28 @@ register('bean-delivery-girl', { kind: 'character', tags: ['character', 'cast', 
     return withHeadPt(makeBean({ ...DELIVERY_GIRL, faces: GIRL_FACES, poses: POSES, ...o, addons, look: 'flat' }));
   } });
 
+// ---- the waiter ----
+const WAITERS = [
+  { hair: 'swoop', hairColor: 0x1e1a24 },
+  { hair: 'bun', hairColor: 0x3a2418, lashes: true, bandColor: 0x1e1a24 },
+  { hair: 'short', hairColor: 0x6a4428, stache: '#6a4428', mouthDrop: true },
+];
+register('bean-waiter', { kind: 'character', tags: ['character', 'extra', 'waiter', 'restaurant', 'staff', 'rich-system'], aliases: ['waiter', 'server'],
+  desc: 'Bella Luna waiter (Rich System Ep 4), flat 2D look, rich finish on. A black waistcoat over a crisp white shirt with a red bow tie (the suit garment), black trousers. seed 0 slick dark swoop, 1 dark bun (a waitress), 2 brown crop with a moustache. Poses: every Rich System pose plus hold1 / hold2 / give; a tray rides holdR (serving-tray).',
+  opts: { seed: '0..2', pose: 'see desc', expression: 'any', shade: 'true (default)', detail: 'true (default)' },
+  build: (o = {}) => withHeadPt(makeBean({ body: 0x22202c, garment: 'suit', tieColor: 0xc8283c, pocketColor: 0xffffff, shirt: 0xffffff, pants: 0x1b1a22, shade: true, detail: true,
+    ...WAITERS[(((o.seed ?? 0) % 3) + 3) % 3], height: .84, expression: 'calm', faces: GIRL_FACES, poses: POSES, ...o, look: 'flat' })) });
+
+// ---- the SYSTEM fairy (Rich System Ep 4, 2026-11-15) ----
+// No fairy existed as a body (earlier episodes showed the SYSTEM as the system-panel). Designed from the voice brief: "a tiny fairy who is a
+// very spoiled little girl", grumpy and huffy. A tiny flat bean (height .3, a head you can still read): pink-blonde pigtails with lilac bows,
+// a gold tiara, a lilac sequin party dress with a flared skirt, glowing cyan wings that flap (the system-panel cyan), little white shoes.
+// Faces: huffy (arms-crossed default), furious, smug, bored, pout, shocked, sulk. Poses: cross (arms folded), point, tap_wrist, stamp, hips.
+export const FAIRY_FACES = { ...GIRL_FACES,
+  huffy: { eyes: 'lid', brows: [-.42, -.42], mouth: 'frown', browY: 8, extra: ['blush'] },
+  furious: { eyes: 'lid', brows: [-.6, -.6], mouth: 'grit', browY: 12 },
+  smug: { eyes: 'lid', brows: [-.2, .2], mouth: 'smirk', browY: [8, -10] },
+  bored: { eyes: 'bored', brows: [-.04, .2], mouth: 'sour', browY: [10, -12] },
+  pout: { eyes: 'dot', brows: [.36, .36], mouth: 'wavy', browY: -8, extra: ['blush'] },
+  shocked: { eyes: 'pin', brows: [.5, .5], mouth: 'gasp', browY: -40 },
+  sulk: { eyes: 'downcast', brows: [.3, -.1], mouth: 'sour', browY: [-4, 6], extra: ['blush'] } };
