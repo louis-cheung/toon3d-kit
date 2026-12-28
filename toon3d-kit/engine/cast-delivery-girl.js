@@ -23,3 +23,28 @@ export const GIRL_FACES = {
   stunned: { eyes: 'pin', brows: [.5, .5], mouth: 'gasp', browY: -40 },              // the buzz: pin pupils, jaw dropped
   welling: { eyes: 'teary', brows: [.52, .52], mouth: 'wavy', browY: -18 },          // it sinks in: welling eyes, a wobbly mouth
   joy: { eyes: 'teary', brows: [.5, .5], mouth: 'grin', browY: -24, extra: ['blush', 'tear'] },   // teary joy: wet eyes, a huge grin, one tear, blush
+  thanks: { eyes: 'happy', brows: [.4, .4], mouth: 'smile', browY: -20, extra: ['blush'] },
+  smile: { eyes: 'happy', brows: [.15, .15], mouth: 'small', browY: -10 },
+  happy: EXPRESSIONS.happy, calm: EXPRESSIONS.calm };
+// ---- poses (on top of the Rich System and dating ones) ----
+export const GIRL_POSES = {
+  run: { L: [.9, .3, .3], R: [.9, .3, .3], head: [.04, 0, 0], body: { rx: .12 } },                                         // arms pumping (the walk cycle swings the legs)
+  hand_over: { L: [.35, .6, 1.7], R: [.45, 1.35, .4], head: [.06, 0, 0], reach: { L: [-.1, .36, .32] } },                   // the noodle bag held out in the R hand (attach to holdR), phone low in the L
+  check_phone: { L: [.35, .75, 1.7], R: [.16, .25, .35], head: [.34, 0, 0], phone: { at: [-.05, .44, .36], pitch: .85 }, grip: ['L'] },   // one hand, phone at the chest, head down at it
+  phone_both: { L: [.3, .75, 1.7], R: [.3, .75, 1.7], head: [.3, 0, 0], phone: { at: [0, .46, .36], pitch: .85 }, grip: ['L', 'R'] },  // both hands on the phone
+  phone_up: { L: [.3, .75, 1.7], R: [.3, .75, 1.7], head: [-.04, 0, 0], phone: { at: [0, .56, .38], pitch: .4 }, grip: ['L', 'R'] },    // the phone lifted, head up (looking at him over it)
+  mouth_cover: { L: [.4, 1.0, 1.9], R: [.35, .75, 1.7], head: [.0, 0, 0], reach: { L: [-.04, .66, .34] }, phone: { at: [.1, .44, .38], pitch: .7 }, grip: ['R'] },   // a hand to her mouth, the phone in the other
+  sigh_slump: { L: [.14, .1, .2], R: [.14, .1, .2], head: [.22, 0, 0], body: { rx: .1 } },
+};
+const POSES = { ...RICH_FLAT_POSES, ...DATING_POSES, ...GIRL_POSES };
+
+// ---- costume addons (built inside makeBean so the shading pass shades them) ----
+/** A baseball cap over the hair: a soft crown, a stiff curved brim to the front, a top button, a little mesh-panel seam. */
+function capAddon(crown, brim) {
+  return (rig, k) => { const { put: P, group: Gp, G: GG, flatMat: fm, inkPart: ink, tint } = k;
+    const hg = Gp(rig.head, { y: BR * .3, z: -BR * .04, rx: -.16 });
+    const dome = P(hg, new THREE.SphereGeometry(BR * 1.0, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), fm(crown, { tint }), { s: [1.02, .78, 1.04] }); ink(dome, .014);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const seam = P(hg, new THREE.TorusGeometry(BR * .995, .006, 4, 24, Math.PI / 2), fm(new THREE.Color(hex(crown)).multiplyScalar(.7).getHex(), { tint }), { ry: a, s: [1.02, .78, 1.04] }); seam.rotation.set(0, a, Math.PI / 2); seam.scale.set(.78, 1.02, 1.04); seam.userData.noInk = true; }
+    // the brim: a flattened half-disc out the front, tipped down so it reads from the front as a curved peak
+    const bg = Gp(hg, { y: .01, z: BR * .9, rx: .42 });
+    const shape = new THREE.Shape(); shape.absarc(0, 0, BR * .78, Math.PI, 0, true); shape.lineTo(BR * .78, 0); shape.lineTo(-BR * .78, 0);
