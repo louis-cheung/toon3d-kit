@@ -89,3 +89,33 @@ function gasStation({ name, wall, neon, price }) {
   const sg = put(g, G.plane(4.6, .7), glow(0xffffff, { map: textTex(name, { fg: '#ffe7a8', bg: '#22413b', font: 'bold 120px Helvetica', key: 'sfgas' + name }) }), { y: 3.25, z: .21, noInk: true }); sg.userData.practical = true;
   // the canopy over the pumps, glowing underneath
   const cz = 3.0; put(g, G.box(6.6, .45, 3.2), toon(0xf2f0f8), { y: 3.45, z: cz }); put(g, G.box(6.62, .14, 3.22), toon(0xe2463b), { y: 3.32, z: cz });
+  const under = put(g, G.plane(6.2, 2.9), glow(0xfff6e0), { y: 3.2, z: cz, rx: Math.PI / 2, noInk: true, shadow: false }); under.userData.practical = true;
+  for (const x of [-2.6, 2.6]) put(g, G.box(.28, 3.2, .28), toon(0xd9dce6), { x, y: 1.6, z: cz });
+  for (const x of [-1.3, 1.3]) { const p = group(g, { x, z: cz }); put(p, G.box(.7, .25, .5), toon(0x9a9ab0), { y: .12 }); put(p, G.rbox(.55, 1.4, .4, .06), toonGloss(0xe2463b, { cut: .9 }), { y: .95 });
+    const sc = put(p, G.plane(.38, .3), glow(0xbfe6ff), { y: 1.25, z: .205, noInk: true }); sc.userData.practical = true; put(p, G.box(.06, .5, .06), toon(0x2a2233), { x: .32, y: .9, z: .1, rz: .3 }); }
+  g.add(lightPool({ at: [0, .01, cz], r: 3, sx: 1.3, color: 0xfff1d0, strength: .45 }));
+  // the pylon sign at the right edge: a tall post and the glowing neon face, a halo behind it
+  const py = group(g, { x: 3.9, z: 1.2 }); put(py, G.box(.3, 5.2, .3), toon(0x2a2450), { y: 2.6 }); put(py, G.box(2.4, 1.3, .3), toon(0x16123a), { y: 5.8 });
+  for (const sz of [1, -1]) { const f = put(py, G.plane(2.3, 1.15), glow(0xffffff, { map: neonSignTex(neon) }), { y: 5.8, z: sz * .16, ry: sz < 0 ? Math.PI : 0, noInk: true, shadow: false }); f.userData.practical = true; }
+  const halo = put(py, G.plane(4.4, 2.8), new THREE.MeshBasicMaterial({ map: ctex(128, 128, (x, W) => { const r = x.createRadialGradient(W / 2, W / 2, 4, W / 2, W / 2, W / 2); r.addColorStop(0, 'rgba(255,170,80,.75)'); r.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = r; x.fillRect(0, 0, W, W); }, { key: 'gas-halo' }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), { y: 5.8, z: .2, noInk: true, shadow: false }); halo.userData.practical = true;
+  put(py, G.box(1.6, .5, .12), toon(0xf2f0f8), { y: 4.8, z: .22 }); const pb = put(py, G.plane(1.5, .42), glow(0xffffff, { map: textTex(price, { fg: '#e2463b', bg: '#fbf8f1', font: 'bold 110px Helvetica', key: 'gasprice' + price }) }), { y: 4.8, z: .285, noInk: true }); pb.userData.practical = true;
+  const L1 = new THREE.PointLight(0xffa04a, 6, 9, 1.6); L1.position.set(3.9, 5.2, 2.2); const L2 = new THREE.PointLight(0xfff1d6, 7, 8, 1.6); L2.position.set(0, 2.8, cz); g.add(L1, L2);
+  return g;
+}
+
+register('road', { tags: ['street', 'city', 'outdoor', 'ground'], aliases: ['road-segment'], desc: 'Straight road segment with lane dashes and sidewalks.', opts: { len: '(30)', lanes: '(2)' },
+  build: ({ len = 30, lanes = 2 } = {}) => { const g = g0(), w = lanes * 3.4; put(g, G.box(w, .02, len), toon(0x3a3d4a), { y: .01, noInk: true });
+    for (let i = 0; i < len / 3; i++) put(g, G.box(.15, .022, 1.4), toon(0xf2f2f2), { y: .012, z: -len / 2 + i * 3 + 1, noInk: true });
+    for (const s of [-1, 1]) put(g, G.box(2.4, .15, len), toon(0xb8b4c4), { x: s * (w / 2 + 1.2), y: .075, noInk: true }); return g; } });
+
+register('fence', { tags: ['outdoor', 'village', 'yard'], desc: 'Picket fence segment.', opts: { len: '(4)' },
+  build: ({ len = 4, color = 0xd8c8a8 } = {}) => { const g = g0(), m = toon(color); for (let i = 0; i <= len / .3; i++) put(g, G.box(.1, .9, .05), m, { x: -len / 2 + i * .3, y: .45 }); for (const y of [.3, .7]) put(g, G.box(len, .08, .04), m, { y, z: -.04 }); return g; } });
+
+register('hill', { tags: ['nature', 'landscape', 'background'], desc: 'Half-buried green sphere hill for horizons.', opts: { r: '(8)', color: '' },
+  build: ({ r = 8, color = PAL.grass } = {}) => { const g = g0(); put(g, G.sph(r, 32, 16), toon(color), { y: -r * .55, s: [1.6, 1, 1], noInk: true }); return g; } });
+
+register('mountain', { tags: ['nature', 'landscape', 'background', 'snow'], desc: 'Cone mountain with snow cap.', opts: { h: '(14)' },
+  build: ({ h = 14 } = {}) => { const g = g0(); put(g, G.cone(h * .6, h, 7), toon(0x6a7a9a), { y: h / 2, noInk: true }); put(g, G.cone(h * .18, h * .3, 7), toon(0xffffff), { y: h * .86, noInk: true }); return g; } });
+
+register('bridge', { tags: ['city', 'landmark', 'background', 'river'], desc: 'Arch bridge for skylines.', opts: { len: '(20)' },
+  build: ({ len = 20 } = {}) => { const g = g0(), m = toon(0xc8ccd8); put(g, G.box(len, .4, 2), m, { y: 2 }); for (const x of [-len / 4, len / 4]) put(g, G.torus(len / 4, .15, 32, Math.PI), m, { x, y: 2 }); return g; } });
