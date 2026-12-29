@@ -48,3 +48,28 @@ register('booth-table', { inkWidth: .008,
     put(g, G.cyl(.06, .06, top - .06, 14), frame, { y: (top - .06) / 2 }); put(g, G.cyl(.3, .34, .05, 28), frame, { y: .025 });
     const T = group(g, { y: top });   // everything on the table rides on T (shakes)
     put(g, G.rbox(across, .05, 1.2, .015), toon(0x5a3424), { y: top - .025 });
+    put(T, G.plane(across - .02, 1.18), toon(0xffffff, { map: topTex() }), { y: .0015, rx: -Math.PI / 2, noInk: true, shadow: false });
+    put(g, G.box(across + .02, .012, 1.22), brass, { y: top - .052, noInk: true });
+    // benches: seat, front panel, tall tufted back with a wood cap, side panels
+    for (const [sx, col, key] of [[-1, his, 'his'], [1, hers, 'hers']]) {
+      const c = new THREE.Color(col), dark = c.clone().multiplyScalar(.62), light = c.clone().lerp(new THREE.Color(0xffffff), .35);
+      const tex = tuftTex('#' + c.getHexString(), '#' + dark.getHexString(), `rgba(${Math.round(light.r * 255)},${Math.round(light.g * 255)},${Math.round(light.b * 255)},.55)`, 'tuft' + key + col);
+      const B = group(g, { x: sx * bx });
+      put(B, G.rbox(.52, .14, len, .05), toon(col), { y: .43 });                          // seat cushion (top .5)
+      put(B, G.box(.46, .36, len - .04), toon(dark.getHex()), { y: .18, x: -sx * .02 });   // base panel
+      put(B, G.rbox(.16, .95, len, .06), toon(0xffffff, { map: tex }), { x: sx * .3, y: .98, rz: -sx * .06 });   // tufted back, leaning back a little
+      put(B, G.rbox(.22, .07, len + .06, .03), frame, { x: sx * .33, y: 1.47 });         // wood cap
+      for (const sz of [-1, 1]) put(B, G.box(.2, 1.42, .05), frame, { x: sx * .31, y: .71, z: sz * (len / 2 + .025) });   // end panels behind the back only, so the sitters stay in view
+      put(B, G.box(.5, .02, .02), brass, { y: .07, z: len / 2 - .01, noInk: true });   // brass kick strip
+    }
+    let cand = null;
+    if (candle) { cand = group(T, { x: 0, z: .12 }); put(cand, G.cyl(.05, .045, .1, 18), toon(0xe0a050, { transparent: true, opacity: .85 }), { y: .05 });
+      put(cand, G.cyl(.032, .032, .07, 14), toon(0xfbf3e0), { y: .04, noInk: true }); put(cand, G.cyl(.004, .004, .02, 6), toon(0x222222), { y: .085, noInk: true }); flame(cand, .09); }
+    const items = [];
+    if (glasses) for (const s of [-1, 1]) { const w = raw('wine-glass', { fill: .45 }); w.position.set(s * across * .28, 0, -.3 + (s > 0 ? .02 : 0)); T.add(w); items.push(w); }
+    // a little salt and pepper and a folded menu card at the wall end
+    for (const [i, col] of [[0, 0xf6f2ea], [1, 0x3a2a2a]]) { const p = put(T, G.cyl(.018, .02, .07, 12), toon(col), { x: -.04 + i * .08, y: .035, z: -.5 }); items.push(p); }
+    const card = put(T, G.box(.14, .2, .01), toon(0xc7362c), { y: .09, z: -.54, rx: -.25 }); items.push(card);
+    if (shake) { const base = items.map((o) => o.position.clone());
+      g.userData.update = (sec) => { const k = sec >= shake[0] && sec < shake[1] ? Math.sin(c01((sec - shake[0]) / (shake[1] - shake[0])) * Math.PI) : 0;
+        items.forEach((o, i) => { const b = base[i]; o.position.set(b.x + Math.sin(sec * 61 + i) * .01 * k, b.y + Math.abs(Math.sin(sec * 47 + i * 2)) * .025 * k, b.z + Math.cos(sec * 53 + i) * .01 * k); o.rotation.z = Math.sin(sec * 39 + i) * .12 * k; });
