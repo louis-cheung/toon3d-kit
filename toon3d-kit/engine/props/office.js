@@ -56,3 +56,28 @@ register('office-chair', {
 register('mug', { tags: ['office', 'kitchen', 'small'], aliases: ['coffee', 'cup'], desc: 'Coffee mug.', opts: { color: '' },
   build: ({ color = PAL.offwhite } = {}) => { const g = g0(); put(g, G.cyl(.05, .045, .11, 18), toon(color), { y: .055 }); put(g, G.torus(.032, .013, 12), toon(color), { x: .055, y: .06, ry: Math.PI / 2 }); put(g, G.cyl(.044, .044, .005, 18), toon(0x4a2a18), { y: .1 }); return g; } });
 
+register('plant', {
+  tags: ['office', 'decor', 'nature'], aliases: ['potted-plant', 'houseplant'], desc: 'Potted leafy plant (like the one in the cafe/office shots).',
+  opts: { size: '1 = 1 m tall', pot: 'pot color' },
+  build: ({ size = 1, pot = PAL.terracotta, seed = 3 } = {}) => {
+    const g = g0(), r = rng(seed); put(g, G.cyl(.2, .15, .36, 20), toon(pot), { y: .18 }); put(g, G.cyl(.19, .19, .02, 20), toon(0x4a3020), { y: .35 });
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + r() * .4, t = .5 + r() * .5; const lf = put(g, G.sph(.16, 12, 8), toon(i % 3 ? PAL.leaf : PAL.leafDark), { x: Math.cos(a) * .14, y: .55 + t * .35, z: Math.sin(a) * .14, s: [.55, 1.6, .25], ry: -a, rz: Math.cos(a) * .5, rx: Math.sin(a) * .5 }); }
+    g.scale.setScalar(size); return g;
+  },
+});
+
+register('pendant-lamp', { tags: ['office', 'light', 'ceiling'], aliases: ['lamp', 'ceiling-lamp'], desc: 'Hanging cone lamp with a glowing bulb. Pair with pointLight for real light.',
+  opts: { drop: 'cord length (1.2)', color: 'shade color' },
+  build: ({ drop = 1.2, color = 0x343448 } = {}) => { const g = g0(); put(g, G.cyl(.006, .006, drop, 6), toon(PAL.black), { y: -drop / 2, noInk: true });
+    const s = new THREE.ConeGeometry(.3, .28, 28, 1, true); put(g, s, toon(color, { side: THREE.DoubleSide }), { y: -drop - .1 }); put(g, G.sph(.09, 12, 8), glow(0xfff2c0), { y: -drop - .2, noInk: true }); return g; } });
+
+register('whiteboard', {
+  tags: ['office', 'school', 'explain', 'board'], aliases: ['board', 'chalkboard'], desc: 'Board on legs or wall. Content: chart|plan|blank|text:...', opts: { content: 'chart|plan|blank|text:YOUR TEXT', chalk: 'true for green chalkboard', wall: 'true = no legs' },
+  build: ({ content = 'chart', chalk = false, wall = false, w = 2.2, h = 1.3 } = {}) => {
+    const g = g0(), y0 = wall ? 0 : 1.0; put(g, G.rbox(w + .1, h + .1, .06, .02), toon(chalk ? PAL.wood : 0xc9ccd8), { y: y0 + h / 2 });
+    const bg = chalk ? '#2f4a3a' : '#f6f7fb', ink = chalk ? '#eef2e8' : '#2b3a8a';
+    const t = ctex(1024, 600, (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 10;
+      if (content === 'chart') { x.beginPath(); x.moveTo(90, 520); x.lineTo(90, 80); x.moveTo(90, 520); x.lineTo(950, 520); x.stroke(); x.strokeStyle = '#e2463b'; x.lineWidth = 14; x.beginPath(); x.moveTo(110, 480); x.bezierCurveTo(400, 470, 700, 400, 930, 90); x.stroke(); }
+      if (content === 'plan') { [[160, 300], [500, 160], [500, 440], [840, 300]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 60, 0, 7); x.stroke(); }); x.beginPath(); x.moveTo(220, 290); x.lineTo(440, 180); x.moveTo(220, 310); x.lineTo(440, 420); x.moveTo(560, 180); x.lineTo(780, 290); x.moveTo(560, 420); x.lineTo(780, 310); x.stroke(); }
+      if (content.startsWith('text:')) { x.font = 'bold 120px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(content.slice(5), W / 2, H / 2); }
+    }, { key: 'board' + content + chalk });
