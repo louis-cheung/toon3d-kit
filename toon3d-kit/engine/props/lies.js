@@ -73,3 +73,27 @@ register('booth-table', { inkWidth: .008,
     if (shake) { const base = items.map((o) => o.position.clone());
       g.userData.update = (sec) => { const k = sec >= shake[0] && sec < shake[1] ? Math.sin(c01((sec - shake[0]) / (shake[1] - shake[0])) * Math.PI) : 0;
         items.forEach((o, i) => { const b = base[i]; o.position.set(b.x + Math.sin(sec * 61 + i) * .01 * k, b.y + Math.abs(Math.sin(sec * 47 + i * 2)) * .025 * k, b.z + Math.cos(sec * 53 + i) * .01 * k); o.rotation.z = Math.sin(sec * 39 + i) * .12 * k; });
+        if (cand) cand.rotation.z = Math.sin(sec * 43) * .1 * k; }; }
+    // seats (2026-11-16, engine/acting.js): the middle of each bench's front edge on the cushion top, facing the table
+    const bend = (sx) => ({ at: [sx * (bx - .12), .52, len / 2 - .02], ry: 0, depth: 1.1, backH: 0, table: top });   // getting in: sit on the camera-side end of the bench first (engine/acting.js)
+    g.userData.seats = { his: { at: [-(across / 2 + .02), .52, 0], ry: Math.PI / 2, depth: .45, backH: .97, width: len, entry: bend(-1) }, hers: { at: [across / 2 + .02, .52, 0], ry: -Math.PI / 2, depth: .45, backH: .97, width: len, entry: bend(1) } };
+    return g;
+  } });
+
+register('steak-plate', { inkWidth: INK_W,
+  tags: ['food', 'restaurant', 'dinner', 'meat', 'steak', 'expensive', 'rich-system'], aliases: ['steak'],
+  desc: 'A big steak on a white plate with grill marks, a sprig of rosemary and a little pile of fries; a fork and steak knife beside it. bite: true takes a bite out of the near edge. Origin at the plate bottom, front +z.',
+  opts: { bite: 'true = a bite missing', cutlery: 'true (default)' },
+  build: ({ bite = true, cutlery = true } = {}) => {
+    const g = new THREE.Group(); g.add(raw('plate', { r: .17 }));
+    const grill = ctex(256, 160, (x, w, h) => { x.fillStyle = '#8a4a2a'; x.fillRect(0, 0, w, h); x.fillStyle = '#a65a32'; x.beginPath(); x.ellipse(w / 2, h / 2, w * .4, h * .34, 0, 0, 7); x.fill();
+      x.strokeStyle = '#3a1a10'; x.lineWidth = 12; for (let i = -2; i <= 3; i++) { x.beginPath(); x.moveTo(i * 50 + 20, 0); x.lineTo(i * 50 + 110, h); x.stroke(); } }, { key: 'steakGrill' });
+    const S = group(g, { y: .036 });
+    put(S, G.cyl(.1, .1, .035, 28), toon(0xffffff, { map: grill }), { s: [1, 1, .66] });
+    if (bite) for (let i = 0; i < 2; i++) put(S, G.cyl(.02, .02, .038, 12), toon(0xb8484a), { x: -.012 + i * .026, z: .062, noInk: true });   // the pink-red inside showing at the bitten edge
+    for (let i = 0; i < 5; i++) put(S, G.cyl(.004, .004, .07, 5), toon(0x3f8a4a), { x: .06 + i * .006, y: .03, z: -.04, rz: 1.2 - i * .1, noInk: true });   // rosemary
+    for (let i = 0; i < 7; i++) put(g, G.box(.012, .012, .07), toon(0xf5c84a), { x: -.11 + (i % 3) * .015, y: .03 + Math.floor(i / 3) * .012, z: -.05 + i * .006, ry: i * .7 });
+    if (cutlery) { put(g, G.box(.012, .004, .2), toon(0xc8ccd8), { x: .22, y: .004 }); put(g, G.box(.02, .006, .2), toon(0xc8ccd8), { x: -.22, y: .004 }); put(g, G.box(.022, .012, .07), toon(0x3a2218), { x: -.22, y: .008, z: .09 }); }
+    return g;
+  } });
+
