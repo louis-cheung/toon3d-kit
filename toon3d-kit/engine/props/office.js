@@ -103,3 +103,31 @@ register('bookshelf', { tags: ['office', 'furniture', 'library', 'home'], aliase
     for (let s = 0; s <= shelves; s++) { put(g, G.box(w, .04, .35), wd, { y: s * .42 + .02 }); if (s < shelves) { let x = -w / 2 + .05; while (x < w / 2 - .1) { const bw = .04 + r() * .05, bh = .26 + r() * .1; put(g, G.box(bw, bh, .26), toon(C[(r() * C.length) | 0]), { x: x + bw / 2, y: s * .42 + .04 + bh / 2, rz: r() < .1 ? .15 : 0 }); x += bw + .005; } } }
     return g; } });
 
+register('sofa', { tags: ['home', 'furniture', 'couch'], aliases: ['couch'], desc: 'Two-seat sofa. Seats left / right / mid (cast seat: { prop, name }).', opts: { color: '' },
+  build: ({ color = 0x5a6ad0 } = {}) => { const g = g0(), m = toon(color); put(g, G.rbox(1.8, .4, .85, .08), m, { y: .3 }); put(g, G.rbox(1.8, .55, .22, .08), m, { y: .65, z: -.32 });
+    for (const s of [-1, 1]) put(g, G.rbox(.22, .55, .85, .08), m, { x: s * .9, y: .4 }); put(g, G.rbox(.8, .14, .6, .06), toon(0x6f7ee0), { x: -.4, y: .55, z: .05 }); put(g, G.rbox(.8, .14, .6, .06), toon(0x6f7ee0), { x: .42, y: .55, z: .05 });
+    g.userData.seats = { left: { at: [-.42, .645, .425], depth: .63, width: .8 }, right: { at: [.42, .645, .425], depth: .63, width: .8 }, mid: { at: [0, .645, .425], depth: .63, width: .8 } };   // cushion top, front of the base (2026-11-16)
+    return g; } });
+
+register('bed', { tags: ['home', 'furniture', 'bedroom'], desc: 'Bed with pillow and blanket.', opts: { color: 'blanket' },
+  build: ({ color = PAL.pink } = {}) => { const g = g0(); put(g, G.box(1.1, .35, 2.1), toon(PAL.wood), { y: .18 }); put(g, G.box(1.1, .8, .08), toon(PAL.woodDark), { y: .4, z: -1.05 });
+    put(g, G.rbox(1.02, .18, 2, .06), toon(PAL.offwhite), { y: .44 }); put(g, G.rbox(1.06, .12, 1.4, .05), toon(color), { y: .55, z: .3 }); put(g, G.rbox(.6, .14, .32, .07), toon(0xffffff), { y: .58, z: -.78 }); return g; } });
+
+register('door', { tags: ['home', 'building', 'entrance'], desc: 'Door in a frame with a number. open: 0..1', opts: { open: '0..1', number: 'text', color: '' },
+  build: ({ open = 0, number = '12', color = 0x5a2e22 } = {}) => { const g = g0(); put(g, G.box(1.1, 2.2, .12), toon(PAL.offwhite), { y: 1.1, z: -.02 });
+    put(g, G.box(.92, 2.05, .02), toon(0x0a0810), { y: 1.05, z: .045, noInk: true }); const hinge = group(g, { x: -.46, z: .06, ry: -open * 1.5 });
+    put(hinge, G.box(.9, 2.04, .06), toon(color), { x: .45, y: 1.04 }); put(hinge, G.sph(.035), toon(PAL.gold), { x: .8, y: 1.05, z: .05 });
+    put(g, G.plane(.3, .2), glow(0xffffff, { map: textTex(number, { w: 256, h: 160, bg: '#f2d79a', fg: '#2b2230', font: 'bold 110px Helvetica', key: 'dn' + number }) }), { y: 2.35, z: .07, noInk: true }); return g; } });
+
+register('window-frame', { tags: ['building', 'wall', 'window'], aliases: ['window'], desc: 'Window frame with cross mullions (put a sky/city behind it).', opts: { w: '', h: '' },
+  build: ({ w = 2, h = 1.6, color = PAL.offwhite } = {}) => { const g = g0(), m = toon(color); put(g, G.box(w, .08, .14), m, { y: h }); put(g, G.box(w, .1, .2), m, {}); put(g, G.box(.08, h, .14), m, { x: -w / 2, y: h / 2 }); put(g, G.box(.08, h, .14), m, { x: w / 2, y: h / 2 }); put(g, G.box(.05, h, .1), m, { y: h / 2 }); put(g, G.box(w, .05, .1), m, { y: h / 2 }); return g; } });
+
+register('cafe-table', { tags: ['cafe', 'street', 'furniture', 'table'], aliases: ['bistro-table'], desc: 'Round cafe table.', opts: {},
+  build: () => { const g = g0(); put(g, G.cyl(.35, .35, .04, 32), toon(PAL.offwhite), { y: .74 }); put(g, G.cyl(.025, .025, .72, 10), toon(PAL.black), { y: .37 }); put(g, G.cyl(.22, .24, .03, 24), toon(PAL.black), { y: .015 }); return g; } });
+
+register('water-cooler', { tags: ['office', 'kitchen'], desc: 'Office water cooler.', opts: {},
+  build: () => { const g = g0(); put(g, G.rbox(.36, .95, .36, .04), toon(PAL.offwhite), { y: .475 }); put(g, G.cyl(.15, .15, .4, 20), toon(0x9fd6ff, { transparent: true, opacity: .8 }), { y: 1.15 }); put(g, G.box(.06, .05, .04), toon(PAL.blue), { x: -.07, y: .7, z: .19 }); put(g, G.box(.06, .05, .04), toon(PAL.red), { x: .07, y: .7, z: .19 }); return g; } });
+
+// helper to build another registered asset without inking twice (props compose props)
+
+export function buildOf(name, o) { const s = find(name); const out = s.build(o); return out.isObject3D ? out : out.root; }
