@@ -97,3 +97,36 @@ register('steak-plate', { inkWidth: INK_W,
     return g;
   } });
 
+register('lobster-claw', { inkWidth: INK_W,
+  tags: ['food', 'restaurant', 'seafood', 'lobster', 'held', 'rich-system'], aliases: ['claw'],
+  desc: 'One big red lobster claw, held: the grip end (origin) goes in a ball hand, the open pincer (a clear V between the two fingers) points up +y (about 33 cm). Attach to a hand.',
+  opts: { size: 'scale (1)' },
+  build: ({ size = 1 } = {}) => {
+    const g = new THREE.Group(), red = toon(0xe2463b), dark = toon(0xb8322a);
+    const C = group(g, { s: size });
+    put(C, G.cyl(.02, .024, .07, 12), red, { y: .035 });                                      // the arm stub (in the hand)
+    put(C, G.sph(.024, 12, 10), dark, { y: .075, s: [1.1, .8, 1] });                         // the knuckle joint
+    put(C, G.sph(.055, 18, 14), red, { y: .14, s: [.9, 1.3, .62] });                          // the palm of the claw
+    put(C, G.cone(.03, .13, 14), red, { x: -.03, y: .26, rz: .2 });                           // the fixed finger
+    put(C, G.cone(.024, .11, 14), red, { x: .032, y: .245, rz: -.42 });                      // the moving finger, open: a clear V gap between them
+    put(C, G.sph(.012, 8, 6), dark, { x: -.055, y: .32, noInk: true }); put(C, G.sph(.01, 8, 6), dark, { x: .07, y: .29, noInk: true });   // dark tips
+    for (let i = 0; i < 5; i++) put(C, G.sph(.007, 6, 5), toon(0xffd8c8), { x: -.03 + i * .015, y: .11 + (i % 2) * .035, z: .033, noInk: true });   // little bumps
+    return g;
+  } });
+
+register('check-folder', { inkWidth: INK_W,
+  tags: ['restaurant', 'bill', 'check', 'money', 'paper', 'rich-system'], aliases: ['bill-folder', 'check-presenter'],
+  desc: 'The check: a black leather folder (24 x 13 cm) lying open, the bill on the right page with item lines and a big TOTAL, a gold pen clipped in. Lies flat (face +y); stand it up with rx. open: false = closed with the bill sticking out the top.',
+  opts: { total: "total line ('$1,284.50')", open: 'true (default) = open, the bill readable', title: "header on the bill ('CHECK')" },
+  build: ({ total = '$1,284.50', open = true, title = 'CHECK' } = {}) => {
+    const g = new THREE.Group(), lea = toon(0x22202a);
+    const bill = ctex(260, 420, (x, w, h) => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2233'; x.textAlign = 'center'; x.font = '900 40px Helvetica, Arial'; x.fillText(title, w / 2, 52);
+      x.fillStyle = '#c7362c'; x.fillRect(20, 70, w - 40, 6); x.fillStyle = '#7d7488'; const rows = [['Lobster', '$190'], ['Lobster', '$190'], ['Steak', '$95'], ['Wine', '$420'], ['Dessert', '$38']];
+      x.font = 'bold 22px Helvetica, Arial'; rows.forEach(([a, b], i) => { x.textAlign = 'left'; x.fillText(a, 24, 112 + i * 36); x.textAlign = 'right'; x.fillText(b, w - 24, 112 + i * 36); });
+      x.fillStyle = '#2a2233'; x.fillRect(20, 300, w - 40, 4); x.textAlign = 'left'; x.font = '900 28px Helvetica, Arial'; x.fillText('TOTAL', 24, 342); x.textAlign = 'right'; x.font = '900 34px Helvetica, Arial'; x.fillText(total, w - 20, 344, 150); }, { key: 'checkBill' + total + title });
+    if (open) { put(g, G.box(.13, .008, .24), lea, { x: -.068, y: .004 }); put(g, G.box(.13, .008, .24), lea, { x: .068, y: .004 });
+      put(g, G.plane(.11, .2), toon(0xffffff, { map: bill }), { x: .068, y: .0095, rx: -Math.PI / 2, noInk: true, shadow: false });
+      put(g, G.cyl(.005, .005, .13, 8), toon(0xd9a441), { x: -.07, y: .012, rx: Math.PI / 2 }); }
+    else { put(g, G.box(.13, .018, .24), lea, { y: .009 }); put(g, G.plane(.11, .07), toon(0xffffff, { map: bill }), { y: .0185, z: -.135, rx: -Math.PI / 2, noInk: true, shadow: false }); }
+    return g;
+  } });
