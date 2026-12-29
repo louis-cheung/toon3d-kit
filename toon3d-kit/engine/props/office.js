@@ -81,3 +81,25 @@ register('whiteboard', {
       if (content === 'plan') { [[160, 300], [500, 160], [500, 440], [840, 300]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 60, 0, 7); x.stroke(); }); x.beginPath(); x.moveTo(220, 290); x.lineTo(440, 180); x.moveTo(220, 310); x.lineTo(440, 420); x.moveTo(560, 180); x.lineTo(780, 290); x.moveTo(560, 420); x.lineTo(780, 310); x.stroke(); }
       if (content.startsWith('text:')) { x.font = 'bold 120px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(content.slice(5), W / 2, H / 2); }
     }, { key: 'board' + content + chalk });
+    put(g, G.plane(w, h), toon(0xffffff, { map: t }), { y: y0 + h / 2, z: .032, noInk: true });
+    if (!wall) for (const s of [-1, 1]) { put(g, G.box(.05, y0 + .1, .05), toon(PAL.black), { x: s * w * .42, y: (y0 + .1) / 2 }); put(g, G.box(.05, .03, .5), toon(PAL.black), { x: s * w * .42, y: .015 }); }
+    return g;
+  },
+});
+
+register('poster', { tags: ['office', 'decor', 'wall', 'sign', 'ad', 'retro'], aliases: ['frame', 'wall-art'], desc: 'Framed wall poster with a title and a line chart (THE PLAN style). Hang on walls. style "ad" (2026-11-14): a retro 1980s diamond print ad instead: cream halftone paper, sunset stripes, a huge sparkling diamond, a chunky serif headline (title, \\n splits lines; default "2 MONTHS\' SALARY"), a sub line and a year badge.',
+  opts: { title: 'text', frame: 'frame color', style: "'chart' (default) | 'ad' (the retro diamond ad)", sub: "ad: line under the headline ('THE RING SHE DESERVES')", year: "ad: the badge ('1985')" },
+  build: ({ title = 'THE PLAN', frame = PAL.gold, w = 1.1, h = 1.4, style = 'chart', sub, year } = {}) => { const g = g0(); put(g, G.box(w + .08, h + .08, .04), toon(frame), {});
+    if (style === 'ad') { const t = ctex(800, 1020, (x, W, H) => paintDiamondAd(x, W, H, { title: title === 'THE PLAN' ? undefined : title, sub, year }), { key: 'poster-ad' + title + sub + year });
+      put(g, G.plane(w, h), glow(0xffffff, { map: t }), { z: .022, noInk: true }); return g; }
+    const t = ctex(400, 510, (x, W, H) => { x.fillStyle = '#14182e'; x.fillRect(0, 0, W, H); x.fillStyle = '#e6c25a'; x.font = 'bold 54px Helvetica'; x.textAlign = 'center'; x.fillText(title, W / 2, 80); x.fillRect(60, 100, W - 120, 5);
+      x.strokeStyle = '#e6c25a'; x.lineWidth = 7; x.beginPath(); x.moveTo(60, 430); x.lineTo(150, 320); x.lineTo(230, 360); x.lineTo(340, 170); x.stroke(); }, { key: 'poster' + title });
+    put(g, G.plane(w, h), glow(0xffffff, { map: t }), { z: .022, noInk: true }); return g; } });
+
+register('bookshelf', { tags: ['office', 'furniture', 'library', 'home'], aliases: ['shelf', 'books'], desc: 'Shelf with colorful books.', opts: { w: 'width', shelves: 'count' },
+  build: ({ w = 1.4, shelves = 4, seed = 4 } = {}) => { const g = g0(), r = rng(seed), H = shelves * .42 + .1, wd = toon(PAL.woodDark);
+    put(g, G.box(.05, H, .35), wd, { x: -w / 2, y: H / 2 }); put(g, G.box(.05, H, .35), wd, { x: w / 2, y: H / 2 }); put(g, G.box(w, H, .03), wd, { y: H / 2, z: -.16 });
+    const C = [PAL.red, PAL.blue, PAL.yellow, PAL.teal, PAL.purple, PAL.orange, PAL.offwhite];
+    for (let s = 0; s <= shelves; s++) { put(g, G.box(w, .04, .35), wd, { y: s * .42 + .02 }); if (s < shelves) { let x = -w / 2 + .05; while (x < w / 2 - .1) { const bw = .04 + r() * .05, bh = .26 + r() * .1; put(g, G.box(bw, bh, .26), toon(C[(r() * C.length) | 0]), { x: x + bw / 2, y: s * .42 + .04 + bh / 2, rz: r() < .1 ? .15 : 0 }); x += bw + .005; } } }
+    return g; } });
+
