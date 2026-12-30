@@ -219,3 +219,28 @@ register('bouquet', {
     const g = g0(), k = o.size ?? 1, C = o.colors || [0xffc2cf, 0xffffff, 0xff8fa8], rib = toon(o.ribbon ?? 0xf4e2c4);
     put(g, G.cyl(.022 * k, .016 * k, .12 * k, 12), rib, { y: -.01 });
     for (let i = 0; i < 6; i++) put(g, G.sph(.05 * k, 10, 8), toon(0x4f9e4a), { x: Math.cos(i) * .055 * k, y: .07 * k, z: Math.sin(i) * .055 * k, s: [1.2, .45, .7], ry: -i });
+    const R = rng(4); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, rr = i === 0 ? 0 : .045 * k; const c = C[i % C.length];
+      put(g, G.sph(.032 * k, 14, 10), toonGloss(c, { cut: .92, gloss: .5 }), { x: Math.cos(a) * rr, y: .1 * k + (i === 0 ? .02 * k : R() * .012 * k), z: Math.sin(a) * rr, s: [1, .8, 1] }); }
+    for (const s of [-1, 1]) put(g, G.box(.012 * k, .14 * k, .003), rib, { x: s * .014 * k, y: -.12 * k, rz: s * .15 });
+    return selfInk(g, .005);
+  },
+});
+
+// =====================================================================================================================
+// wedding-arch: a simple white wooden arch with flower clusters and ribbons that sway
+// =====================================================================================================================
+function flowerCluster(parent, at, n, size, colors, seed) {
+  const g = group(parent, { x: at[0], y: at[1], z: at[2] }), R = rng(seed), leaf = toon(0x4f9a4c), leaf2 = toon(0x6dbb5e);
+  for (let i = 0; i < Math.round(n * .8); i++) { const a = R() * 6.3, d = size * (.5 + R() * .7); put(g, G.sph(size * .5, 10, 8), R() < .5 ? leaf : leaf2, { x: Math.cos(a) * d, y: Math.sin(a) * d * .7, z: (R() - .3) * size * .4, s: [1.5, .45, .8], rz: a, ry: R() }); }
+  for (let i = 0; i < n; i++) { const a = R() * 6.3, d = size * Math.sqrt(R()) * .9, c = colors[i % colors.length], s = size * (.42 + R() * .25);
+    const f = put(g, G.sph(s, 14, 10), toonGloss(c, { cut: .9, gloss: .45 }), { x: Math.cos(a) * d, y: Math.sin(a) * d * .8, z: size * .25 + R() * size * .2, s: [1, .85, .9] });
+    put(f, G.torus(s * .55, s * .16, 14), toon(new THREE.Color(hex(c)).multiplyScalar(.8).getHex()), { z: s * .55, noInk: true }); }   // a rose's spiral, suggested
+  return g;
+}
+register('wedding-arch', {
+  tags: ['wedding', 'arch', 'backyard', 'flowers', 'ceremony', 'altar', 'red-flag-tea'], aliases: ['ceremony-arch', 'altar-arch'],
+  desc: 'A simple DIY wedding arch: two square white-painted wooden posts on little feet, a round top wound with greenery (denser on the left), a big cluster of blush, white and peach roses on the top left, smaller ones on the crown and both posts, and ribbons hanging from the top that sway. The couple stands in front of it (+z). w 1.7 m between posts, 2.4 m tall.',
+  opts: { w: 'width between posts (1.7)', h: 'post height before the curve (1.6)', colors: 'flower colours', ribbon: 'ribbon colour (0xf6d6e0)', color: 'wood paint (0xfbf8f2)', lights: 'true = tiny warm fairy lights wound up the posts (practical glow)', sway: 'ribbon sway amount (1)' },
+  inkWidth: .012,
+  build: (o = {}) => {
+    const g = g0(), W = o.w ?? 1.7, H = o.h ?? 1.6, R0 = W / 2, paint = toon(o.color ?? 0xfbf8f2), C = o.colors || [0xffc2cf, 0xffffff, 0xffb68a, 0xff8fa8];
