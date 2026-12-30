@@ -94,3 +94,28 @@ register('folding-table', {
       put(g, G.cyl(.012, .012, D - .16, 8), metal, { x: sx * (L / 2 - .14), y: .1, rx: Math.PI / 2 }); }
     if (o.cloth) { const C = typeof o.cloth === 'object' ? o.cloth : { color: o.cloth === true ? 0xffffff : o.cloth }, drop = .22;
       const m = toon(0xffffff, { map: clothTex(C.color ?? 0xffffff, C.alt ?? 0xe2463b, C.kind ?? 'plain') });
+      put(g, G.box(L + .06, .006, D + .06), m, { y: H + .004 });
+      for (const s of [-1, 1]) { put(g, G.box(L + .06, drop, .006), m, { y: H - drop / 2 + .005, z: s * (D / 2 + .03) }); put(g, G.box(.006, drop, D + .06), m, { x: s * (L / 2 + .03), y: H - drop / 2 + .005 }); } }
+    return g;
+  },
+});
+
+// =====================================================================================================================
+// plastic forks: one merged mesh (one outline) for any number
+// =====================================================================================================================
+function forkGeo() {
+  const parts = [new THREE.BoxGeometry(.012, .004, .1).translate(0, 0, -.03),          // handle
+    new THREE.BoxGeometry(.022, .004, .03).translate(0, 0, .03)];                       // the head
+  for (let i = 0; i < 4; i++) parts.push(new THREE.BoxGeometry(.0035, .004, .03).translate(-.0085 + i * .0057, 0, .058));   // tines
+  const g = mergeGeometries(parts.map((p) => p.toNonIndexed())); return g;
+}
+/** n forks heaped in a cone (radius r, height h), every fork its own random tilt. Returns a BufferGeometry. */
+function heapGeo(n, r, h, seed = 3) {
+  const one = forkGeo(), R = rng(seed), list = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < n; i++) {
+    const u = Math.sqrt(R()), a = R() * Math.PI * 2, rad = u * r, y = Math.max(0, h * (1 - Math.pow(rad / r, 1.3)) * (.55 + .45 * R())) + .002;
+    e.set((R() - .5) * 1.2, R() * Math.PI * 2, (R() - .5) * 1.2); q.setFromEuler(e);
+    m.compose(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad), q, new THREE.Vector3(1, 1, 1)); list.push(one.clone().applyMatrix4(m));
+  }
+  return mergeGeometries(list);
+}
