@@ -294,3 +294,28 @@ function bulbs(pts, o = {}) {
 register('string-lights', {
   kind: 'fx', tags: ['light', 'string-lights', 'fairy-lights', 'party', 'backyard', 'wedding', 'practical', 'rich-look', 'red-flag-tea'], aliases: ['festoon-lights', 'party-lights'],
   desc: 'Warm festoon bulbs on a dark cord that sags between any number of points (a backyard party run). Each bulb is a glowing globe in a little black socket with a soft additive halo and a gentle twinkle; practical, so mood light leaves them bright. Points are in the prop\'s own space.',
+  opts: { points: '[[x, y, z], ...] where the cord is tied (at least 2)', sag: 'metres of sag per 4 m of span (.35)', spacing: 'metres between bulbs (.5)', color: 'bulb colour (0xffd38a)', size: 'bulb radius (.045)', halo: 'halo size m (.3)', strength: 'halo brightness (.8)', on: 'sec they switch on (0 = already on)' },
+  build: (o = {}) => {
+    const g = g0(), P = (o.points || [[-2, 2.6, 0], [2, 2.6, 0]]).map((p) => new THREE.Vector3(...p)), cord = toon(0x1e1a24), sag = o.sag ?? .35, sp = o.spacing ?? .5, pts = [];
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = a.distanceTo(b), s = sag * L / 4, N = Math.max(2, Math.round(L / sp)), curve = [];
+      for (let j = 0; j <= 24; j++) { const t = j / 24, p = a.clone().lerp(b, t); p.y -= s * 4 * t * (1 - t); curve.push(p); }
+      put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve), 48, .008, 5, false), cord, { noInk: true, shadow: false });
+      for (let j = 0; j < N; j++) { const t = (j + .5) / N, p = a.clone().lerp(b, t); p.y -= s * 4 * t * (1 - t); pts.push([p.x, p.y, p.z]); } }
+    g.add(bulbs(pts, { size: o.size, halo: o.halo ?? .3, color: o.color, strength: o.strength, on: o.on }));
+    g.userData.bulbs = pts; return g;
+  },
+});
+
+// =====================================================================================================================
+// yard-tree: a big leafy backyard tree (clumped canopy, light on top, shade underneath, branches showing)
+// =====================================================================================================================
+register('yard-tree', {
+  tags: ['nature', 'tree', 'outdoor', 'backyard', 'park', 'rich-look', 'red-flag-tea'], aliases: ['shade-tree', 'big-tree'],
+  desc: 'A big leafy shade tree for a yard: a thick tapering trunk with two main limbs and a branch stub, a canopy of overlapping leaf clumps in three greens (lighter on top, darker underneath, a few lit leaf flecks), a gentle sway. Much richer than "tree". Origin at the trunk foot.',
+  opts: { h: 'height m (6)', seed: 'canopy layout', color: 'main leaf green (0x5aa34a)', sway: 'canopy sway (1)', fall: 'true = a few autumn yellow clumps' },
+  inkWidth: .02,
+  build: (o = {}) => {
+    const g = g0(), h = o.h ?? 6, k = h / 6, R = rng(o.seed ?? 4), bark = toon(0x7a5232), barkD = toon(0x5e3d24);
+    put(g, G.cyl(.16 * k, .3 * k, 2.6 * k, 12), bark, { y: 1.3 * k });
+    put(g, G.cyl(.34 * k, .42 * k, .25 * k, 12), barkD, { y: .1 * k });   // root flare
+    const limb = (p0, p1, r) => rod(g, r, bark, p0, p1);
