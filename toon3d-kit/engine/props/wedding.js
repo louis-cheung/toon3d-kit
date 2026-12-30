@@ -169,3 +169,28 @@ register('sheet-cake', {
   opts: { text: '"CONGRATS"; "HAPPY RETIREMENT,\\nGARY" = big two-line icing', gel: 'gel colour (0x3c7be0)', border: 'shell border colour (0x8ec5ff)', rose: 'rose colour (0xff8fb0)', size: 'scale (1: a quarter sheet, .34 x .25 m)', forks: 'n forks in a heap beside it (0 = none)', forkAt: '[x, z] of the heap ([.42, .02])', lid: 'true = the plastic lid lying beside it (true)', lidOn: 'true = the lid on the cake (off)', slice: 'true = one corner cut out', clearance: "true | 'CLEARANCE\\n50% OFF' text: the starburst sticker (off)", sad: 'true = squashed corner, smeared rose (off)' },
   inkWidth: .006,
   build: (o = {}) => {
+    const g = g0(), k = o.size ?? 1, W = .34 * k, D = .25 * k, H = .065 * k, frost = toonGloss(0xfffaf1, { cut: .93, gloss: .5 }), border = toonGloss(o.border ?? 0x8ec5ff, { cut: .9, gloss: .9 });
+    // sad: the front-right corner (+x, +z) squashed down and bulged out, as if the box got dropped
+    const sq = (x, y, z) => { if (!o.sad) return [x, y, z]; const d = Math.hypot(Math.max(0, x - (W / 2 - .11 * k)), Math.max(0, z - (D / 2 - .1 * k))) / (.13 * k), f = Math.min(1, d) ** 1.4;
+      return [x + f * .012 * k, y * (1 - .45 * f) - (y > H * .5 ? .004 * f : 0), z + f * .012 * k]; };
+    put(g, G.box(W + .06 * k, .006, D + .06 * k), toonGloss(0xe8b84a, { cut: .9, gloss: 1 }), { y: .003 });   // gold board
+    const cake = group(g, { y: .006 });
+    const cg = G.rbox(W, H, D, .008 * k); cg.translate(0, H / 2, 0); if (o.sad) { const P = cg.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, ...sq(P.getX(i), P.getY(i), P.getZ(i))); cg.computeVertexNormals(); }
+    put(cake, cg, frost);
+    const topY = H + .0062 * k + .0015, topG = new THREE.PlaneGeometry(W - .02 * k, D - .02 * k, 12, 12); topG.rotateX(-Math.PI / 2); topG.translate(0, topY, 0);
+    if (o.sad) { const P = topG.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, ...sq(P.getX(i), P.getY(i), P.getZ(i))); }
+    put(cake, topG, toon(0xffffff, { map: cakeTopTex(o.text ?? 'CONGRATS', o.gel ?? 0x3c7be0, o.rose ?? 0xff8fb0, { smear: o.sad }) }), { noInk: true });   // above the rounded box's bevel
+    // shell borders along the top and bottom edges
+    const shell = G.sph(.009 * k, 10, 8), edges = [];
+    for (const [y, r] of [[H, 1], [.004, 1.15]]) {
+      for (let i = 0; i <= 22; i++) { const t = i / 22; for (const s of [-1, 1]) edges.push([-W / 2 + t * W, y, s * D / 2, r, 0]); }
+      for (let i = 1; i < 16; i++) { const t = i / 16; for (const s of [-1, 1]) edges.push([s * W / 2, y, -D / 2 + t * D, r, 1]); } }
+    const shells = mergeGeometries(edges.map(([x, y, z, r, side]) => shell.clone().scale(side ? r * .9 : r * 1.35, r * .75, side ? r * 1.35 : r * .9).translate(...sq(x, y + .002, z))));   // a continuous piped rope of shells
+    put(cake, shells, border, { noInk: true });
+    // roses in two corners, with leaves (sad: the front one smeared flat and dragged)
+    const roseM = toonGloss(o.rose ?? 0xff8fb0, { cut: .9, gloss: .7 }), leafM = toon(0x4fae5a);
+    for (const [sx, sz] of [[-1, -1], [1, 1]]) { const cx = sx * (W / 2 - .04 * k), cz = sz * (D / 2 - .04 * k), smear = o.sad && sx > 0, [px, py, pz] = sq(cx, H, cz);
+      put(cake, G.sph(.022 * k, 14, 10), roseM, { x: px, y: py + (smear ? .004 : .012) * k, z: pz, s: smear ? [1.9, .3, 1.2] : [1, .7, 1], ry: smear ? .6 : 0 });
+      if (!smear) put(cake, G.torus(.014 * k, .006 * k, 16), roseM, { x: cx, y: H + .02 * k, z: cz, rx: Math.PI / 2 });
+      for (const a of [.6, 2.4]) put(cake, G.sph(.016 * k, 10, 8), leafM, { x: px + Math.cos(a) * .024 * k * -sx, y: py + .006, z: pz + Math.sin(a) * .018 * k * -sz, s: [1.4, .35, .7], ry: a }); }
+    if (o.slice) { put(cake, G.box(.09 * k, H + .002, .08 * k), toon(0xf6d48a), { x: W / 2 - .045 * k, y: H / 2, z: D / 2 - .04 * k, noInk: true }); }
