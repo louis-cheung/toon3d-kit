@@ -194,3 +194,28 @@ register('sheet-cake', {
       if (!smear) put(cake, G.torus(.014 * k, .006 * k, 16), roseM, { x: cx, y: H + .02 * k, z: cz, rx: Math.PI / 2 });
       for (const a of [.6, 2.4]) put(cake, G.sph(.016 * k, 10, 8), leafM, { x: px + Math.cos(a) * .024 * k * -sx, y: py + .006, z: pz + Math.sin(a) * .018 * k * -sz, s: [1.4, .35, .7], ry: a }); }
     if (o.slice) { put(cake, G.box(.09 * k, H + .002, .08 * k), toon(0xf6d48a), { x: W / 2 - .045 * k, y: H / 2, z: D / 2 - .04 * k, noInk: true }); }
+    const lidM = new THREE.MeshToonMaterial({ color: 0xdff2ff, transparent: true, opacity: .35, depthWrite: false });
+    let lid = null;
+    if (o.lidOn) { lid = put(g, G.rbox(W + .03 * k, H + .04 * k, D + .03 * k, .012), lidM, { y: .006 + (H + .04 * k) / 2, noInk: true, shadow: false }); lid.renderOrder = 3; }
+    else if (o.lid !== false) { const side = o.forks && (o.forkAt || [.42])[0] < 0 ? 1 : -1; lid = put(g, G.rbox(W + .05 * k, .05 * k, D + .05 * k, .01), lidM, { x: side * (W + .1 * k), y: .03 * k, z: -.02, rz: -side * .12, noInk: true, shadow: false }); lid.renderOrder = 3; }   // on the side away from the forks
+    if (o.clearance) { const t = clearanceTex(o.clearance === true ? 'CLEARANCE\n50% OFF' : o.clearance), sm = new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), S = .13 * k;
+      if (lid) { const st = put(lid, new THREE.PlaneGeometry(S, S), sm, { y: (o.lidOn ? (H + .04 * k) / 2 : .025 * k) + .002, x: -W * .22, z: D * .1, rx: -Math.PI / 2, noInk: true, shadow: false }); st.rotation.z = .3; st.renderOrder = 4; }
+      else { const st = put(g, new THREE.PlaneGeometry(S * .8, S * .8), sm, { x: -W * .3, y: .03 * k, z: D / 2 + .031 * k, noInk: true, shadow: false }); st.renderOrder = 4; } }
+    selfInk(g, .005);
+    if (o.forks) { const fa = o.forkAt || [.42, .02]; const fp = raw('fork-pile', { n: o.forks }); fp.position.set(fa[0], 0, fa[1]); g.add(fp); }
+    return g;
+  },
+});
+
+// =====================================================================================================================
+// bouquet: a small hand bouquet (attach to holdR / holdL)
+// =====================================================================================================================
+register('bouquet', {
+  tags: ['flowers', 'wedding', 'bride', 'prop', 'red-flag-tea'], aliases: ['bridal-bouquet', 'flowers-bunch'],
+  desc: 'A small round hand bouquet: blush and white roses with green leaves, a ribbon-wrapped stem bundle and two trailing ribbon tails. Origin at the grip (the middle of the stems), flowers up +y. Attach to { cast, hand: "holdR" }.',
+  opts: { colors: '[rose colours] ([0xffc2cf, 0xffffff, 0xff8fa8])', ribbon: '0xf4e2c4', size: 'scale (1, about .2 m across)' },
+  inkWidth: .006,
+  build: (o = {}) => {
+    const g = g0(), k = o.size ?? 1, C = o.colors || [0xffc2cf, 0xffffff, 0xff8fa8], rib = toon(o.ribbon ?? 0xf4e2c4);
+    put(g, G.cyl(.022 * k, .016 * k, .12 * k, 12), rib, { y: -.01 });
+    for (let i = 0; i < 6; i++) put(g, G.sph(.05 * k, 10, 8), toon(0x4f9e4a), { x: Math.cos(i) * .055 * k, y: .07 * k, z: Math.sin(i) * .055 * k, s: [1.2, .45, .7], ry: -i });
