@@ -119,3 +119,28 @@ function heapGeo(n, r, h, seed = 3) {
   }
   return mergeGeometries(list);
 }
+register('fork-pile', {
+  tags: ['food', 'party', 'wedding', 'cutlery', 'fork', 'joke', 'red-flag-tea'], aliases: ['plastic-forks', 'fork-mountain'],
+  desc: 'A heaped mountain of white plastic forks (one merged mesh, so 300 cost nothing), with a few strays spilled round the foot. Origin at the bottom centre.',
+  opts: { n: 'forks (300)', r: 'heap radius m (.26)', h: 'heap height m (.24)', color: '0xffffff', spill: 'stray forks round it (8)', seed: '' },
+  inkWidth: .0016, inkColor: 0x7a7f96,   // a thin soft grey line: a pure ink outline on a 4 mm fork turns the heap black
+  build: (o = {}) => {
+    const g = g0(), n = o.n ?? 300, mat = toonGloss(o.color ?? 0xffffff, { cut: .9, gloss: .8 });
+    const r = o.r ?? Math.min(.4, .12 + .008 * Math.sqrt(n) * 1.6), h = o.h ?? r * .92;
+    put(g, heapGeo(n, r, h, o.seed ?? 3), mat);
+    const R = rng(9); for (let i = 0; i < (o.spill ?? 8); i++) { const a = R() * Math.PI * 2, d = r * (1.05 + R() * .5); const f = put(g, forkGeo(), mat, { x: Math.cos(a) * d, y: .003, z: Math.sin(a) * d, ry: R() * 6.3 }); }
+    return selfInk(g, .0016, 0x7a7f96);
+  },
+});
+
+// =====================================================================================================================
+// sheet-cake: the small cheap supermarket sheet cake
+// =====================================================================================================================
+function cakeTopTex(text, gel, rose, o = {}) {
+  // text may hold \n or a comma: each part is a line. One short line keeps the old look (italic script, a flourish); several lines are
+  // piped big and bold so they read at phone size (sized to fill the top). smear: a dragged pink smear across one corner (the sad cake).
+  const lines = String(text).split(/\n|,\s*/).filter(Boolean), multi = lines.length > 1;
+  return ctex(512, 360, (x, w, h) => { x.fillStyle = '#fffaf1'; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(230,220,200,.5)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse((i * 97) % w, (i * 61) % h, 26, 6, i, 0, 7); x.fill(); }   // spatula swirls
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    if (!multi) {
