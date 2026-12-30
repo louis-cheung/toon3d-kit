@@ -269,3 +269,28 @@ register('wedding-arch', {
     return g;
   },
 });
+
+// =====================================================================================================================
+// string-lights: warm bulbs on a sagging cord between any number of points (practical light)
+// =====================================================================================================================
+let haloTex = null;
+function softHalo() { if (haloTex) return haloTex; haloTex = ctex(64, 64, (x, W) => { const r = x.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, W, W); }, { key: 'bulb-halo' }); return haloTex; }
+/** Bulbs at points (world-ish, parent space): glowing globes + additive halos, a soft twinkle. Practical (mood dimming leaves them). */
+function bulbs(pts, o = {}) {
+  const g = new THREE.Group(), n = pts.length, col = new THREE.Color(hex(o.color ?? 0xffd38a)), size = o.size ?? .045, R = rng(o.seed ?? 3);
+  const globe = mergeGeometries(pts.map((p) => new THREE.SphereGeometry(size, 10, 8).scale(1, 1.25, 1).translate(p[0], p[1] - size * .6, p[2])));
+  const gm = put(g, globe, glow(col.clone().lerp(new THREE.Color(1, 1, 1), .55)), { noInk: true, shadow: false }); gm.userData.practical = true;
+  if (o.sockets !== false) { const sk = mergeGeometries(pts.map((p) => new THREE.CylinderGeometry(size * .45, size * .5, size * .9, 8).translate(p[0], p[1] + size * .35, p[2]))); put(g, sk, toon(0x2a2430), { noInk: true }); }
+  const pos = new Float32Array(n * 3), cc = new Float32Array(n * 3), ph = pts.map(() => R() * 9), geo = new THREE.BufferGeometry();
+  pts.forEach((p, i) => pos.set([p[0], p[1] - size * .6, p[2]], i * 3)); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  const halo = new THREE.Points(geo, new THREE.PointsMaterial({ size: o.halo ?? size * 6, map: softHalo(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: true }));
+  halo.frustumCulled = false; halo.renderOrder = 6; halo.userData.noInk = true; halo.userData.practical = true; g.add(halo);
+  const strength = o.strength ?? .8, on = o.on ?? 0;
+  const upd = (sec) => { const k = typeof on === 'number' ? (sec < on ? 0 : sec < on + .06 ? 1 : sec < on + .12 ? .2 : 1) : 1;
+    for (let i = 0; i < n; i++) { const tw = (.82 + .18 * Math.sin(sec * (2 + (i % 5) * .7) + ph[i])) * k * strength; cc.set([col.r * tw, col.g * tw, col.b * tw], i * 3); }
+    geo.attributes.color.needsUpdate = true; gm.material.color.copy(col.clone().lerp(new THREE.Color(1, 1, 1), .55).multiplyScalar(.35 + .65 * k)); };
+  timeHook(g, upd); g.userData.update = upd; return g;   // as a prop the player calls update(sec) before the render (exact); inside a set the time hook drives it
+}
+register('string-lights', {
+  kind: 'fx', tags: ['light', 'string-lights', 'fairy-lights', 'party', 'backyard', 'wedding', 'practical', 'rich-look', 'red-flag-tea'], aliases: ['festoon-lights', 'party-lights'],
+  desc: 'Warm festoon bulbs on a dark cord that sags between any number of points (a backyard party run). Each bulb is a glowing globe in a little black socket with a soft additive halo and a gentle twinkle; practical, so mood light leaves them bright. Points are in the prop\'s own space.',
