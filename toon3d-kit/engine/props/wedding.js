@@ -69,3 +69,28 @@ register('folding-chair', {
   },
 });
 
+// =====================================================================================================================
+// folding-table: the 6 ft plastic folding table, optional plastic table cloth
+// =====================================================================================================================
+function speckleTex(base, dot) {
+  return ctex(256, 128, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); const r = rng(5); x.fillStyle = dot; for (let i = 0; i < 260; i++) x.fillRect(r() * w, r() * h, 1.5, 1.5); }, { key: 'speckle' + base + dot });
+}
+function clothTex(col, alt, kind) {
+  return ctex(512, 256, (x, w, h) => { x.fillStyle = css(col); x.fillRect(0, 0, w, h);
+    if (kind === 'gingham') { x.globalAlpha = .45; x.fillStyle = css(alt); for (let i = 0; i < 16; i++) { x.fillRect(i * 32, 0, 16, h); } for (let j = 0; j < 8; j++) x.fillRect(0, j * 32, w, 16); x.globalAlpha = 1; }
+    else if (kind === 'dots') { x.fillStyle = css(alt); for (let j = 0; j < 9; j++) for (let i = 0; i < 18; i++) { x.beginPath(); x.arc(i * 30 + (j % 2) * 15 + 6, j * 30 + 10, 4, 0, 7); x.fill(); } }
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(30 + i * 75, 0); x.quadraticCurveTo(50 + i * 75, h / 2, 26 + i * 75, h); x.stroke(); }   // creases from the packet
+  }, { key: 'tcloth' + col + alt + kind });
+}
+register('folding-table', {
+  tags: ['furniture', 'table', 'wedding', 'backyard', 'party', 'folding', 'red-flag-tea'], aliases: ['plastic-table', 'banquet-table'],
+  desc: 'The 6 ft plastic folding table: speckled white top with a rounded edge on grey folding legs. Top at y .74, len x .76 deep, long side along x. cloth: false | colour | {color, alt, kind: "gingham" | "dots" | "plain"} a cheap plastic party cloth hanging .22 down with packet creases.',
+  opts: { len: 'length m (1.8)', cloth: 'false | colour | {color, alt, kind}', top: 'top colour' },
+  inkWidth: .01,
+  build: (o = {}) => {
+    const g = g0(), L = o.len ?? 1.8, D = .76, H = .74, metal = toon(0x9aa0ae);
+    put(g, G.rbox(L, .045, D, .02), toon(0xffffff, { map: speckleTex(css(o.top ?? 0xf2f0ea), '#c9c5bc') }), { y: H - .022 });
+    for (const sx of [-1, 1]) { for (const sz of [-1, 1]) put(g, G.cyl(.016, .016, H - .05, 8), metal, { x: sx * (L / 2 - .14), y: (H - .05) / 2, z: sz * (D / 2 - .08), rz: sx * .03 });
+      put(g, G.cyl(.012, .012, D - .16, 8), metal, { x: sx * (L / 2 - .14), y: .1, rx: Math.PI / 2 }); }
+    if (o.cloth) { const C = typeof o.cloth === 'object' ? o.cloth : { color: o.cloth === true ? 0xffffff : o.cloth }, drop = .22;
+      const m = toon(0xffffff, { map: clothTex(C.color ?? 0xffffff, C.alt ?? 0xe2463b, C.kind ?? 'plain') });
