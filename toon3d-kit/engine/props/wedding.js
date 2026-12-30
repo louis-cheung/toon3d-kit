@@ -144,3 +144,28 @@ function cakeTopTex(text, gel, rose, o = {}) {
     x.fillStyle = 'rgba(230,220,200,.5)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse((i * 97) % w, (i * 61) % h, 26, 6, i, 0, 7); x.fill(); }   // spatula swirls
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
     if (!multi) {
+      x.font = 'italic 900 88px Georgia, "Times New Roman", serif';
+      x.lineWidth = 10; x.strokeStyle = shadeC(gel, .75); x.strokeText(text, w / 2, h / 2 + 4, w - 70); x.fillStyle = css(gel); x.fillText(text, w / 2, h / 2, w - 70);
+      x.fillStyle = 'rgba(255,255,255,.7)'; x.font = 'italic 900 88px Georgia, serif'; x.save(); x.beginPath(); x.rect(0, h / 2 - 40, w, 14); x.clip(); x.fillText(text, w / 2, h / 2, w - 70); x.restore();   // gel shine
+      x.strokeStyle = css(gel); x.lineWidth = 5; x.beginPath(); x.moveTo(w * .28, h * .72); x.bezierCurveTo(w * .4, h * .82, w * .6, h * .62, w * .72, h * .74); x.stroke();   // a flourish
+    } else {
+      const n = lines.length, lh = (h - 40) / n;   // each line sized on its own to fill the width (a short last line, the name, comes out biggest)
+      lines.forEach((l, k) => { let f = lh * .92; x.font = `italic 900 ${f}px Georgia, serif`; const mw = x.measureText(l).width; if (mw > w - 44) f *= (w - 44) / mw; x.font = `italic 900 ${f}px Georgia, serif`;
+        const y = 20 + lh * (k + .5);
+        x.lineWidth = f * .16; x.strokeStyle = shadeC(gel, .7); x.strokeText(l, w / 2, y + 3); x.fillStyle = css(gel); x.fillText(l, w / 2, y);
+        x.save(); x.beginPath(); x.rect(0, y - f * .42, w, f * .14); x.clip(); x.fillStyle = 'rgba(255,255,255,.65)'; x.fillText(l, w / 2, y); x.restore(); });   // gel shine
+    }
+    if (o.smear) { x.save(); x.translate(w * .86, h * .8); x.rotate(-.5); const gr = x.createLinearGradient(-90, 0, 40, 0); gr.addColorStop(0, 'rgba(255,143,176,0)'); gr.addColorStop(1, 'rgba(255,143,176,.85)'); x.fillStyle = gr; x.beginPath(); x.ellipse(-30, 0, 80, 18, 0, 0, 7); x.fill(); x.restore(); }
+  }, { key: 'caketop' + text + gel + rose + (o.smear ? ':s' : '') });
+}
+function clearanceTex(text) {
+  return ctex(256, 256, (x, w, h) => { const c = w / 2; x.fillStyle = '#ffd21f'; x.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = i % 2 ? c * .8 : c * .97; x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill();
+    x.lineWidth = 8; x.strokeStyle = '#e2463b'; x.stroke(); x.fillStyle = '#e2463b'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const L = String(text).split('\n'); L.forEach((l, k) => { const big = /%/.test(l); x.font = `900 ${big ? 66 : 34}px Helvetica, Arial`; x.fillText(l, c, c + (k - (L.length - 1) / 2) * (big ? 60 : 44) + (big ? 6 : 0), w * .78); }); }, { key: 'clearance' + text });
+}
+register('sheet-cake', {
+  tags: ['food', 'cake', 'dessert', 'wedding', 'party', 'cheap', 'red-flag-tea'], aliases: ['supermarket-cake', 'cheap-cake'],
+  desc: 'A small cheap supermarket sheet cake on a gold cardboard board: white frosting with spatula swirls, gel writing, piped shell borders, frosting roses in two corners with green leaves, a clear plastic lid tipped off beside it. Origin at the board bottom centre (put it on a folding-table top, y .74). text with \\n or commas is piped in big bold lines that read at phone size ("HAPPY RETIREMENT,\\nGARY"). clearance: a yellow CLEARANCE 50% OFF starburst sticker on the lid (or the board when lid: false). sad: true = a squashed corner, a smeared rose and a pink smear. lidOn: true = the clear lid sits on the cake. forks: n puts the fork-pile mountain next to it (forkAt [x, z]); for the box use fork-box.',
+  opts: { text: '"CONGRATS"; "HAPPY RETIREMENT,\\nGARY" = big two-line icing', gel: 'gel colour (0x3c7be0)', border: 'shell border colour (0x8ec5ff)', rose: 'rose colour (0xff8fb0)', size: 'scale (1: a quarter sheet, .34 x .25 m)', forks: 'n forks in a heap beside it (0 = none)', forkAt: '[x, z] of the heap ([.42, .02])', lid: 'true = the plastic lid lying beside it (true)', lidOn: 'true = the lid on the cake (off)', slice: 'true = one corner cut out', clearance: "true | 'CLEARANCE\\n50% OFF' text: the starburst sticker (off)", sad: 'true = squashed corner, smeared rose (off)' },
+  inkWidth: .006,
+  build: (o = {}) => {
