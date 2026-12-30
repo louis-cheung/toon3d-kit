@@ -244,3 +244,28 @@ register('wedding-arch', {
   inkWidth: .012,
   build: (o = {}) => {
     const g = g0(), W = o.w ?? 1.7, H = o.h ?? 1.6, R0 = W / 2, paint = toon(o.color ?? 0xfbf8f2), C = o.colors || [0xffc2cf, 0xffffff, 0xffb68a, 0xff8fa8];
+    for (const s of [-1, 1]) { put(g, G.box(.09, H, .09), paint, { x: s * R0, y: H / 2 }); put(g, G.box(.24, .06, .3), paint, { x: s * R0, y: .03 }); }
+    put(g, G.torus(R0, .05, 40, Math.PI), paint, { y: H });
+    put(g, G.torus(R0 - .09, .022, 40, Math.PI), paint, { y: H });   // an inner rail
+    for (let i = 1; i < 6; i++) { const a = i / 6 * Math.PI; put(g, G.box(.02, .1, .02), paint, { x: Math.cos(a) * (R0 - .045), y: H + Math.sin(a) * (R0 - .045), rz: a - Math.PI / 2, noInk: true }); }
+    // greenery wound along the top curve and down the left post, denser on the left, then the roses on top of it
+    { const R = rng(31), lf = [toon(0x4f9a4c), toon(0x6dbb5e), toon(0x3f7f45)];
+      for (let i = 0; i < 46; i++) { const a = Math.PI * (.12 + .8 * (i / 45) ** .8), d = R() * .05; if (R() < (a > Math.PI / 2 ? .95 : .55))
+          put(g, G.sph(.07, 8, 6), lf[i % 3], { x: Math.cos(a) * (R0 + d), y: H + Math.sin(a) * (R0 + d), z: .03 + R() * .05, s: [1.6, .5, .8], rz: a + (R() - .5), ry: R() }); }
+      for (let i = 0; i < 12; i++) put(g, G.sph(.065, 8, 6), lf[i % 3], { x: -R0 + (R() - .5) * .1, y: H - i * .12, z: .05 + R() * .03, s: [1.5, .5, .8], rz: R() * 3 }); }
+    flowerCluster(g, [-R0 * .66, H + R0 * .72, .05], 22, .17, C, 7);
+    flowerCluster(g, [-R0 * .05, H + R0 * 1.0, .05], 11, .12, C, 8);
+    flowerCluster(g, [-R0, H * .72, .07], 9, .12, C, 10);
+    flowerCluster(g, [R0, H * .45, .07], 8, .11, C, 9);
+    // ribbons from the top: thin strips that sway (pure function of time)
+    const rib = toon(o.ribbon ?? 0xf6d6e0, { side: THREE.DoubleSide }), tails = [];
+    for (const [x, len, ph] of [[-R0 * .4, .95, 0], [-R0 * .3, .75, 1.7], [R0 * .55, .85, 3.1], [R0 * .62, .65, 4.4]]) { const t = group(g, { x, y: H + Math.sqrt(Math.max(0, R0 * R0 - x * x)) - .03, z: .06 });
+      const strip = put(t, G.box(.035, len, .004), rib, { y: -len / 2 }); tails.push([t, ph]); }
+    const sway = o.sway ?? 1;
+    timeHook(g, (sec) => { for (const [t, ph] of tails) { t.rotation.z = Math.sin(sec * 1.7 + ph) * .1 * sway; t.rotation.x = Math.sin(sec * 1.2 + ph * 2) * .08 * sway; } });
+    if (o.lights) { const pts = []; for (const s of [-1, 1]) for (let i = 0; i < 22; i++) { const t = i / 21, a = t * Math.PI * 7; pts.push([s * R0 + Math.cos(a) * .065, .15 + t * (H - .2), Math.sin(a) * .065]); }
+      for (let i = 0; i <= 30; i++) { const a = i / 30 * Math.PI; pts.push([Math.cos(a) * R0, H + Math.sin(a) * R0 + .06, .02]); }
+      g.add(bulbs(pts, { size: .016, halo: .1, color: 0xffd69a, seed: 5 })); }
+    return g;
+  },
+});
