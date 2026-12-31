@@ -344,3 +344,28 @@ function boardsTex(color, seed) {
       if (R() < .35) { x.fillStyle = 'rgba(80,40,18,.45)'; x.beginPath(); x.ellipse(i * bw + bw / 2, R() * h, 3, 5, 0, 0, 7); x.fill(); }   // a knot
       x.fillStyle = 'rgba(40,18,8,.55)'; x.fillRect(i * bw, 0, 2, h);   // the gap between boards
       x.fillStyle = 'rgba(60,30,12,.5)'; for (const yy of [h * .12, h * .86]) { x.beginPath(); x.arc(i * bw + bw / 2, yy, 1.8, 0, 7); x.fill(); } }   // nail heads
+    x.fillStyle = 'rgba(40,60,20,.25)'; x.fillRect(0, h - 14, w, 14);   // a grass stain at the foot
+  }, { key: 'fenceboards' + color + seed });
+}
+register('wood-fence', {
+  tags: ['outdoor', 'fence', 'backyard', 'yard', 'wood', 'suburb', 'red-flag-tea'], aliases: ['privacy-fence', 'cedar-fence'],
+  desc: 'A cedar privacy fence run along x (front faces +z): vertical boards with grain, knots and nail heads, square posts with caps every 2.4 m, two rails on the back. gate: {at: x centre, w, open: 0..1 or [t0, t1]} leaves a gap with a board gate hinged on its left that swings open. Origin at the middle of the run, on the ground.',
+  opts: { len: 'length m (8)', h: 'height m (1.7)', color: 'board colour (0xc98a5a)', gate: '{at, w (1.1), open}', seed: '' },
+  inkWidth: .014,
+  build: (o = {}) => {
+    const g = g0(), L = o.len ?? 8, H = o.h ?? 1.7, col = o.color ?? 0xc98a5a, post = toon(new THREE.Color(hex(col)).multiplyScalar(.82).getHex()), rail = toon(new THREE.Color(hex(col)).multiplyScalar(.75).getHex());
+    const gate = o.gate ? { at: 0, w: 1.1, open: 0, ...o.gate } : null, gaps = gate ? [[gate.at - gate.w / 2, gate.at + gate.w / 2]] : [];
+    const runs = []; let x0 = -L / 2; for (const [a, b] of gaps) { runs.push([x0, a]); x0 = b; } runs.push([x0, L / 2]);
+    for (const [a, b] of runs) { const w = b - a; if (w < .05) continue; const tex = boardsTex(col, Math.round(a * 7 + 11)); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(w / 2.4, 1);
+      put(g, G.box(w, H, .03), toon(0xffffff, { map: tex }), { x: (a + b) / 2, y: H / 2 + .04 });
+      for (const y of [.35, H - .25]) put(g, G.box(w, .09, .05), rail, { x: (a + b) / 2, y, z: -.05 }); }
+    const posts = []; for (let x = -L / 2; x <= L / 2 + .01; x += 2.4) posts.push(x);   // posts and rails sit behind the boards: the yard side shows clean boards posts.push(L / 2); if (gate) posts.push(gate.at - gate.w / 2 - .06, gate.at + gate.w / 2 + .06);
+    for (const x of [...new Set(posts.map((v) => +v.toFixed(2)))]) { put(g, G.box(.11, H + .18, .11), post, { x, y: (H + .18) / 2, z: -.075 }); put(g, G.box(.15, .04, .15), post, { x, y: H + .2, z: -.075 }); }
+    if (gate) { const hinge = group(g, { x: gate.at - gate.w / 2, y: .06, z: .02 }), tex = boardsTex(col, 99); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(gate.w / 2.4, 1);
+      put(hinge, G.box(gate.w - .04, H - .05, .03), toon(0xffffff, { map: tex }), { x: gate.w / 2, y: (H - .05) / 2 });
+      put(hinge, G.box(gate.w - .1, .08, .04), rail, { x: gate.w / 2, y: .35, z: -.03 }); put(hinge, G.box(gate.w - .1, .08, .04), rail, { x: gate.w / 2, y: H - .3, z: -.03 });
+      rod(hinge, .02, rail, [.06, .35, -.03], [gate.w - .1, H - .3, -.03]);
+      put(hinge, G.sph(.025, 8, 6), toonGloss(0x2a2a30), { x: gate.w - .12, y: H * .55, z: .03 });   // latch
+      const setO = (k) => { hinge.rotation.y = -1.75 * k; }; setO(span(gate.open, 0)); if (Array.isArray(gate.open)) timeHook(g, (sec) => setO(span(gate.open, sec))); }   // works inside a set too
+    return g;
+  },
