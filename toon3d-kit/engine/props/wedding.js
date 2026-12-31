@@ -319,3 +319,28 @@ register('yard-tree', {
     put(g, G.cyl(.16 * k, .3 * k, 2.6 * k, 12), bark, { y: 1.3 * k });
     put(g, G.cyl(.34 * k, .42 * k, .25 * k, 12), barkD, { y: .1 * k });   // root flare
     const limb = (p0, p1, r) => rod(g, r, bark, p0, p1);
+    limb([0, 2.4 * k, 0], [-.9 * k, 3.9 * k, .1 * k], .11 * k); limb([0, 2.3 * k, 0], [.8 * k, 4.1 * k, -.2 * k], .12 * k); limb([0, 2.0 * k, 0], [.6 * k, 2.6 * k, .45 * k], .05 * k);
+    for (let i = 0; i < 5; i++) put(g, G.box(.03 * k, .5 * k, .02), barkD, { x: Math.cos(i * 1.3) * .2 * k, y: (.6 + i * .35) * k, z: Math.sin(i * 1.3) * .2 * k + .02, ry: i, noInk: true });   // bark furrows
+    const canopy = group(g, { y: 0 }), base = new THREE.Color(hex(o.color ?? 0x5aa34a));
+    const tones = [base.clone().multiplyScalar(.78), base, base.clone().lerp(new THREE.Color(0xd8f08a), .28)];
+    const clumps = [];
+    for (let i = 0; i < 16; i++) { const a = R() * Math.PI * 2, rr = (.4 + R() * 1.4) * k, y = (3.6 + R() * 2.2) * k - rr * .35, s = (.75 + R() * .55) * k;
+      const tone = y > 4.9 * k ? 2 : y < 4.1 * k ? 0 : 1, col = o.fall && R() < .18 ? new THREE.Color(0xf2b83a) : tones[tone];
+      clumps.push(put(canopy, new THREE.IcosahedronGeometry(s, 1), toon(col.getHex()), { x: Math.cos(a) * rr, y, z: Math.sin(a) * rr * .8, s: [1, .82, 1], ry: R() * 3 })); }
+    put(canopy, new THREE.IcosahedronGeometry(1.5 * k, 1), toon(tones[0].getHex()), { y: 4.0 * k, s: [1.3, .7, 1.1], noInk: true });   // the dark underside mass
+    for (let i = 0; i < 26; i++) { const a = R() * 6.3, rr = R() * 1.6 * k; put(canopy, G.sph(.07 * k, 6, 4), toon(0xd9f59a), { x: Math.cos(a) * rr, y: (5 + R() * 1.0) * k, z: Math.sin(a) * rr + .3 * k, s: [1.6, .5, 1], noInk: true }); }   // lit leaf flecks
+    const sway = o.sway ?? 1; timeHook(g, (sec) => { canopy.rotation.z = Math.sin(sec * .6) * .012 * sway; canopy.rotation.x = Math.sin(sec * .45 + 1) * .008 * sway; });
+    return g;
+  },
+});
+
+// =====================================================================================================================
+// wood-fence: a cedar privacy fence (vertical boards, posts with caps, rails on the back), with an optional gate gap
+// =====================================================================================================================
+function boardsTex(color, seed) {
+  return ctex(512, 256, (x, w, h) => { const R = rng(seed), base = new THREE.Color(hex(color)), n = 16, bw = w / n;
+    for (let i = 0; i < n; i++) { x.fillStyle = '#' + base.clone().multiplyScalar(.9 + R() * .18).getHexString(); x.fillRect(i * bw, 0, bw, h);
+      x.strokeStyle = 'rgba(70,35,15,.22)'; x.lineWidth = 1.2; for (let j = 0; j < 3; j++) { const gx = i * bw + 4 + R() * (bw - 8); x.beginPath(); x.moveTo(gx, 0); x.bezierCurveTo(gx + 3, h * .3, gx - 3, h * .6, gx + 1, h); x.stroke(); }   // grain
+      if (R() < .35) { x.fillStyle = 'rgba(80,40,18,.45)'; x.beginPath(); x.ellipse(i * bw + bw / 2, R() * h, 3, 5, 0, 0, 7); x.fill(); }   // a knot
+      x.fillStyle = 'rgba(40,18,8,.55)'; x.fillRect(i * bw, 0, 2, h);   // the gap between boards
+      x.fillStyle = 'rgba(60,30,12,.5)'; for (const yy of [h * .12, h * .86]) { x.beginPath(); x.arc(i * bw + bw / 2, yy, 1.8, 0, 7); x.fill(); } }   // nail heads
