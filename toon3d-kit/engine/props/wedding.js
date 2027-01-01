@@ -444,3 +444,28 @@ export function paintBeach(x, X, Y, W, H, t = 0) {
   x.strokeStyle = INKC; x.lineWidth = 3; x.stroke(); x.fillStyle = '#5a3a20'; x.fillRect(vx + 46, vy - 14, 20, 22);
   // sand
   x.fillStyle = '#ffe2a8'; x.beginPath(); x.moveTo(X, Y + H * .74); x.quadraticCurveTo(X + W * .45, Y + H * .66, X + W, Y + H * .78); x.lineTo(X + W, Y + H); x.lineTo(X, Y + H); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.moveTo(X, Y + H * .74); x.quadraticCurveTo(X + W * .45, Y + H * .66, X + W, Y + H * .78); x.lineTo(X + W, Y + H * .79); x.quadraticCurveTo(X + W * .45, Y + H * .685, X, Y + H * .755); x.closePath(); x.fill();   // foam line
+  // palm (left)
+  const px = X + W * .16, py = Y + H * .96; x.strokeStyle = '#8a5a30'; x.lineWidth = 16; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 6, py - H * .35, px + 52, py - H * .62); x.stroke();
+  x.strokeStyle = '#6a4220'; x.lineWidth = 2; for (let i = 0; i < 9; i++) { const k = i / 9, ax = px + 3 + 46 * k * k, ay = py - H * .62 * k; x.beginPath(); x.moveTo(ax - 7, ay); x.lineTo(ax + 7, ay - 4); x.stroke(); }
+  const top = [px + 52, py - H * .62]; x.fillStyle = '#2f9a4a'; x.strokeStyle = INKC; x.lineWidth = 3;
+  for (const [a, l] of [[-2.8, 110], [-2.2, 120], [-1.5, 90], [-.6, 120], [0, 110], [.5, 80], [-3.4, 90]]) { const ex = top[0] + Math.cos(a) * l, ey = top[1] + Math.sin(a) * l * .55 + 40;
+    x.beginPath(); x.moveTo(top[0], top[1]); x.quadraticCurveTo((top[0] + ex) / 2 + Math.sin(a) * 30, (top[1] + ey) / 2 - 34, ex, ey); x.quadraticCurveTo((top[0] + ex) / 2, (top[1] + ey) / 2 - 6, top[0], top[1] + 6); x.closePath(); x.fill(); x.stroke(); }
+  x.fillStyle = '#6a3a1a'; for (const [dx, dy] of [[-6, 8], [6, 10], [0, 16]]) { x.beginPath(); x.arc(top[0] + dx, top[1] + dy, 7, 0, 7); x.fill(); }
+  x.restore(); x.lineWidth = 6; x.strokeStyle = INKC; rr(x, X, Y, W, H, 26); x.stroke();
+}
+const CONF = ['#ff5a7a', '#ffd23f', '#3fc1ff', '#7be07b', '#b07fe0', '#ff8a3c'];
+function confetti(x, t, seed = 7) {   // pieces fall from above the screen with a sway and a tumble; t = seconds since the burst
+  const R = rng(seed); for (let i = 0; i < 90; i++) { const x0 = R() * SW, v = 260 + R() * 260, d = R() * .5, ph = R() * 9, w = 16 + R() * 14, h = 9 + R() * 10, c = CONF[i % CONF.length], up = R() < .45;
+    const u = t - d; if (u < 0) continue; let y = up ? 520 - 900 * u + 700 * u * u : -40 + v * u, xx = x0 + Math.sin(u * 3 + ph) * 26; if (up) xx = SW / 2 + (x0 - SW / 2) * Math.min(1.4, u * 1.6) + Math.sin(u * 3 + ph) * 18;
+    if (y > SH + 40) continue; x.save(); x.translate(xx, y); x.rotate(u * 5 + ph); x.scale(1, Math.cos(u * 7 + ph)); x.fillStyle = c; x.fillRect(-w / 2, -h / 2, w, h); x.restore(); }
+}
+export function drawBooking(x, st) {
+  const s = st.sec, pk = st.popAt != null ? easeBack(c01((s - st.popAt) / .3)) : 1;
+  // header bar: a little plane mark and the app name (no real logo)
+  x.fillStyle = '#ff6a4a'; x.fillRect(0, 80, SW, 104);
+  x.save(); x.translate(56, 132); x.rotate(-.5); x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(-22, 0); x.lineTo(22, -3); x.lineTo(26, 0); x.lineTo(22, 3); x.closePath(); x.fill(); x.fillRect(-4, -18, 10, 36); x.fillRect(-20, -8, 6, 16); x.restore();
+  x.fillStyle = '#ffffff'; x.font = '900 46px Helvetica, Arial'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(st.app, 96, 134);
+  x.font = 'bold 30px Helvetica, Arial'; x.textAlign = 'right'; x.fillText('My trips', SW - 26, 134);
+  paintBeach(x, 22, 206, SW - 44, 360, s * .3);
+  x.save(); x.translate(SW / 2, 540); x.font = '900 30px Helvetica, Arial'; const pw = x.measureText(st.place + '  ·  ' + (st.where || 'INDONESIA')).width + 56; x.fillStyle = 'rgba(255,255,255,.95)'; rr(x, -pw / 2, -30, pw, 60, 30); x.fill(); x.lineWidth = 4; x.strokeStyle = INKC; x.stroke(); x.fillStyle = INKC; x.font = '900 30px Helvetica, Arial'; x.textAlign = 'center'; x.fillText(st.place + '  ·  ' + (st.where || 'INDONESIA'), 0, 2); x.restore();
