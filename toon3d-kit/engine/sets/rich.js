@@ -248,3 +248,28 @@ register('madison-door', {
     // her wall, with the door opening cut out of it (three boxes around the hole), on both faces
     const wallAt = (x0, x1, y0, y1) => { const w = x1 - x0, h = y1 - y0; put(g, G.box(w, h, .14), paper, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: -.07, noInk: true }); };
     wallAt(-HW, -.6, 0, CH); wallAt(.6, HW, 0, CH); wallAt(-.6, .6, 2.2, CH);
+    for (const [x0, x1] of [[-HW, -.6], [.6, HW]]) { put(g, G.box(x1 - x0, .95, .03), dado, { x: (x0 + x1) / 2, y: .475, z: .015, noInk: true }); put(g, G.box(x1 - x0, .06, .05), rail, { x: (x0 + x1) / 2, y: .97, z: .02 }); put(g, G.box(x1 - x0, .12, .04), toon(0x4a1f30), { x: (x0 + x1) / 2, y: .06, z: .03, noInk: true }); }
+    // the door frame (casing), and the open door leaf swung into the room against the left
+    for (const s of [-1, 1]) put(g, G.box(.12, 2.26, .08), trim, { x: s * .62, y: 1.13, z: .03 }); put(g, G.box(1.36, .12, .08), trim, { y: 2.24, z: .03 });
+    put(g, G.box(1.1, .03, .16), toon(0x6e4630), { y: .015, z: -.07 });   // threshold
+    const leaf = group(g, { x: -.55, z: -.1, ry: -1.75 }); put(leaf, G.box(1.08, 2.12, .05), toon(0x2f5fa8), { x: .54, y: 1.06 });
+    if (shut) timeHook(g, (sec) => { const k = Math.max(0, Math.min(1, (sec - shut[0]) / Math.max(.01, shut[1] - shut[0]))); leaf.rotation.y = -1.75 * (1 - k * k * (3 - 2 * k)) + .04 * Math.sin(Math.max(0, sec - shut[1]) * 30) * Math.exp(-Math.max(0, sec - shut[1]) * 8) * (sec > shut[1] ? 1 : 0); });
+    for (const [y, h] of [[1.55, .8], [.55, .8]]) put(leaf, G.box(.8, h, .02), toon(0x3a72c4), { x: .54, y, z: .03 }); put(leaf, G.sph(.04, 12, 8), toon(0xe6c25a), { x: .98, y: 1.02, z: .05 });
+    put(leaf, G.box(.22, .12, .03), toon(0xe6c25a), { x: .54, y: 1.62, z: -.04 });   // the 4B plate on the outside face (seen when the door swings)
+    // number plate on the wall beside the door, peephole, doorbell
+    const plate = ctex(256, 160, (x, w, h) => { x.fillStyle = '#e6c25a'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.lineWidth = 8; x.strokeStyle = '#7a5a1a'; x.stroke(); x.fillStyle = '#2a1a10'; x.font = '900 110px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(number, w / 2, h / 2 + 6); }, { key: 'plate' + number });
+    put(g, G.box(.3, .19, .03), toon(0xffffff, { map: plate }), { x: .95, y: 1.6, z: .02 });
+    put(g, G.cyl(.035, .035, .03, 14), toon(0xf4e6cc), { x: .9, y: 1.22, z: .02, rx: Math.PI / 2 }); put(g, G.cyl(.016, .016, .035, 10), toon(0xd5322c), { x: .9, y: 1.22, z: .03, rx: Math.PI / 2, noInk: true });
+    // doormat
+    const mt = ctex(512, 300, (x, w, h) => { x.fillStyle = '#b9824a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7a4a2a'; x.lineWidth = 14; x.strokeRect(14, 14, w - 28, h - 28); x.fillStyle = '#4a2a1a'; x.font = '900 92px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(mat, w / 2, h / 2 + 4, w - 60);
+      x.fillStyle = 'rgba(60,30,10,.2)'; for (let i = 0; i < 300; i++) x.fillRect((i * 53) % w, (i * 31) % h, 3, 3); }, { key: 'mat' + mat });
+    put(g, G.box(1.0, .025, .6), toon(0xffffff, { map: mt }), { y: .0125, z: .42, ry: .04 });
+    // flyer taped beside the door, and a notice board across the hall
+    put(g, G.plane(.36, .48), toon(0xffffff, { map: flyerTex([['PACKAGES', 46], ['KEEP', 40], ['GETTING', 40], ['STOLEN', 50], ['- mgmt', 34]], '#fff4a8', 'fly1') }), { x: -1.25, y: 1.45, z: .02, rz: .05, noInk: true });
+    // the sconce on her wall (warm), with a real light
+    const sconce = (x, z, ry) => { const s = group(g, { x, y: 1.95, z, ry }); put(s, G.box(.14, .2, .05), toon(0xc9a24a), {}); put(s, G.cyl(.12, .07, .2, 16, 1, true), glow(0xffe0a0), { y: .08, z: .12, noInk: true }); put(s, G.sph(.05, 10, 8), glow(0xfff4d0), { y: .06, z: .12, noInk: true }); };
+    sconce(1.75, .03, 0); sconce(-2.6, .03, 0);
+    // the wall across the hall (faces -z): wallpaper, door 4C, a sconce, a notice board, a fire extinguisher box, a radiator
+    put(g, G.box(HW * 2, CH, .1), paper, { y: CH / 2, z: HZ + .05, noInk: true }); put(g, G.box(HW * 2, .95, .03), dado, { y: .475, z: HZ - .015, noInk: true }); put(g, G.box(HW * 2, .06, .05), rail, { y: .97, z: HZ - .02 });
+    const across = group(g, { z: HZ, ry: Math.PI });
+    const d2 = group(across, { x: 1.6 }); put(d2, G.box(1.2, 2.3, .06), trim, { y: 1.15 }); put(d2, G.box(1.0, 2.14, .06), toon(0x8a2a3a), { y: 1.07, z: .03 }); put(d2, G.sph(.04, 10, 8), toon(0xe6c25a), { x: .38, y: 1.02, z: .07 });
