@@ -173,3 +173,28 @@ register('bus-interior', {
       panes.push([rainGlass(g, .95, 1.8, { x: W / 2 + .04, y: 1.05, z: 4.6, ry: Math.PI / 2, seed: 11 }).tex, .5]);
       // falling rain outside: long thin streak cards in the street ahead and to the sides
       const fall = ctex(64, 512, (x, w, h) => { x.clearRect(0, 0, w, h); const r = rng(21); for (let i = 0; i < 26; i++) { x.strokeStyle = 'rgba(220,232,250,.38)'; x.lineWidth = 2; const xx = r() * w, yy = r() * h; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx - 3, yy + 40 + r() * 40); x.stroke(); } }, { key: 'rainfall' });
+      const ft = fall.clone(); ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(14, 3);
+      const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      for (const [x, z, ry] of [[0, 12, 0], [0, 20, 0], [4.5, 4, Math.PI / 2], [-4.5, 4, Math.PI / 2]]) put(g, G.plane(26, 8), fm, { x, y: 3, z, ry, noInk: true, shadow: false });
+      timeHook(g, (sec) => { for (const [t, sp] of panes) t.offset.y = sec * sp; ft.offset.y = sec * 2.2; });
+    }
+    if (skin) {   // v3: the outside skin, so a lens in the street sees a city bus with Ethan in an open window (the window bays stay open)
+      const live = ctex(2048, 256, (x, w, h) => { x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, w, h); x.fillStyle = '#1f8f86'; x.fillRect(0, h * .55, w, h * .24); x.fillStyle = '#f0b43a'; x.fillRect(0, h * .82, w, h * .07);
+        x.fillStyle = '#ef7d2a'; x.beginPath(); x.roundRect(w * .56, h * .1, w * .22, h * .36, 14); x.fill(); x.strokeStyle = '#241726'; x.lineWidth = 6; x.stroke(); x.fillStyle = '#fff6e8'; x.font = 'bold 62px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('EATS  in 20 min', w * .67, h * .29);
+        x.fillStyle = '#1f3c88'; x.font = 'bold 58px Helvetica'; x.fillText('12  DOWNTOWN', w * .2, h * .3); }, { key: 'busskin' });
+      const top = ctex(512, 64, (x, w, h) => { x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, w, h); x.fillStyle = '#1f8f86'; x.fillRect(0, h * .78, w, h * .22); }, { key: 'busskintop' });
+      const white = toon(0xf2f0ea), tyre = toon(0x1c1820), hub = toon(0xc9ccd6);
+      for (const s of skin === 'curb' ? [1] : [-1, 1]) { const X = s * (W / 2 + .07), ry = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        put(g, G.box(.06, 1.53, len + .2), white, { x: X - s * .02, y: .165, z: zc });   // the lower side, sill to road
+        put(g, G.plane(len + .2, 1.5), toon(0xffffff, { map: live }), { x: X + s * .012, y: .19, z: zc, ry, noInk: true });
+        put(g, G.box(.06, .5, len + .2), white, { x: X - s * .02, y: 2.17, z: zc });       // above the windows to the roof
+        put(g, G.plane(len + .2, .48), toon(0xffffff, { map: top }), { x: X + s * .012, y: 2.17, z: zc, ry, noInk: true });
+        for (const wz of [-3.6, 3.2]) { put(g, G.cyl(.5, .5, .34, 24), tyre, { x: s * (W / 2 + .1), y: -.1, z: wz, rz: Math.PI / 2 }); put(g, G.cyl(.25, .25, .35, 16), hub, { x: s * (W / 2 + .11), y: -.1, z: wz, rz: Math.PI / 2, noInk: true }); } }
+      put(g, G.box(W + .2, .2, len + .2), white, { y: HH + .18, z: zc });   // the roof
+    }
+    if (mirror) {   // a wide interior rear-view mirror above the windshield on the driver's side, angled down at the driver's seat. It really reflects:
+      // a camera at the mirror looks back at the driver's head and its picture (flipped like a mirror) is drawn on the glass every frame.
+      const mg = group(g, { x: -.42, y: 1.8, z: Z1 - .22, rx: -.12 }); put(mg, G.rbox(.62, .19, .05, .03), toon(0x2a2c38), { z: .03 }); put(mg, G.cyl(.012, .012, .36, 8), toon(0x3a3e4e), { y: .26, z: .05 });
+      const rt = new THREE.WebGLRenderTarget(620, 190, { stencilBuffer: true }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+      const glass = put(mg, G.plane(.56, .15), new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false }), { z: -.002, ry: Math.PI, noInk: true, shadow: false });
+      glass.scale.x = -1;   // mirror image
