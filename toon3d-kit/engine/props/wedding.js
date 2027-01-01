@@ -369,3 +369,28 @@ register('wood-fence', {
       const setO = (k) => { hinge.rotation.y = -1.75 * k; }; setO(span(gate.open, 0)); if (Array.isArray(gate.open)) timeHook(g, (sec) => setO(span(gate.open, sec))); }   // works inside a set too
     return g;
   },
+});
+
+// =====================================================================================================================
+// wedding-dress: the mom's old wedding dress on a hanger (held up, twirled)
+// =====================================================================================================================
+function laceTex(base, edge, motif) {   // motif (forty-dollar-ring v2, optional): the lace flowers' colour (default: the base a shade darker)
+  return ctex(512, 512, (x, w, h) => { x.fillStyle = css(base); x.fillRect(0, 0, w, h); const lc = motif != null ? css(motif) : shadeC(base, .86);
+    x.strokeStyle = lc; x.fillStyle = lc; x.lineWidth = 2;
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const cx = i * 58 + (j % 2) * 29 + 10, cy = j * 52 + 20;   // little lace flowers
+      for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2; x.beginPath(); x.ellipse(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, 4, 2.4, a, 0, 7); x.stroke(); } x.beginPath(); x.arc(cx, cy, 1.8, 0, 7); x.fill(); }
+    x.globalAlpha = .5; for (let i = 0; i < 18; i++) { x.beginPath(); x.moveTo(i * 30, 0); x.bezierCurveTo(i * 30 + 14, h * .3, i * 30 - 14, h * .6, i * 30 + 6, h); x.stroke(); } x.globalAlpha = 1;   // soft vertical folds
+    if (edge) { x.fillStyle = css(edge); for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(i * 20 + 10, h - 6, 10, Math.PI, 0); x.fill(); } x.fillStyle = shadeC(base, .78); for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(i * 20 + 10, h - 12, 2.5, 0, 7); x.fill(); } }   // scalloped hem
+  }, { key: 'lace' + base + edge + (motif ?? '') });
+}
+export { laceTex };
+register('wedding-dress', {
+  tags: ['wedding', 'dress', 'clothes', 'vintage', 'bride', 'prop', 'red-flag-tea'], aliases: ['old-wedding-dress', 'vintage-dress'],
+  desc: 'Her mom\'s old wedding dress on a wire hanger: slightly yellowed ivory lace, a high lace collar, big puff sleeves, a champagne sash with a bow, a long flared skirt with soft folds and a scalloped lace hem. Origin at the hanger hook (hold it up by the hook: attach to { cast, hand: "holdR" }, pose hold_dress). twirl: [t0, t1] swings the skirt out and spins it round once; it always sways a little. The same dress bean-fiancee wears with wedding: true.',
+  opts: { color: 'ivory (0xfbf2e0)', motif: 'lace flower colour (default: the colour a shade darker); 0xd9c49a matches bean-fiancee wedding: true', sleeves: 'false = puff sleeves only, no long lace sleeves (default true)', sash: 'sash colour (0xe9c9a0)', len: 'dress length below the hook m (1.1)', twirl: '[t0, t1] spin and flare', hanger: 'false = no hanger', sway: 'idle sway (1)' },
+  inkWidth: .01,
+  build: (o = {}) => {
+    const g = g0(), col = o.color ?? 0xfbf2e0, L = o.len ?? 1.1, lift = { emissive: 0x4a4436 };   // a warm emissive lift: ivory must still read ivory on its shadow side
+    const lace = toon(0xffffff, { map: laceTex(col, null, o.motif), ...lift }), laceHem = toon(0xffffff, { map: laceTex(col, shadeC(col, .97), o.motif), side: THREE.DoubleSide, ...lift });
+    const plain = toon(col, lift), sash = toonGloss(o.sash ?? 0xe9c9a0, { cut: .92, gloss: .6 });
+    if (o.hanger !== false) { const wire = toonGloss(0x9aa0ae, { cut: .9 });

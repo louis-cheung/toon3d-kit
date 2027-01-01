@@ -9,6 +9,7 @@
 // The tour comes from the far end toward +z; Kevin leads it walking backward, so he faces -z (ry PI) and the door is on the parents' left.
 import { THREE, toon, toonGloss, glow, G, put, group, ctex, timeHook, rng, clamp01, lightPool } from '../core.js';
 import { register } from '../registry.js';
+import { FRAT, FRAT_NAME } from '../frat.js';
 import { preloadRealLiving, seg, wall, creamMat } from './real-living.js';
 import { part, rb, realInk, GRAD } from '../props/real-home.js';
 import { tilePart } from '../props/real-bath.js';

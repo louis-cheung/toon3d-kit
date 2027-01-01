@@ -10,6 +10,7 @@
 //   night blue + the lights that are on (strips under doors, the desk lamp) + the ceiling light + the warm wedge out of YOUR open door. It is off for every other set.
 import { THREE, toon, toonGloss, G, put, group, rng, ctex, timeHook, clamp01, lightPool } from '../core.js';
 import { register } from '../registry.js';
+import { FRAT } from '../frat.js';
 import { preloadRealTextures, part, rb, rmat, realInk, GRAD } from '../props/real-home.js';
 import { defSeats } from '../acting.js';
 import { bakeStatic, keyAt, exitTex } from './real-lecture.js';

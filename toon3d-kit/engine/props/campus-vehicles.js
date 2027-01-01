@@ -9,6 +9,7 @@
 //   padlock              hangs from its origin (the shackle's top); closed 0..1
 import { THREE, toon, toonGloss, G, put, group, ctex, ease, clamp01, lerp, glow } from '../core.js';
 import { register } from '../registry.js';
+import { FRAT } from '../frat.js';
 import { part, rb, realInk, GRAD, CHROME } from './real-home.js';
 import { defSeats } from '../acting.js';
 
