@@ -48,3 +48,28 @@ register('bus-street', {
       put(g, G.plane(140, 8.4), toon(0xcfcbd8, { map: tileTex('#cfcbd8', '#b9b4c6', 4, 28) }), { rx: -Math.PI / 2, y: .16, z: ry ? -9.2 : 4.4, noInk: true, shadow: false }).receiveShadow = true; }
     cityRow(g, 8.2, Math.PI, 3, ['NOODLE BAR', 'LAUNDRY', 'COFFEE'], [...(building || showroom ? [4] : []), ...(showroom ? [2, 3] : [])]);
     if (building) { const b = raw('apartment-entrance'); b.position.set(0, .16, 7.6); b.rotation.y = Math.PI; g.add(b);
+      put(g, G.box(7, 9, 2), toon(0xa84a3a), { y: 4.6, z: 8.7, noInk: true }); }   // its body behind the facade
+    if (busZone) {   // red curb along the stop, BUS ONLY painted in the lane ahead of the stop, the sign at the curb
+      put(g, G.box(22, .165, .31), toon(0xd5322c), { x: -1, y: .085, z: .15, noInk: true }); put(g, G.box(22, .012, .32), toon(0xf06a5a), { x: -1, y: .168, z: .15, noInk: true });
+      const paint = ctex(1024, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(250,250,245,.95)'; x.font = '900 190px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BUS ONLY', w / 2, h / 2 + 10, w - 40); }, { key: 'busonly' });
+      put(g, G.plane(4.4, 1.1), new THREE.MeshBasicMaterial({ map: paint, transparent: true, depthWrite: false }), { x: busOnly.x ?? 8.4, y: .02, z: -1.5, rx: -Math.PI / 2, rz: busOnly.rot ?? 0, noInk: true, shadow: false });
+      put(g, G.box(.12, .013, 2.0), toon(0xf2f2f2), { x: -12, y: .014, z: -1.4, noInk: true }); put(g, G.box(.12, .013, 2.0), toon(0xf2f2f2), { x: 6.2, y: .014, z: -1.4, noInk: true });
+      const sg = raw('bus-zone-sign'); sg.position.set(5.6, .16, .55); sg.rotation.y = -.25; g.add(sg); }
+    if (bikeRack) { const r = raw('bike-rack', { lock: 'cut' }); r.position.set(2.6, .16, .95); g.add(r); }
+    if (showroom) { const sr = raw('car-showroom', { decal: true, price: '$148,000', priceAt: [-2.6, -.8] }); sr.position.set(9, .16, 6.2); sr.rotation.y = Math.PI; g.add(sr); }
+    cityRow(g, -11.8, 0, 7, ['PHONE REPAIR', 'BAKERY', 'BOOKS']);
+    // bus shelter (teal roof: a dark one read as dead black from under it)
+    const sh = group(g, { x: -3.2, z: 2.2 }), k = toon(0x2e3040);
+    for (const x of [-1.3, 1.3]) put(sh, G.box(.08, 2.3, .08), k, { x, y: 1.15, z: .5 });
+    put(sh, G.box(2.9, .1, 1.4), toon(0x23707a), { y: 2.35, z: .1 }); put(sh, G.box(2.7, 1.9, .04), glow(0xcfe8ff, { transparent: true, opacity: .25, depthWrite: false }), { y: 1.25, z: .75, noInk: true });
+    put(sh, G.box(.9, 1.6, .06), glow(0xffffff, { map: ctex(256, 450, (x, w, h) => { x.fillStyle = '#1f8f86'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 60px Helvetica'; x.textAlign = 'center'; x.fillText('BUS', w / 2, 90); x.font = 'bold 120px Helvetica'; x.fillText('12', w / 2, 230); x.font = 'bold 40px Helvetica'; x.fillText('DOWNTOWN', w / 2, 330); }, { key: 'busstop' }) }), { x: 1.0, y: 1.3, z: .72, noInk: true });
+    put(sh, G.box(2.2, .06, .4), toon(0x9a6a4a), { y: .48, z: .45 });
+    const pole = group(g, { x: -5.4, z: .6 }); put(pole, G.cyl(.04, .04, 2.8, 10), k, { y: 1.4 }); put(pole, G.cyl(.32, .32, .04, 24), glow(0x1f8f86), { y: 2.6, rx: Math.PI / 2, noInk: true });
+    for (const x of [-12, 4, 18]) { const l = raw('street-lamp'); l.position.set(x, .16, .7); l.rotation.y = Math.PI; g.add(l); }
+    for (const x of [-16, -8, 4.5, 14]) { const t = raw('tree', { h: 3.6, seed: x + 20 }); t.position.set(x, .16, 1.4); g.add(t); }
+    for (const x of [-24, 6, 20]) { const t = raw('tree', { h: 3.6, seed: x + 40 }); t.position.set(x, .16, -7.6); g.add(t); }
+    put(g, G.cyl(.16, .2, .55, 14), toon(0xe2463b), { x: 6, y: .43, z: .7 }); put(g, G.cyl(.25, .22, .8, 16), toon(0x3a6a4a), { x: -7.2, y: .56, z: 1.2 });   // hydrant, bin
+    const tl = raw('traffic-light', { state: lightState, screens: lightScreens, arm: 2.2 }); tl.position.set(9, .16, .5); tl.rotation.y = Math.PI / 2; g.add(tl);
+    const RAIN = { base: 'day', hemi: [0xc8d2ee, 0x4a5276, 1.35], sun: [0xd4dcf2, 1.3, [4, 9, 5]], fill: [0x9fb0e0, .65], sky: [[0, '#5a6c94'], [.6, '#8496bc'], [1, '#b4c0da']] };
+    if (light === 'rain') { put(g, G.plane(140, 12), new THREE.MeshBasicMaterial({ map: rainTex(9), transparent: true, opacity: .5, depthWrite: false }), { rx: -Math.PI / 2, y: .009, z: -3.3, noInk: true, shadow: false }); }   // wet sheen on the road
+    return { root: g, light: light === 'rain' ? RAIN : light, shadowSize: 18, fog: [{ day: 0xdcecff, dusk: 0xf3c0a0, rain: 0x9eabc8 }[light] ?? 0xdcecff, light === 'rain' ? 18 : 30, light === 'rain' ? 70 : 90],
