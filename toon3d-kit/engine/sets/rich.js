@@ -148,3 +148,28 @@ register('bus-interior', {
       put(g, G.plane(2.6, .65), new THREE.MeshBasicMaterial({ map: paint, transparent: true, depthWrite: false }), { x: 0, y: -.585, z: 6.4, rx: -Math.PI / 2, rz: Math.PI / 2 * 0, noInk: true, shadow: false });
       const car = raw('sports-car', { doorGone: carDoorGone, doorSide: -1 }); car.position.set(.35, -.6, 9.6); car.rotation.y = -Math.PI / 2; g.add(car);
       for (let z = -20; z < 30; z += 9) { const t = raw('tree', { h: 3.6, seed: z + 7 }); t.position.set(2.6, -.43, z + 8); g.add(t); }
+    }
+    if (outside === 'light') {   // v3: at a red light in traffic, the bus lane and the curb on the +x side (Ethan's window)
+      put(g, G.plane(3.0, 200), toon(0xb8564a), { rx: -Math.PI / 2, y: -.597, x: 4.0, noInk: true, shadow: false });   // the red-surfaced bus lane
+      put(g, G.box(.16, .012, 200), toon(0xf4f2ee), { x: 2.5, y: -.594, noInk: true });                                 // its solid white line
+      const paint = ctex(1024, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(250,250,245,.95)'; x.font = '900 190px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BUS ONLY', w / 2, h / 2 + 10, w - 40); }, { key: 'busonly' });
+      for (const z of [-4, 7]) put(g, G.plane(2.6, .65), new THREE.MeshBasicMaterial({ map: paint, transparent: true, depthWrite: false }), { x: 4.0, y: -.59, z, rx: -Math.PI / 2, rz: Math.PI / 2, noInk: true, shadow: false });
+      for (let z = -30; z < 40; z += 3.6) put(g, G.box(.14, .012, 1.6), toon(0xf4f2ee), { x: -2.4, y: -.594, z, noInk: true });   // lane dashes on the far side
+      put(g, G.box(.3, .17, 200), toon(0xb8b4c4), { x: 5.6, y: -.515, noInk: true });                                     // the curb
+      put(g, G.plane(6, 200), toon(0xcfcbd8, { map: tileTex('#cfcbd8', '#b9b4c6', 4, 60) }), { rx: -Math.PI / 2, y: -.43, x: 8.75, noInk: true, shadow: false });
+      const row = cityRow(g, 0, -Math.PI / 2, 3, ['COFFEE', 'NOODLE BAR', 'LAUNDRY']); row.position.set(12, -.43, 4);
+      for (let z = -20; z < 34; z += 8) { const t = raw('tree', { h: 3.6, seed: z + 11 }); t.position.set(6.4, -.43, z); g.add(t); }
+      for (const z of [-6, 14]) { const l = raw('street-lamp'); l.position.set(5.95, -.43, z); l.rotation.y = -Math.PI / 2; g.add(l); }
+      const tl = raw('traffic-light', { state: signal, screens: signalScreens, arm: 2.6 }); tl.position.set(5.9, -.43, 11); tl.rotation.y = Math.PI; g.add(tl);
+      for (let i = 0; i < 9; i++) put(g, G.box(.5, .013, 3.4), toon(0xf2f2f2), { x: -1.2 + i * .9 - 2, y: -.593, z: 13.6, noInk: true });   // crosswalk past the light
+    }
+    for (const s of outside === 'madison' ? [-1] : outside === 'light' ? [-1] : [-1, 1]) { put(g, G.plane(200, 6), toon(0xcfcbd8), { rx: -Math.PI / 2, y: -.45, x: s * 7, noInk: true, shadow: false });
+      const row = cityRow(g, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? 3 : 7, s > 0 ? ['COFFEE', 'NOODLE BAR'] : ['BAKERY', 'BOOKS']); row.position.set(s * 9.5, -.5, 0);
+      for (let z = -20; z < 30; z += 9) { const t = raw('tree', { h: 3.6, seed: z + s * 7 }); t.position.set(s * 4.6, -.45, z); g.add(t); } }
+    if (rain) {   // rain on the glass: side window bands, the windshield and the door glass, all scrolling down with time
+      const panes = [];
+      for (const s of [-1, 1]) { const p = rainGlass(g, len, .99, { x: s * (W / 2 + .02), y: 1.425, z: zc, ry: -s * Math.PI / 2, seed: s > 0 ? 3 : 5 }); panes.push([p.tex, .55]); }
+      panes.push([rainGlass(g, 2.3, 1.3, { y: 1.5, z: Z1 + .07, seed: 7 }).tex, .4]);
+      panes.push([rainGlass(g, .95, 1.8, { x: W / 2 + .04, y: 1.05, z: 4.6, ry: Math.PI / 2, seed: 11 }).tex, .5]);
+      // falling rain outside: long thin streak cards in the street ahead and to the sides
+      const fall = ctex(64, 512, (x, w, h) => { x.clearRect(0, 0, w, h); const r = rng(21); for (let i = 0; i < 26; i++) { x.strokeStyle = 'rgba(220,232,250,.38)'; x.lineWidth = 2; const xx = r() * w, yy = r() * h; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx - 3, yy + 40 + r() * 40); x.stroke(); } }, { key: 'rainfall' });
