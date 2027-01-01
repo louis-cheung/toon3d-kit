@@ -223,3 +223,28 @@ function wallpaper(base, stripe, motif, key) {
     x.fillStyle = motif; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = i * 64 + 0, cy = j * 64 + (i % 2) * 32 + 16; x.beginPath(); x.moveTo(cx, cy - 9); x.lineTo(cx + 7, cy); x.lineTo(cx, cy + 9); x.lineTo(cx - 7, cy); x.closePath(); x.fill(); } }, { key, repeat: [1, 1] });
 }
 function runnerTex() {
+  return ctex(256, 1024, (x, w, h) => { x.fillStyle = '#9a2a3a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e6b45a'; x.fillRect(14, 0, 14, h); x.fillRect(w - 28, 0, 14, h);
+    for (let j = 0; j < 8; j++) { const cy = j * 128 + 64; x.fillStyle = '#e6b45a'; x.beginPath(); x.moveTo(w / 2, cy - 50); x.lineTo(w / 2 + 70, cy); x.lineTo(w / 2, cy + 50); x.lineTo(w / 2 - 70, cy); x.closePath(); x.fill();
+      x.fillStyle = '#2a4a8a'; x.beginPath(); x.moveTo(w / 2, cy - 28); x.lineTo(w / 2 + 38, cy); x.lineTo(w / 2, cy + 28); x.lineTo(w / 2 - 38, cy); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(40,10,20,.25)'; x.fillRect(40 + (j * 37) % 120, cy + 40, 30, 14); } }, { key: 'runner', repeat: [1, 4] });
+}
+function flyerTex(lines, bg, key) {
+  return ctex(300, 400, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = '#241726'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    lines.forEach(([t, px], i) => { x.font = `900 ${px}px Helvetica`; x.fillText(t, w / 2, 70 + i * (h - 110) / Math.max(1, lines.length - 1), w - 30); });
+    x.fillStyle = 'rgba(240,240,220,.8)'; x.save(); x.translate(30, 18); x.rotate(-.5); x.fillRect(-30, -10, 60, 22); x.restore(); x.save(); x.translate(w - 30, 18); x.rotate(.5); x.fillRect(-30, -10, 60, 22); x.restore();
+    for (let i = 0; i < 8; i++) { x.fillStyle = '#241726'; x.fillRect(16 + i * 35, h - 50, 3, 40); } }, { key });
+}
+register('madison-door', {
+  kind: 'set', tags: ['hallway', 'apartment', 'door', 'interior', 'evening', 'rich-system', 'madison'], aliases: ['her-door', 'apartment-hallway'],
+  desc: 'Apartment hallway at night (warm sconces, patterned red runner, mustard wallpaper, door plate 4B, a WELCOME mat, flyers) and Madison\'s open front door with her living room behind: a coral couch facing the door, a floor lamp, the TV glow from the left wall, clutter. Her wall is z 0, the hallway is +z, the room is -z.',
+  opts: { mat: "doormat text ('WELCOME')", number: "door number ('4B')", tv: 'false = TV off (no cool glow)', shut: '[t0, t1] (v3): her door swings shut in his face over this span (it closes into the room, so anyone in the doorway ends up behind it)' },
+  build: ({ mat = 'WELCOME', number = '4B', tv = true, shut = null } = {}) => {
+    const g = new THREE.Group(), HW = 6, HZ = 2.3, CH = 2.7, RZ = -4.8, RX = 3.0;
+    const paper = toon(0xffffff, { map: wallpaper('#e8b85a', '#d9a446', '#c0603a', 'wp-hall') }), dado = toon(0x7a2f4a), rail = toon(0xf4e6cc), trim = toon(0xf4e6cc);
+    paper.map.repeat.set(6, 1.4);
+    // hallway floor (wood) and the runner
+    put(g, G.box(HW * 2, .1, HZ), toon(0x8a5a3a, { map: tileTex('#8a5a3a', '#6e4630', 1, 12) }), { y: -.05, z: HZ / 2, noInk: true }).receiveShadow = true;
+    const run = runnerTex(); run.repeat.set(1, 6); put(g, G.plane(1.4, HW * 2 - .4), toon(0xffffff, { map: run }), { y: .005, z: 1.1, rx: -Math.PI / 2, rz: Math.PI / 2, noInk: true, shadow: false }).receiveShadow = true;
+    // her wall, with the door opening cut out of it (three boxes around the hole), on both faces
+    const wallAt = (x0, x1, y0, y1) => { const w = x1 - x0, h = y1 - y0; put(g, G.box(w, h, .14), paper, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: -.07, noInk: true }); };
+    wallAt(-HW, -.6, 0, CH); wallAt(.6, HW, 0, CH); wallAt(-.6, .6, 2.2, CH);
