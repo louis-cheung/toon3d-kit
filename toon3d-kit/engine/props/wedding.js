@@ -419,3 +419,28 @@ register('wedding-dress', {
     g.userData.update = (sec) => { let fl = 0, spin = 0; if (tw) { const k = c01((sec - tw[0]) / Math.max(.01, tw[1] - tw[0])); fl = Math.sin(k * Math.PI) * .55; spin = sstep(k) * Math.PI * 2; }
       d.rotation.y = spin + Math.sin(sec * 1.3) * .05 * sway; skirtG.rotation.z = Math.sin(sec * 1.7) * .03 * sway; fold(fl, sec * 2 + spin); };
     g.userData.update(0);
+    g.userData.bodice = bod;
+    return g;
+  },
+});
+
+// =====================================================================================================================
+// 2D: the travel-app booking screen for phone-chat (screen: 'booking')
+// =====================================================================================================================
+export const BOOKING_DEFAULTS = { app: 'TRIPS', title: 'BOOKING CONFIRMED', place: 'BALI', length: '2 WEEKS', price: '$29,600', dates: 'Jun 14 to 28 · 2 travelers', confettiAt: 0, freezeAt: null, popAt: 0, ref: 'Ref #BL-0412' };
+const SW = 600, SH = 1200, INKC = '#2a2233';
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
+/** The beach photo, drawn in code: turquoise sea, sun, palm, an over-water villa. Fits the box X, Y, W, H. */
+export function paintBeach(x, X, Y, W, H, t = 0) {
+  x.save(); rr(x, X, Y, W, H, 26); x.clip();
+  let gr = x.createLinearGradient(0, Y, 0, Y + H * .55); gr.addColorStop(0, '#5cc4f0'); gr.addColorStop(1, '#bff0ff'); x.fillStyle = gr; x.fillRect(X, Y, W, H);
+  x.fillStyle = 'rgba(255,240,180,.55)'; x.beginPath(); x.arc(X + W * .72, Y + H * .2, 70, 0, 7); x.fill(); x.fillStyle = '#fff3b0'; x.beginPath(); x.arc(X + W * .72, Y + H * .2, 38, 0, 7); x.fill();   // sun
+  x.fillStyle = 'rgba(255,255,255,.9)'; for (const [cx, cy, s] of [[.2, .14, 1], [.45, .08, .7]]) { x.beginPath(); x.ellipse(X + W * cx, Y + H * cy, 46 * s, 14 * s, 0, 0, 7); x.ellipse(X + W * cx + 30 * s, Y + H * cy - 8 * s, 30 * s, 16 * s, 0, 0, 7); x.fill(); }   // clouds
+  const hz = Y + H * .48; gr = x.createLinearGradient(0, hz, 0, Y + H * .8); gr.addColorStop(0, '#1aa6c8'); gr.addColorStop(1, '#5fe0d8'); x.fillStyle = gr; x.fillRect(X, hz, W, H * .35);
+  x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 3; for (let i = 0; i < 9; i++) { const yy = hz + 12 + i * 13, ox = (t * 30 + i * 47) % 80; x.beginPath(); for (let k = -1; k < 9; k++) { x.moveTo(X + k * 80 + ox, yy); x.quadraticCurveTo(X + k * 80 + ox + 20, yy - 4, X + k * 80 + ox + 40, yy); } x.stroke(); }
+  // over-water villa on stilts (right)
+  const vx = X + W * .66, vy = hz + 26; x.fillStyle = '#7a4a2a'; for (let i = 0; i < 5; i++) x.fillRect(vx + i * 26, vy + 14, 5, 28); x.fillStyle = '#c98a4a'; x.fillRect(vx - 8, vy + 6, 128, 12);
+  x.fillStyle = '#f2d39a'; x.fillRect(vx + 8, vy - 22, 96, 30); x.fillStyle = '#a0622e'; x.beginPath(); x.moveTo(vx - 6, vy - 20); x.lineTo(vx + 56, vy - 56); x.lineTo(vx + 118, vy - 20); x.closePath(); x.fill();
+  x.strokeStyle = INKC; x.lineWidth = 3; x.stroke(); x.fillStyle = '#5a3a20'; x.fillRect(vx + 46, vy - 14, 20, 22);
+  // sand
+  x.fillStyle = '#ffe2a8'; x.beginPath(); x.moveTo(X, Y + H * .74); x.quadraticCurveTo(X + W * .45, Y + H * .66, X + W, Y + H * .78); x.lineTo(X + W, Y + H); x.lineTo(X, Y + H); x.closePath(); x.fill();
