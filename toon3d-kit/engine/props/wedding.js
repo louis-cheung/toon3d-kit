@@ -514,3 +514,21 @@ export function drawNotify(ctx, n, sec, meta) {
   const yy = -520 + (y0 + 520) * drop + (after > 0 ? 26 * Math.sin(Math.min(1, after / .24) * Math.PI) * Math.exp(-after * 3) : 0) - out * (y0 + 620);
   const sq = u >= .16 && u < .3 ? 1 - .06 * Math.sin((u - .16) / .14 * Math.PI) : 1;
   const dim = (n.dim ?? .15) * c01(u / .12) * (1 - out); if (dim > 0) { ctx.save(); ctx.fillStyle = `rgba(10,8,30,${dim})`; ctx.fillRect(0, 0, W, meta.h); ctx.restore(); }
+  ctx.save(); ctx.scale(sc, sc);
+  const X = 44, CW = 920, px = n.px ?? 64; ctx.font = `900 ${px}px Helvetica, Arial`;
+  const lines = wrapWords(ctx, String(n.title ?? 'STUDY: rings under $500 linked to *MORE* divorce').split(' '), CW - 70);
+  const chipH = n.chip ? 66 : 0, CH = 128 + lines.length * px * 1.12 + (chipH ? chipH + 26 : 0) + 30;
+  ctx.translate(X + CW / 2, yy); ctx.scale(1 / sq * .5 + .5, sq); ctx.translate(-(X + CW / 2), 0);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14; ctx.fillStyle = 'rgba(255,255,255,.98)'; rr(ctx, X, 0, CW, CH, 44); ctx.fill(); ctx.restore();
+  ctx.lineWidth = 8; ctx.strokeStyle = '#0f0d17'; rr(ctx, X, 0, CW, CH, 44); ctx.stroke();
+  ctx.save(); ctx.translate(X + 76, 72); iconDraw(ctx, n.icon || 'study', n.iconColor || '#e2463b', 76); ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6f6880'; ctx.font = '900 36px Helvetica, Arial'; ctx.fillText((n.app || 'NEWS').toUpperCase(), X + 134, 72);
+  ctx.textAlign = 'right'; ctx.font = 'bold 34px Helvetica, Arial'; ctx.fillText(n.time || 'now', X + CW - 150, 72);   // stays left of the right 140 px safe zone
+  ctx.textAlign = 'left'; ctx.font = `900 ${px}px Helvetica, Arial`;
+  lines.forEach((ws, i) => { let cx = X + 36; const cy = 128 + px * .55 + i * px * 1.12;
+    for (const w of ws) { const red = /^\*.*\*[.,!?]?$/.test(w), txt = w.replace(/\*/g, ''); ctx.fillStyle = red ? '#e2463b' : '#16131f'; ctx.fillText(txt, cx, cy); cx += ctx.measureText(txt + ' ').width; } });
+  if (n.chip) { ctx.font = 'bold 34px Helvetica, Arial'; const cw = Math.min(CW - 72, ctx.measureText(n.chip).width + 48), cy = 128 + lines.length * px * 1.12 + 22;
+    ctx.fillStyle = '#efeaf6'; rr(ctx, X + 36, cy, cw, chipH, chipH / 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#c9c0dc'; ctx.stroke();
+    ctx.fillStyle = '#4a4260'; ctx.textAlign = 'left'; ctx.fillText(n.chip, X + 60, cy + chipH / 2 + 1, cw - 48); }
+  ctx.restore();
+}
