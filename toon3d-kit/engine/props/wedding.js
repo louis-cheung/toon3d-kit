@@ -394,3 +394,28 @@ register('wedding-dress', {
     const lace = toon(0xffffff, { map: laceTex(col, null, o.motif), ...lift }), laceHem = toon(0xffffff, { map: laceTex(col, shadeC(col, .97), o.motif), side: THREE.DoubleSide, ...lift });
     const plain = toon(col, lift), sash = toonGloss(o.sash ?? 0xe9c9a0, { cut: .92, gloss: .6 });
     if (o.hanger !== false) { const wire = toonGloss(0x9aa0ae, { cut: .9 });
+      put(g, G.torus(.035, .006, 14, Math.PI * 1.4), wire, { y: -.02, rz: -.3 });
+      rod(g, .006, wire, [0, -.05, 0], [-.21, -.15, 0]); rod(g, .006, wire, [0, -.05, 0], [.21, -.15, 0]); rod(g, .006, wire, [-.21, -.15, 0], [.21, -.15, 0]); }
+    const d = group(g, { y: -.14 });   // the shoulders
+    put(d, G.cyl(.065, .075, .1, 20), lace, { y: .01 });                     // the high collar
+    put(d, G.torus(.07, .012, 20), plain, { y: .06, rx: Math.PI / 2 });
+    const bod = put(d, G.cyl(.2, .16, .36, 28), lace, { y: -.16, s: [1, 1, .62] });   // bodice, nipped at the waist
+    put(d, G.sph(.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lace, { y: .02, s: [1, .35, .62] });    // shoulder line
+    for (const s of [-1, 1]) { const sl = put(d, G.sph(.11, 18, 14), plain, { x: s * .22, y: -.01, s: [1, .9, .85] });   // puff sleeves
+      if (o.sleeves !== false) { put(d, G.cyl(.05, .04, .32, 14), lace, { x: s * .27, y: -.2, rz: s * .12 }); put(d, G.torus(.045, .012, 14), plain, { x: s * .29, y: -.36, rx: Math.PI / 2 }); } }   // sleeves: false = puff sleeves only (as on bean-fiancee wedding: true)
+    put(d, G.cyl(.165, .165, .07, 28), sash, { y: -.36, s: [1, 1, .64] });   // sash
+    const bow = group(d, { y: -.36, z: .11 }); for (const s of [-1, 1]) put(bow, G.sph(.05, 12, 8), sash, { x: s * .05, s: [1.2, .7, .5], rz: s * .3 }); put(bow, G.sph(.025, 10, 8), sash, {});
+    for (const s of [-1, 1]) put(bow, G.box(.03, .2, .01), sash, { x: s * .03, y: -.1, rz: s * .12 });
+    // the skirt: an open flared cone with wavy folds in the hem, a back side colour inside
+    const SL = L - .4, seg = 64, geo = new THREE.CylinderGeometry(.165, .55, SL, seg, 6, true), pos = geo.attributes.position, base = pos.array.slice();
+    const skirtG = group(d, { y: -.39 }), sk = put(skirtG, geo, laceHem, { y: -SL / 2, s: [1, 1, .8] });
+    put(sk, geo, toon(shadeC(col, .8), { side: THREE.BackSide }), { noInk: true, shadow: false });
+    const fold = (flare, phase) => { for (let i = 0; i < pos.count; i++) { const x0 = base[i * 3], y0 = base[i * 3 + 1], z0 = base[i * 3 + 2], t = (SL / 2 - y0) / SL, a = Math.atan2(z0, x0);
+        const r = Math.hypot(x0, z0), rr = r * (1 + t * t * flare) + t * .03 * Math.sin(a * 9 + phase); pos.setXYZ(i, Math.cos(a) * rr, y0 + t * t * flare * .08, Math.sin(a) * rr); }
+      pos.needsUpdate = true; geo.computeVertexNormals(); };
+    fold(0, 0);
+    const tw = o.twirl, sway = o.sway ?? 1;
+    // update(sec), not timeHook: the skirt's vertices change, and a geometry edited during the render only reaches the GPU on the next frame
+    g.userData.update = (sec) => { let fl = 0, spin = 0; if (tw) { const k = c01((sec - tw[0]) / Math.max(.01, tw[1] - tw[0])); fl = Math.sin(k * Math.PI) * .55; spin = sstep(k) * Math.PI * 2; }
+      d.rotation.y = spin + Math.sin(sec * 1.3) * .05 * sway; skirtG.rotation.z = Math.sin(sec * 1.7) * .03 * sway; fold(fl, sec * 2 + spin); };
+    g.userData.update(0);

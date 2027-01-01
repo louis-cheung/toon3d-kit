@@ -1,0 +1,11 @@
+// mike-mic (Big Day for Mike, 2027-01-01, asset builder D owns this file): Grandma's hand microphone. No cable, a fat round silver head.
+import { THREE, toon, toonGloss, G, put, group, ctex } from '../core.js';
+import { register } from '../registry.js';
+const mesh = () => ctex(128, 128, (x, w) => { x.fillStyle = '#c9ced8'; x.fillRect(0, 0, w, w); x.strokeStyle = '#6d7484'; x.lineWidth = 3; for (let i = -8; i < 17; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16 + 128, 128); x.moveTo(i * 16 + 128, 0); x.lineTo(i * 16, 128); x.stroke(); } }, { key: 'mike-mic-mesh', repeat: [3, 2] });
+register('mike-mic', { kind: 'prop', tags: ['microphone', 'mic', 'hand-mic', 'announcer', 'big-day-for-mike'], aliases: ['hand-mic', 'microphone'], inkWidth: .007,
+  desc: 'CURRENT STYLE (Big Day for Mike, 2027-01-01): a hand microphone for a fist: a black tapered handle, a red ring, a fat round silver mesh head. No cable. Attach { cast, hand: \'R\' } with at [0, 0, 0]: the fist closes round the handle and it stays upright, its head leaning the way tilt says whatever the arm does. The head is .25 m above the fist (size 1).',
+  opts: { tilt: "[forward, to the holder's left] in radians (forward is away from his chest) ([0, .25] with the right hand)", size: 'scale (1)', level: 'false = follow the hand instead of staying upright' },
+  build: (o = {}) => { const root = new THREE.Group(), g = group(root, { s: o.size ?? 1 }), [f, s] = o.tilt || [0, .25];
+    put(g, G.cyl(.036, .026, .24, 20), toonGloss(0x23252e, { cut: .93, gloss: .5 }), { y: .06 }); put(g, G.cyl(.046, .038, .03, 20), toonGloss(0xe0261c, { cut: .92 }), { y: .19 }); const m = toon(0xffffff).clone(); m.map = mesh(); put(g, G.sph(.072, 24, 18), m, { y: .252 }); put(g, G.torus(.073, .009, 28), toonGloss(0xb4bac8, { cut: .9 }), { y: .252, rx: Math.PI / 2 });
+    const q = new THREE.Quaternion(), w = new THREE.Quaternion(), t = new THREE.Quaternion().setFromEuler(new THREE.Euler(f, 0, -s));
+    root.userData.update = () => { if (o.level === false || !root.parent) return; let c = root.parent; while (c.parent && !c.userData.rig) c = c.parent; c.getWorldQuaternion(q); root.parent.getWorldQuaternion(w); g.quaternion.copy(w.invert().multiply(q).multiply(t)); }; return root; } });
