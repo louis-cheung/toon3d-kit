@@ -123,3 +123,28 @@ register('bus-interior', {
       put(g, G.box(.06, .42, .3), shell, { x: sx, y: .2, z, noInk: true });
       if (i % 2 === 0) put(g, G.cyl(.024, .024, HH, 10), yel, { x: s * .3, y: HH / 2, z: z + .3 });
     }
+    // front: windshield frame (open), dashboard, driver seat and wheel, partition with the tip sign, PA mic
+    for (const x of [-1.2, 1.2]) put(g, G.box(.14, 1.5, .12), frame, { x, y: 1.55, z: Z1 });
+    put(g, G.box(W, .5, .14), frame, { y: HH - .2, z: Z1 }); put(g, G.box(W, .85, .5), toon(0x3a4470), { y: .42, z: Z1 - .1 });
+    put(g, G.box(1.3, .36, .06), glow(0x121018), { x: .2, y: 2.06, z: Z1 - .08, noInk: true });
+    const dseat = group(g, { x: -.72, z: 4.4 }); put(dseat, G.rbox(.55, .14, .5, .05), toon(0x34407a), { y: .52 }); put(dseat, G.rbox(.55, .7, .12, .05), toon(0x34407a), { y: .95, z: -.25 }); put(dseat, G.cyl(.05, .07, .45, 10), frame, { y: .23 });   // seat in deep blue, not black
+    put(g, G.torus(.22, .03, 24), toon(0x1e1b24), { x: -.72, y: 1.02, z: 4.95, rx: -1.0 }); put(g, G.cyl(.04, .04, .5, 8), frame, { x: -.72, y: .82, z: 5.1, rx: -1.0 });
+    put(g, G.box(.06, .78, .9), toon(0xc9cfdc), { x: -.38, y: .78, z: 4.1 }); put(g, G.cyl(.02, .02, .9, 8), toon(YEL), { x: -.38, y: 1.17, z: 4.1, rx: Math.PI / 2 });   // partition behind the driver, facing the aisle
+    const sign = raw('tip-sign', { text: tip }); sign.position.set(-.33, .95, 4.3); sign.rotation.y = Math.PI / 2; sign.scale.setScalar(1.1); g.add(sign);   // flush on the front end of the partition, so the farebox (z 3.75) never hides it from the aisle
+    put(g, G.cyl(.026, .02, .07, 12), toon(0x5a6274), { x: -.42, y: 1.42, z: 4.75, rx: .5 }); put(g, G.cyl(.008, .008, .3, 8), toon(0x3a3e4e), { x: -.42, y: 1.25, z: 4.72 });   // PA mic: small grey head on a gooseneck
+    // door well: steps at the front right
+    put(g, G.box(.7, .2, 1.1), toon(0x40434f), { x: .95, y: -.1, z: 4.6, noInk: true }); put(g, G.box(.04, 1.9, 1.0), glow(0x9fd0ff, { transparent: true, opacity: .25, depthWrite: false }), { x: W / 2 + .02, y: 1.05, z: 4.6, noInk: true });
+    // outside: the street the bus is stopped on
+    put(g, G.plane(200, 200), toon(rain ? 0x3e4258 : 0x4a4d5e), { rx: -Math.PI / 2, y: -.6, noInk: true, shadow: false });
+    if (outside === 'madison') {   // the curb side (+x) right beside the bus: her building, the bus zone, the rack, Tyler's car ahead in the lane
+      put(g, G.box(.3, .17, 60), toon(0xd5322c), { x: 1.75, y: -.515, z: 8, noInk: true });
+      put(g, G.plane(9, 60), toon(0xcfcbd8, { map: tileTex('#cfcbd8', '#b9b4c6', 4, 14) }), { rx: -Math.PI / 2, y: -.43, x: 6.4, z: 8, noInk: true, shadow: false });
+      const b = raw('apartment-entrance'); b.position.set(7.6, -.43, 4.2); b.rotation.y = -Math.PI / 2; g.add(b);
+      put(g, G.box(2, 9, 40), toon(0xa84a3a), { x: 8.8, y: 4, z: 8, noInk: true });
+      const row = cityRow(g, 0, -Math.PI / 2, 3, ['COFFEE', 'NOODLE BAR'], [3, 4, 5]); row.position.set(10, -.5, 0);
+      const sg = raw('bus-zone-sign'); sg.position.set(2.1, -.43, 7.3); sg.rotation.y = -Math.PI / 2 + .35; g.add(sg);
+      const rk = raw('bike-rack', { lock: 'cut' }); rk.position.set(2.7, -.43, 2.2); rk.rotation.y = Math.PI / 2; g.add(rk);
+      const paint = ctex(1024, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(250,250,245,.95)'; x.font = '900 190px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BUS ONLY', w / 2, h / 2 + 10, w - 40); }, { key: 'busonly' });
+      put(g, G.plane(2.6, .65), new THREE.MeshBasicMaterial({ map: paint, transparent: true, depthWrite: false }), { x: 0, y: -.585, z: 6.4, rx: -Math.PI / 2, rz: Math.PI / 2 * 0, noInk: true, shadow: false });
+      const car = raw('sports-car', { doorGone: carDoorGone, doorSide: -1 }); car.position.set(.35, -.6, 9.6); car.rotation.y = -Math.PI / 2; g.add(car);
+      for (let z = -20; z < 30; z += 9) { const t = raw('tree', { h: 3.6, seed: z + 7 }); t.position.set(2.6, -.43, z + 8); g.add(t); }
