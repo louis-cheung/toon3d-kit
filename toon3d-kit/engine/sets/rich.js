@@ -98,3 +98,28 @@ register('bus-interior', {
   // whose solid white line runs at x 2.5. A car beside him straddles that line: put sports-car at [2.6, -.6, z], ry -PI/2 (front +z), and its
   // passenger seat is the one nearest the bus. The road is y -.6 (the bus floor is y 0). The light is on the +x curb ahead at z 11.
   build: ({ tip = 'TIPS?\n@bigmike_drives', outside = null, carDoorGone = false, rain = false, mirror = !!(outside || rain), signal = 'red', signalScreens = null, shell: skin = false } = {}) => {
+    const g = new THREE.Group(), W = 2.5, Z0 = -6, Z1 = 5.6, HH = 2.32, wall = toon(0xe9e6ee), panel = toon(0x8fa3b8), yel = toon(YEL), frame = toon(0x3a3e4e);
+    const len = Z1 - Z0, zc = (Z0 + Z1) / 2;
+    put(g, G.box(W, .1, len), toon(0x6c7196, { map: tileTex('#6c7196', '#5f6489', 2, 30) }), { y: -.05, z: zc, noInk: true }).receiveShadow = true;   // blue-grey: the floor is always in shade, a grey one went black
+    for (const s of [-1, 1]) put(g, G.box(.08, .02, len), yel, { x: s * .26, y: .01, z: zc, noInk: true });
+    put(g, G.box(W, .08, len), toon(0xf4f2f6), { y: HH + .04, z: zc, noInk: true });
+    for (const s of [-1, 1]) put(g, G.box(.12, .03, len - 1), glow(0xfff8e8), { x: s * .55, y: HH - .01, z: zc, noInk: true });
+    // side walls: low panel, open windows with posts, upper panel with ad cards
+    const ads = [['NEED A LAWYER? 555-0199', '#f6f2ea', '#1f3c88'], ['EATS  in 20 min', '#ef7d2a', '#fff6e8'], ['CITY COLLEGE: ENROLL NOW', '#3c7be0', '#ffffff'], ['LOST CAT? CALL ANNE', '#f6d36a', '#241726'], ['GYM  $10 / MONTH', '#2f8f86', '#ffffff']];
+    for (const s of [-1, 1]) {
+      put(g, G.box(.1, .95, len), panel, { x: s * W / 2, y: .47, z: zc, noInk: true });
+      put(g, G.box(.1, .45, len), wall, { x: s * W / 2, y: HH - .2, z: zc, noInk: true });
+      for (let z = Z0; z <= Z1 - .4; z += 1.45) put(g, G.box(.12, 1.0, .1), frame, { x: s * W / 2, y: 1.42, z, noInk: true });
+      put(g, G.box(.13, .07, len), frame, { x: s * W / 2, y: .93, z: zc, noInk: true }); put(g, G.box(.13, .07, len), frame, { x: s * W / 2, y: 1.92, z: zc, noInk: true });
+      for (let i = 0; i < 5; i++) put(g, G.plane(1.05, .26), glow(0xffffff, { map: adTex(...ads[(i + (s > 0 ? 2 : 0)) % ads.length]) }), { x: s * (W / 2 - .06), y: 2.1, z: Z0 + 1 + i * 2, ry: -s * Math.PI / 2, noInk: true });
+      put(g, G.cyl(.022, .022, len, 8), yel, { x: s * .32, y: 1.95, z: zc, rx: Math.PI / 2 });   // ceiling rails
+    }
+    put(g, G.box(W, HH, .1), wall, { y: HH / 2, z: Z0 });
+    // seats: forward-facing pairs on both sides, a pole at every other row
+    const seatM = toon(0xffffff, { map: seatTex() }), shell = toon(0x5a6274);
+    for (let z = 2.6, i = 0; z > Z0 + .6; z -= .86, i++) for (const s of [-1, 1]) {
+      const sx = s * .74; put(g, G.rbox(.86, .12, .44, .05), seatM, { x: sx, y: .46, z });
+      for (const [k, dx] of [['in', -s * .2], ['out', s * .2]]) (g.userData.seats ??= {})[`${s < 0 ? 'L' : 'R'}${i}${k}`] = { at: [sx + dx, .54, z + .22], depth: .39, backH: .5, width: .4 };   // 2026-11-16: seat L0in = left row 0, aisle side (cast seat: { set: true, name }) put(g, G.rbox(.86, .52, .1, .05), seatM, { x: sx, y: .76, z: z - .24, rx: -.12 });
+      put(g, G.box(.06, .42, .3), shell, { x: sx, y: .2, z, noInk: true });
+      if (i % 2 === 0) put(g, G.cyl(.024, .024, HH, 10), yel, { x: s * .3, y: HH / 2, z: z + .3 });
+    }
