@@ -469,3 +469,48 @@ export function drawBooking(x, st) {
   x.font = 'bold 30px Helvetica, Arial'; x.textAlign = 'right'; x.fillText('My trips', SW - 26, 134);
   paintBeach(x, 22, 206, SW - 44, 360, s * .3);
   x.save(); x.translate(SW / 2, 540); x.font = '900 30px Helvetica, Arial'; const pw = x.measureText(st.place + '  ·  ' + (st.where || 'INDONESIA')).width + 56; x.fillStyle = 'rgba(255,255,255,.95)'; rr(x, -pw / 2, -30, pw, 60, 30); x.fill(); x.lineWidth = 4; x.strokeStyle = INKC; x.stroke(); x.fillStyle = INKC; x.font = '900 30px Helvetica, Arial'; x.textAlign = 'center'; x.fillText(st.place + '  ·  ' + (st.where || 'INDONESIA'), 0, 2); x.restore();
+  // the confirmed card pops in
+  x.save(); x.translate(SW / 2, 600); x.scale(.5 + .5 * pk, .5 + .5 * pk); x.translate(-SW / 2, -600); x.globalAlpha = c01(pk * 1.4);
+  x.fillStyle = '#ffffff'; rr(x, 22, 590, SW - 44, 560, 30); x.fill(); x.lineWidth = 6; x.strokeStyle = INKC; x.stroke();
+  x.fillStyle = '#23a35a'; x.beginPath(); x.arc(SW / 2, 660, 44, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = INKC; x.stroke();
+  x.strokeStyle = '#ffffff'; x.lineWidth = 13; x.lineCap = 'round'; x.beginPath(); x.moveTo(SW / 2 - 21, 660); x.lineTo(SW / 2 - 4, 678); x.lineTo(SW / 2 + 23, 644); x.stroke();
+  x.textAlign = 'center'; x.fillStyle = '#23a35a'; x.font = '900 60px Helvetica, Arial'; const words = String(st.title).split(' ');
+  if (words.length > 1) { x.fillText(words[0], SW / 2, 754, SW - 70); x.fillText(words.slice(1).join(' '), SW / 2, 816, SW - 70); } else x.fillText(st.title, SW / 2, 786, SW - 70);
+  x.fillStyle = INKC; x.font = '900 52px Helvetica, Arial'; x.fillText(st.place + ' · ' + st.length, SW / 2, 892, SW - 60);
+  x.fillStyle = '#fff1c2'; rr(x, 70, 936, SW - 140, 120, 22); x.fill(); x.lineWidth = 4; x.strokeStyle = '#e6b23a'; x.stroke();
+  x.fillStyle = INKC; x.font = '900 104px Helvetica, Arial'; x.fillText(st.price, SW / 2, 1000, SW - 160);
+  x.fillStyle = '#7d7488'; x.font = 'bold 28px Helvetica, Arial'; x.fillText(st.dates, SW / 2, 1092, SW - 60); x.fillText(st.ref, SW / 2, 1128, SW - 60);
+  x.restore();
+  // confetti: bursts at confettiAt, stops dead at freezeAt (every piece holds where it is)
+  if (st.confettiAt != null && s >= st.confettiAt) confetti(x, Math.min(s, st.freezeAt ?? 1e9) - st.confettiAt);
+}
+export function bookingKey(st) {
+  const s = st.sec, fz = st.freezeAt ?? 1e9, live = st.confettiAt != null && s >= st.confettiAt && s < fz && s < st.confettiAt + 4;
+  return [st.popAt != null ? Math.round(c01((s - st.popAt) / .35) * 20) : 1, live ? Math.floor(s * 30) : s >= fz ? 'F' : 'D', Math.floor(s * 6)].join(':');   // the waves crawl at 6 fps
+}
+
+// =====================================================================================================================
+// 2D: the big push notification (player: shot.notify)
+// =====================================================================================================================
+// shot.notify = { at (sec it slams down), until (sec it slides away; omit = stays), app ('NEWS'), time ('now'), icon: 'study' | 'news' | 'bell',
+//   iconColor ('#e2463b'), title ('STUDY: rings under $500 linked to *MORE* divorce'; *word* = red), chip ('recently married women · Francis-Tan & Mialon'),
+//   y (card top px at 1080 wide, 175: under the 150 px safe line), px (title font px, 64), dim (darken the frame behind, .15), ding ('ding' | false: the sound,
+//   played by tools/voice.py at `at`), dingGain (.5) }
+function iconDraw(x, kind, col, S) {
+  x.fillStyle = col; rr(x, -S / 2, -S / 2, S, S, S * .24); x.fill(); x.lineWidth = 5; x.strokeStyle = '#0f0d17'; x.stroke();
+  x.fillStyle = '#ffffff'; x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (kind === 'news') { rr(x, -S * .3, -S * .28, S * .6, S * .56, 6); x.fill(); x.fillStyle = col; for (let i = 0; i < 3; i++) x.fillRect(-S * .22, -S * .16 + i * S * .14, S * .44, S * .06); }
+  else if (kind === 'bell') { x.beginPath(); x.moveTo(-S * .26, S * .14); x.quadraticCurveTo(-S * .24, -S * .3, 0, -S * .3); x.quadraticCurveTo(S * .24, -S * .3, S * .26, S * .14); x.closePath(); x.fill(); x.beginPath(); x.arc(0, S * .22, S * .07, 0, 7); x.fill(); }
+  else { x.lineWidth = S * .07; x.beginPath(); x.moveTo(-S * .28, S * .26); x.lineTo(-S * .28, -S * .28); x.moveTo(-S * .28, S * .26); x.lineTo(S * .3, S * .26); x.stroke();   // a chart going up: STUDY
+    x.lineWidth = S * .08; x.beginPath(); x.moveTo(-S * .2, S * .12); x.lineTo(-S * .04, -S * .02); x.lineTo(S * .08, S * .06); x.lineTo(S * .26, -S * .2); x.stroke();
+    x.beginPath(); x.moveTo(S * .14, -S * .22); x.lineTo(S * .28, -S * .24); x.lineTo(S * .26, -S * .1); x.stroke(); }
+}
+function wrapWords(x, words, maxW) { const lines = []; let cur = []; for (const w of words) { const t = [...cur, w].map((q) => q.replace(/\*/g, '')).join(' '); if (x.measureText(t).width > maxW && cur.length) { lines.push(cur); cur = [w]; } else cur.push(w); } if (cur.length) lines.push(cur); return lines; }
+export function drawNotify(ctx, n, sec, meta) {
+  const t0 = n.at ?? 0; if (sec < t0) return; const u = sec - t0, out = n.until != null ? sstep((sec - n.until) / .25) : 0; if (out >= 1) return;
+  const W = meta.w, sc = W / 1080, y0 = n.y ?? 175;
+  // slam: drops from above in .16 s, overshoots, a squash on impact, settles by .45 s
+  const drop = u < .16 ? easeOut(u / .16) : 1, after = u - .16;
+  const yy = -520 + (y0 + 520) * drop + (after > 0 ? 26 * Math.sin(Math.min(1, after / .24) * Math.PI) * Math.exp(-after * 3) : 0) - out * (y0 + 620);
+  const sq = u >= .16 && u < .3 ? 1 - .06 * Math.sin((u - .16) / .14 * Math.PI) : 1;
+  const dim = (n.dim ?? .15) * c01(u / .12) * (1 - out); if (dim > 0) { ctx.save(); ctx.fillStyle = `rgba(10,8,30,${dim})`; ctx.fillRect(0, 0, W, meta.h); ctx.restore(); }
