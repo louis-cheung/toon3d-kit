@@ -198,3 +198,28 @@ register('bus-interior', {
       const rt = new THREE.WebGLRenderTarget(620, 190, { stencilBuffer: true }); rt.texture.colorSpace = THREE.SRGBColorSpace;
       const glass = put(mg, G.plane(.56, .15), new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false }), { z: -.002, ry: Math.PI, noInk: true, shadow: false });
       glass.scale.x = -1;   // mirror image
+      const mcam = new THREE.PerspectiveCamera(16, .56 / .15, .05, 60); mcam.position.set(-.42, 1.78, Z1 - .3); mcam.lookAt(-.72, 1.4, 4.45); mg.updateMatrixWorld();
+      let busy = false; glass.onBeforeRender = (r, scene) => { if (busy || scene.overrideMaterial) return; busy = true; const prev = r.getRenderTarget(), vis = glass.visible; glass.visible = false;
+        const sa = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.clear(); r.render(scene, mcam); r.setRenderTarget(prev); r.shadowMap.autoUpdate = sa; glass.visible = vis; busy = false; };
+      put(mg, G.box(.66, .02, .03), toon(0xd9dce6), { y: .105, z: .01, noInk: true });
+    }
+    const RAINL = { base: 'day', hemi: [0xc8d2ee, 0x4a5276, 1.45], sun: [0xd4dcf2, 1.5, [4, 9, 5]], fill: [0xa8b8e8, .7], sky: [[0, '#5a6c94'], [.6, '#8496bc'], [1, '#b4c0da']] };
+    return { root: g, light: rain ? RAINL : 'day', shadowSize: 9, fog: rain ? [0x9eabc8, 10, 55] : [0xdcecff, 25, 80],
+      cameras: { main: { pos: [.2, 1.6, .5], look: [-.3, 1.3, 5.6], fov: 50 }, door: { pos: [.9, 1.7, 5.2], look: [-.1, 1.2, 1.5], fov: 55 }, aisle: { pos: [0, 1.65, 4.2], look: [0, 1.25, -3], fov: 55 }, front: { pos: [.2, 1.6, .5], look: [-.3, 1.3, 5.6], fov: 50 },
+        driverFwd: { pos: [-.15, 1.72, 3.55], look: [.1, .7, 10], fov: 50 },        // behind and right of the driver, out through the windshield: the red car parked ahead
+        seatFwd: { pos: [.72, 1.42, 1.15], look: [.25, .85, 10], fov: 46 },          // over Ethan's seat (ethanSeat) looking up the aisle and out the windshield
+        mirror: { pos: [-.56, 1.66, 4.05], look: [-.42, 1.79, Z1 - .22], fov: 24 },   // over Big Mike's head at the rear-view mirror: his eyes in it
+        window: { pos: [2.05, 1.36, 2.25], look: [1.0, 1.3, 1.84], fov: 38 } },       // OUTSIDE the bus looking in through the rainy window glass at the window seat (windowSeat): his face behind the streaks
+      spots: { door: [.95, 0, 4.6], farebox: [-.2, 0, 3.75], driver: [-.72, 0, 4.4], ethanSeat: [.52, 0, 1.74], aisle: [0, 0, 2.8], windowSeat: [.98, 0, 1.74] } };
+  },
+});
+
+// ---------- Madison's door (Ep 1 v2, 2026-11-12) ----------
+// An apartment hallway, warm and a little shabby, and her open front door with the living room behind it.
+// Layout: the hallway runs along x. Her wall is at z 0 (hallway side +z), the door opening is x -.55..+.55, 2.15 m high.
+// The living room is behind it (z < 0): a coral couch facing the door at z -3.3, a floor lamp, the TV on the left wall throwing cool light.
+function wallpaper(base, stripe, motif, key) {
+  return ctex(256, 256, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); x.fillStyle = stripe; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 26, 0, 12, h);
+    x.fillStyle = motif; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const cx = i * 64 + 0, cy = j * 64 + (i % 2) * 32 + 16; x.beginPath(); x.moveTo(cx, cy - 9); x.lineTo(cx + 7, cy); x.lineTo(cx, cy + 9); x.lineTo(cx - 7, cy); x.closePath(); x.fill(); } }, { key, repeat: [1, 1] });
+}
+function runnerTex() {
