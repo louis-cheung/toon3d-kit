@@ -73,3 +73,28 @@ register('bus-street', {
     const RAIN = { base: 'day', hemi: [0xc8d2ee, 0x4a5276, 1.35], sun: [0xd4dcf2, 1.3, [4, 9, 5]], fill: [0x9fb0e0, .65], sky: [[0, '#5a6c94'], [.6, '#8496bc'], [1, '#b4c0da']] };
     if (light === 'rain') { put(g, G.plane(140, 12), new THREE.MeshBasicMaterial({ map: rainTex(9), transparent: true, opacity: .5, depthWrite: false }), { rx: -Math.PI / 2, y: .009, z: -3.3, noInk: true, shadow: false }); }   // wet sheen on the road
     return { root: g, light: light === 'rain' ? RAIN : light, shadowSize: 18, fog: [{ day: 0xdcecff, dusk: 0xf3c0a0, rain: 0x9eabc8 }[light] ?? 0xdcecff, light === 'rain' ? 18 : 30, light === 'rain' ? 70 : 90],
+      cameras: { main: { pos: [0, 1.7, 6.8], look: [0, 1.3, -2], fov: 45 }, road: { pos: [0, 1.5, -6], look: [0, 1.3, 2], fov: 45 }, wide: { pos: [3, 3.6, 7.4], look: [0, 1.2, -3], fov: 55 },
+        rack: { pos: [1.7, 1.25, 3.4], look: [2.85, .45, -.9], fov: 42 },               // the empty rack and cut lock low in the foreground, the red car in the bus zone right behind
+        crash: { pos: [13.5, 2.1, -2.6], look: [1.5, .9, -1.9], fov: 46 },              // in the lane ahead, looking back: the red car's nose, the bus right behind it; a door torn off the street side flies toward the lens
+        crashHigh: { pos: [9.6, 2.3, -6.4], look: [.8, 1.0, -1.4], fov: 50 },          // ahead and out in the road: car in the bus zone, bus behind (the bus covers the car once it pulls out)
+        crashSide: { pos: [-.5, 2.6, -11.5], look: [-1.2, 1.4, -.5], fov: 58 } },       // from across the street (wider, the bus side-on)
+      spots: { curb: [-1.5, .16, 1.0], lane: [0, 0, -1.7], farLane: [0, 0, -5], shelter: [-3.2, .16, 2.2], light: [9, .16, .5],
+        rack: [2.6, .16, .95], parked: [3.0, 0, -1.2], busStop: [-5.5, 0, -1.7], door: [0, .16, 6.4] } };
+  },
+});
+
+// ---------- inside the bus ----------
+function adTex(text, bg, fg) { return ctex(640, 160, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.font = 'bold 54px Helvetica'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 4, w - 30); x.strokeStyle = '#241726'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); }, { key: 'ad' + text }); }
+function seatTex() { return ctex(256, 256, (x, w, h) => { x.fillStyle = '#2f4fa0'; x.fillRect(0, 0, w, h); const C = ['#e2463b', '#f0b43a', '#3fd0c0', '#ffffff']; for (let i = 0; i < 70; i++) { x.fillStyle = C[i % 4]; x.save(); x.translate((i * 53) % w, (i * 97) % h); x.rotate(i); x.fillRect(-9, -3, 18, 6); x.restore(); } }, { key: 'busseat' }); }
+register('bus-interior', {
+  kind: 'set', tags: ['bus', 'transit', 'interior', 'day', 'rich-system'], aliases: ['inside-bus'],
+  desc: 'Inside a city bus by day. The bus runs along z: windshield and driver at the front (z +5.5, driver on the -x side), the door at the front right (+x), the farebox beside the driver, rows of patterned blue seats both sides of an aisle at x 0, yellow poles and rails, ad cards over open windows with the street outside. The tip sign is taped behind the driver. Seat cushions at y .46.',
+  opts: { tip: "the driver's handwritten sign text", outside: "'madison' = stopped at the curb outside her building: her entrance, the red bus-zone curb and sign, the empty bike rack, and Tyler's red car parked just ahead, seen through the windshield and the door glass",
+    carDoorGone: "with outside 'madison': true = the parked car is shown without its door", rain: 'true = rain streaks running down every window and the windshield (animated), grey-blue rainy light, wet street', mirror: 'true = a wide rear-view mirror over the driver that really reflects (default on with outside or rain)',
+    // v3 (2026-11-13)
+    signal: "with outside 'light': the traffic light ahead, 'red' (default) | 'green'", signalScreens: "with outside 'light': [{at, state}] traffic light timeline",
+    shell: "true = the bus's outside skin on both sides (white with the teal and gold stripes, wheels), for shots from the street looking in through a window; 'curb' = the +x side only" },
+  // outside 'light' (v3): stopped in traffic at a red light. The bus is in the general lane; on the +x side (Ethan's window) is a red BUS ONLY lane
+  // whose solid white line runs at x 2.5. A car beside him straddles that line: put sports-car at [2.6, -.6, z], ry -PI/2 (front +z), and its
+  // passenger seat is the one nearest the bus. The road is y -.6 (the bus floor is y 0). The light is on the +x curb ahead at z 11.
+  build: ({ tip = 'TIPS?\n@bigmike_drives', outside = null, carDoorGone = false, rain = false, mirror = !!(outside || rain), signal = 'red', signalScreens = null, shell: skin = false } = {}) => {
