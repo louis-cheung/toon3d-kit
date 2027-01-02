@@ -92,3 +92,28 @@ function beanSofa(g, sofa, sm, smD, TY, ZB) {
   g.userData.seats = { sofaL: { at: [-2.87, .242, fz], depth: .44, width: .9 }, sofaR: { at: [-1.93, .242, fz], depth: .44, width: .9 } };
 }
 
+register('apartment-hack', {
+  kind: 'set', tags: ['home', 'apartment', 'interior', 'night', 'dating', 'red-flag-tea', 'sofa', 'bed'], aliases: ['hack-apartment', 'his-apartment'],
+  desc: "The dating hack guy's apartment at night (Red Flag Tea). Deep teal walls with a cream diamond print and a darker wainscot, herringbone floor, a slate-blue sofa with mustard and cream cushions under a framed chart print, a brass floor lamp (the warm key) at its left, a round striped rug and a coffee table with a laptop and a mug, a window onto the lit city, his cork board (DATE PLAN sheet, sticky notes, photos, a ROLLER COASTER ticket pinned, room for one more), and a bed nook on the right: navy grid duvet, nightstand with a lamp, a door frame to a warm hallway on the right wall (put the apt-door prop in it). Cameras: main, sofa, sofaClose, bed, bedWide, wall, door. Spots: sofaL, sofaR, bed, door, wall, hall.",
+  opts: { coaster: 'false = no roller coaster ticket on the cork board', bedLamp: 'false = bedside lamp off', messy: 'true = tissues and a mug by the bed (the sick day)', owner: "'hack' (default) | 'tyler' (Rich System Ep 3 v2): an ordinary guy's living room: warm terracotta walls, a navy sofa with a green hoodie thrown over the arm, a red-car poster and a framed 23 jersey, a TV with a racing game where the cork board was, controllers, an open pizza box and a can on the coffee table, a cool TV glow and a warm lamp", sofa: "'bean' (FL-03, 2026-11-16): the sofa at bean scale, so seated beans sit back on the cushion with their feet on the floor: cushion top .24 m, front edge to backrest .44 m (seats sofaL / sofaR re-declared); default: the original human-scale sofa" },
+  build: ({ coaster = true, bedLamp = true, messy = false, owner = 'hack', sofa: sofaOpt } = {}) => {
+    const g = new THREE.Group(), ZB = -3.5, W = 10, H = 2.9, TY = owner === 'tyler';
+    const fl = put(g, G.plane(W, 9), toon(0xffffff, { map: floorTex() }), { rx: -Math.PI / 2, z: 1, noInk: true, shadow: false }); fl.receiveShadow = true;
+    const wm = toon(0xffffff, { map: TY ? wallTexTyler() : wallTex() });
+    put(g, G.box(W, H, .2), wm, { y: H / 2, z: ZB - .1 });
+    for (const s of [-1, 1]) put(g, G.box(.2, H, 9), toon(0xffffff, { map: TY ? wallTexTyler() : wallTex() }), { x: s * (W / 2 + .1), y: H / 2, z: 1 });
+    put(g, G.box(W, .12, .06), toon(0xf2e2c0), { y: .06, z: ZB + .03 });   // skirting
+    put(g, G.box(W + .4, .1, 9.4), toon(0xe9dcc4), { y: H + .05, z: 1 }); put(g, G.box(W, .1, .12), toon(0xf2e2c0), { y: H - .05, z: ZB + .04 });   // ceiling and crown moulding
+    for (const s of [-1, 1]) put(g, G.box(.12, .1, 9), toon(0xf2e2c0), { x: s * (W / 2 - .04), y: H - .05, z: 1 });
+    // ---- living corner (left)
+    const sofa = group(g, { x: -2.4, z: ZB + .55 }), sm = toon(TY ? 0x3e5a8a : 0x8a3a6a), smD = toon(TY ? 0x2e4470 : 0x6e2c56);
+    if (sofaOpt === 'bean') beanSofa(g, sofa, sm, smD, TY, ZB); else {
+    put(sofa, G.rbox(2.2, .26, .9, .08), sm, { y: .32 }); put(sofa, G.rbox(2.2, .62, .26, .1), smD, { y: .6, z: -.34 });
+    for (const s of [-1, 1]) put(sofa, G.rbox(.24, .58, .9, .1), smD, { x: s * 1.1, y: .32 });
+    for (const s of [-1, 1]) put(sofa, G.rbox(.92, .14, .64, .06), sm, { x: s * .47, y: .5, z: .06 });
+    for (const [x, c, r] of (TY ? [[-.82, 0xe2463b, .25], [-.5, 0xf2dcc0, .1]] : [[-.82, 0xe0a82e, .25], [.86, 0xf4ead2, -.2], [-.5, 0x2f8f86, .1]])) put(sofa, G.rbox(.36, .34, .12, .06), toon(c), { x, y: .74, z: -.2, rz: r, rx: -.2 });
+    for (const s of [-1, 1]) put(sofa, G.cyl(.03, .02, .1, 8), toon(0x2a2233), { x: s * 1.0, y: .05, z: .3 });
+    g.userData.seats = { sofaL: { at: [-2.87, .595, ZB + 1.0], depth: .64, width: .9 }, sofaR: { at: [-1.93, .595, ZB + 1.0], depth: .64, width: .9 } };   // 2026-11-16: cushion top, base front edge (cast seat: { set: true, name: 'sofaR' })
+    }
+    const lamp = raw('floor-lamp', { h: 1.7 }); lamp.position.set(-3.95, 0, ZB + .45); g.add(lamp);
+    if (TY) tylerWall(g, ZB, sofa);
