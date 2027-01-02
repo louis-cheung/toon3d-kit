@@ -167,3 +167,35 @@ register('apartment-hack', {
     return { root: g, light: { base: 'night', hemi: [0xc8d4ff, 0x4a3a6a, 1.05], sun: [0xb8c8ff, 1.5, [1.5, 6, -9]], fill: [0xa8b4ff, .55], sky: [[0, '#141c55'], [1, '#2a3a8c']] }, shadowSize: 8, lights, keys, mood: { shadow: 'navy' },
       cameras: { main: { pos: [0, 1.6, 4.2], look: [0, 1.1, -3], fov: 50 }, sofa: { pos: [-1.2, 1.35, 1.4], look: [-2.5, .95, -3], fov: 46 }, sofaClose: { pos: [-1.3, 1.25, -1.0], look: [-1.85, 1.05, -3.0], fov: 38 },
         bed: { pos: [1.6, 1.4, -.4], look: [3.75, .8, -2.4], fov: 46 }, bedWide: { pos: [-.6, 1.55, 2.2], look: [3.6, .9, -1.6], fov: 52 }, wall: { pos: [1.4, 1.55, -1.3], look: [2.0, 1.5, -3.5], fov: 44 }, door: { pos: [1.2, 1.5, 1.2], look: [4.8, 1.1, -.4], fov: 46 } },
+      spots: { sofaL: [-3.0, .02, ZB + .62], sofaR: [-1.8, .02, ZB + .62], bed: [3.75, .3, ZB + .7], door: [4.55, 0, dz], hall: [5.6, 0, dz], hinge: [W / 2 - .06, 0, dz - .5], wall: [2.0, 0, ZB + .85], coffee: [-2.3, .43, -1.55] } };
+  },
+});
+
+// his door: a leaf hinged at its origin (put it at spots.hinge with ry -PI/2 = shut). Swing it with the prop's rot keyframes.
+register('apt-door', {
+  tags: ['home', 'door', 'apartment', 'red-flag-tea'], aliases: ['hinged-door'],
+  desc: 'A door leaf (.96 x 2.06 m, warm wood with two panels and a brass knob) hinged at its origin, extending along +x. Placed at apartment-hack spots.hinge with ry -PI/2 it is shut; ry -PI/2 + 1.3 swings it open into the room. Animate with prop rot keyframes [[sec, 0, ry, 0], ...].',
+  opts: { color: 'wood (0x8a4a2a)' },
+  build: ({ color = 0x8a4a2a } = {}) => { const g = new THREE.Group(), m = toon(color); put(g, G.box(.96, 2.06, .05), m, { x: .48, y: 1.03 });
+    for (const y of [.55, 1.45]) put(g, G.box(.7, .7, .02), toon(0x7a3e22), { x: .48, y, z: .03 }); put(g, G.sph(.035, 12, 8), toon(0xc9a24a), { x: .86, y: 1.0, z: .05 }); put(g, G.sph(.035, 12, 8), toon(0xc9a24a), { x: .86, y: 1.0, z: -.05 }); return g; },
+});
+
+// Rich System Ep 3 v2 (2026-11-15): small props for Tyler's couch.
+register('game-controller', {
+  tags: ['home', 'game', 'controller', 'gamepad', 'tv', 'rich-system'], aliases: ['gamepad', 'joypad'],
+  desc: 'A dark game controller (about 16 cm wide): a body with two grips, four coloured face buttons, two thumbsticks, no logos. Origin at its centre, face up (+y), the grips toward -z. Attach to a hand (holdR / holdL) with at about [0, .02, .05].',
+  opts: { color: 'body colour (0x24222e)' },
+  build: ({ color = 0x24222e } = {}) => { const g = new THREE.Group(), pad = toon(color);
+    put(g, G.rbox(.16, .035, .08, .015), pad, {}); for (const s of [-1, 1]) put(g, G.rbox(.05, .03, .07, .015), pad, { x: s * .07, z: .035, rx: .2 });
+    [0xe2463b, 0x3c7be0, 0xffd23f, 0x2fae5a].forEach((col, i) => put(g, G.sph(.009, 8, 6), toon(col), { x: .045 + (i % 2 ? .016 : -.016) * (i < 2 ? 1 : 0), y: .02, z: i === 2 ? -.016 : i === 3 ? .016 : 0, noInk: true }));
+    for (const s of [-1, 1]) put(g, G.cyl(.012, .014, .015, 12), toon(0x4a4858), { x: s * .028 - .01, y: .022, z: .015 });
+    return g; },
+});
+register('throw-pillow', {
+  tags: ['home', 'pillow', 'cushion', 'sofa', 'rich-system'], aliases: ['cushion', 'sofa-pillow'],
+  desc: 'A soft square sofa cushion (about 40 cm) with a piped edge and a button in the middle, for throwing. Origin at its centre, face toward +z.',
+  opts: { color: 'cover colour (0xe2463b)', trim: 'piping colour (0xf2dcc0)' },
+  build: ({ color = 0xe2463b, trim = 0xf2dcc0 } = {}) => { const g = new THREE.Group();
+    put(g, G.rbox(.4, .4, .14, .06), toon(color), {}); put(g, G.torus(.2, .012, 4, Math.PI * 2), toon(trim), { rz: Math.PI / 4, s: [1.02, 1.02, 1] }); put(g, G.sph(.022, 10, 8), toon(trim), { z: .07 });
+    return g; },
+});
