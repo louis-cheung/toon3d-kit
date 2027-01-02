@@ -298,3 +298,28 @@ register('madison-door', {
     for (const s of [-1, 1]) put(cc, G.rbox(.26, .62, .9, .1), cm, { x: s * 1.05, y: .38 });
     put(cc, G.rbox(.92, .14, .66, .06), cm2, { x: -.47, y: .52, z: .06 }); put(cc, G.rbox(.92, .14, .66, .06), cm2, { x: .47, y: .52, z: .06 });
     put(cc, G.rbox(.36, .34, .14, .06), toon(0xffd36a), { x: -.75, y: .78, z: -.18, rz: .25 }); put(cc, G.rbox(.34, .32, .14, .06), toon(0x5ab0d8), { x: .78, y: .76, z: -.18, rz: -.2 });
+    put(cc, G.box(.6, .03, .7), toon(0xb48ad8), { x: .55, y: .6, z: .05, ry: .2 });
+    // coffee table with takeout clutter, a candle, a magazine
+    const ct = group(g, { x: 1.15, z: -2.2 }); put(ct, G.rbox(1.1, .06, .55, .02), toon(0xf4f0e8), { y: .42 }); for (const [a, b] of [[-.48, -.22], [.48, -.22], [-.48, .22], [.48, .22]]) put(ct, G.cyl(.025, .025, .4, 8), toon(0xc9a24a), { x: a, y: .2, z: b });
+    put(ct, G.box(.16, .12, .14), toon(0xffffff), { x: -.3, y: .51, z: .05, ry: .3 }); put(ct, G.box(.16, .02, .14), toon(0xd5322c), { x: -.3, y: .58, z: .05, ry: .3 });   // takeout box
+    put(ct, G.cyl(.04, .04, .1, 12), toon(0xf0a0c0), { x: .1, y: .5, z: -.1 }); put(ct, G.sph(.018, 8, 6), glow(0xffd36a), { x: .1, y: .57, z: -.1, noInk: true });
+    put(ct, G.box(.26, .012, .2), toon(0x3c7be0), { x: .32, y: .456, z: .08, ry: -.4 });
+    // floor lamp (warm) beside the couch
+    const fl2 = group(g, { x: 2.45, z: -3.9 }); put(fl2, G.cyl(.18, .2, .04, 16), toon(0x2a2c38), { y: .02 }); put(fl2, G.cyl(.018, .018, 1.55, 8), toon(0xc9a24a), { y: .8 });
+    put(fl2, G.cyl(.18, .3, .36, 20, 1, true), toon(0xfff0d0, { side: THREE.DoubleSide, emissive: 0xffc070, emissiveIntensity: .6 }), { y: 1.62 }); put(fl2, G.sph(.08, 10, 8), glow(0xfff4d0), { y: 1.58, noInk: true });
+    // the TV on the left wall, facing the couch: screen glow
+    const tvg = group(g, { x: -RX + .08, y: 1.25, z: -2.9, ry: Math.PI / 2 + .25 }); put(tvg, G.box(1.3, .76, .06), toon(0x23202c));
+    put(tvg, G.plane(1.22, .68), glow(0xffffff, { map: ctex(320, 180, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, h); gr.addColorStop(0, tv ? '#7fd8ff' : '#2a3050'); gr.addColorStop(1, tv ? '#4a6af0' : '#1c2038'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      if (tv) { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(w * .35, h * .55, 30, 0, 7); x.fill(); x.fillStyle = '#ff7aa0'; x.fillRect(w * .55, h * .3, 70, 80); x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(16, h - 26, w * .6, 8); } }, { key: 'tv' + tv }) }), { z: .035, noInk: true });
+    put(g, G.box(1.5, .45, .45), toon(0x6a4a8a), { x: -RX + .3, y: .225, z: -2.9 });   // TV stand
+    // back wall: a window with the night city, curtains, framed pictures, a plant, shopping bags, a shoe pile by the door
+    put(g, G.plane(1.5, 1.2), glow(0xffffff, { map: ctex(300, 240, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1e2a6a'); gr.addColorStop(1, '#5a4a9a'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      const r = rng(4); for (let i = 0; i < 7; i++) { const bw = 30 + r() * 40, bh = 60 + r() * 120, bx = i * 44; x.fillStyle = '#2a2f5a'; x.fillRect(bx, h - bh, bw, bh); x.fillStyle = '#ffd36a'; for (let k = 0; k < 6; k++) if (r() > .5) x.fillRect(bx + 6 + (k % 2) * 14, h - bh + 10 + Math.floor(k / 2) * 22, 8, 10); } }, { key: 'nightwin' }) }), { x: -1.0, y: 1.55, z: RZ + .02, noInk: true });
+    put(g, G.box(1.6, .08, .1), trim, { x: -1.0, y: .93, z: RZ + .05 });
+    for (const s of [-1, 1]) put(g, G.box(.35, 1.7, .06), toon(0xff9ab0), { x: -1.0 + s * .92, y: 1.5, z: RZ + .1 });
+    [[1.0, 1.75, '#ffd36a'], [1.55, 1.6, '#7fd0ff'], [.55, 1.55, '#f08aa0']].forEach(([x0, y0, c], i) => { put(g, G.box(.38, .46, .03), toon(0xf4ecde), { x: x0, y: y0, z: RZ + .02 });
+      put(g, G.plane(.3, .38), glow(0xffffff, { map: ctex(120, 150, (x, w, h) => { x.fillStyle = c; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(w / 2, h * .45, 26, 0, 7); x.fill(); }, { key: 'pic' + i }) }), { x: x0, y: y0, z: RZ + .04, noInk: true }); });
+    const pl = raw('plant', { size: 1.1, pot: 0x3f8f8a, seed: 6 }); pl.position.set(-2.55, 0, -4.35); g.add(pl);
+    for (const [x0, c, ry] of [[2.3, 0xf08aa0, .3], [2.6, 0xffd36a, -.2]]) { const b = group(g, { x: x0, z: -2.6, ry }); put(b, G.box(.32, .36, .14), toon(c), { y: .18 }); put(b, G.torus(.08, .01, 10, Math.PI), toon(0x241726), { y: .36 }); }
+    [[-1.0, -.6, 0xffffff], [-.75, -.75, 0xd5322c], [-1.15, -.9, 0x2a2c38]].forEach(([x0, z0, c], i) => put(g, G.rbox(.12, .08, .27, .03), toon(c), { x: x0, y: .04, z: z0, ry: i * .7 }));
+    const rack = group(g, { x: -1.4, z: -.4 }); put(rack, G.cyl(.02, .02, 1.7, 8), toon(0xc9a24a), { y: .85 }); put(rack, G.sph(.2, 12, 8), toon(0xd8794a), { y: 1.45, z: .1, s: [1, 1.4, .6] });
