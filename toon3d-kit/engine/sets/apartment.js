@@ -48,3 +48,47 @@ function duvetTex() {
     x.fillStyle = '#e0a82e'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 3 === 0) x.fillRect(i * 32 + 12, j * 32 + 12, 8, 8); }, { key: 'aptduvet', repeat: [2, 2] });
 }
 function gameTex() {   // a racing game on the TV: a red car on a sunset track, a speed readout (no logos)
+  return ctex(512, 288, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a2a86'); g.addColorStop(.5, '#ff6a7a'); g.addColorStop(.62, '#ffc070'); g.addColorStop(.62, '#2a2440'); g.addColorStop(1, '#4a4458'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#ffd23f'; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(w / 2 - 4 - i * 6, h * .64 + i * 18); x.lineTo(w / 2 + 4 + i * 6, h * .64 + i * 18); x.lineTo(w / 2 + 6 + i * 7, h * .64 + i * 18 + 10); x.lineTo(w / 2 - 6 - i * 7, h * .64 + i * 18 + 10); x.fill(); }
+    x.fillStyle = '#e0352d'; x.beginPath(); x.roundRect(w / 2 - 60, h * .78, 120, 40, 12); x.fill(); x.fillStyle = '#1a1630'; x.fillRect(w / 2 - 50, h * .78 + 30, 30, 14); x.fillRect(w / 2 + 20, h * .78 + 30, 30, 14);
+    x.fillStyle = '#ffffff'; x.font = '900 34px Helvetica, Arial'; x.textAlign = 'right'; x.fillText('212 MPH', w - 16, 40); x.textAlign = 'left'; x.fillText('LAP 3/3', 16, 40); }, { key: 'apt-game' });
+}
+/** owner 'tyler': a framed red-car poster and a framed jersey over the sofa, a hoodie thrown over the right arm. */
+function tylerWall(g, ZB, sofa) {
+  framedArt(g, -2.4, 1.85, ZB + .02, 1.3, .8, (x, w, h) => { const gg = x.createLinearGradient(0, 0, 0, h); gg.addColorStop(0, '#2a5ad8'); gg.addColorStop(1, '#ffb070'); x.fillStyle = gg; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#2a2440'; x.fillRect(0, h * .78, w, h * .22); x.fillStyle = '#e0352d'; x.beginPath(); x.moveTo(30, h * .78); x.quadraticCurveTo(40, h * .5, 110, h * .48); x.lineTo(180, h * .46); x.quadraticCurveTo(232, h * .5, 236, h * .78); x.closePath(); x.fill();
+    x.fillStyle = '#1a1630'; for (const cx of [72, 196]) { x.beginPath(); x.arc(cx, h * .78, 22, 0, 7); x.fill(); } x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(50, h * .58, 170, 5); }, 'apt-carposter');
+  framedArt(g, -3.85, 2.05, ZB + .02, .42, .52, (x, w, h) => { x.fillStyle = '#f2dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#e0352d'; x.beginPath(); x.moveTo(w * .2, h * .15); x.lineTo(w * .35, h * .08); x.lineTo(w * .65, h * .08); x.lineTo(w * .8, h * .15);
+    x.lineTo(w * .95, h * .35); x.lineTo(w * .8, h * .42); x.lineTo(w * .78, h * .92); x.lineTo(w * .22, h * .92); x.lineTo(w * .2, h * .42); x.lineTo(w * .05, h * .35); x.closePath(); x.fill(); x.fillStyle = '#ffffff'; x.font = '900 120px Helvetica, Arial'; x.textAlign = 'center'; x.fillText('23', w / 2, h * .7); }, 'apt-jersey');
+  const hd = toon(0x2f9a5a), hdD = toon(0x247a46);   // the hoodie thrown over the right arm
+  put(sofa, G.rbox(.34, .16, .7, .08), hd, { x: 1.05, y: .66, z: .02, rz: -.25 }); put(sofa, G.rbox(.22, .12, .5, .06), hdD, { x: 1.2, y: .5, z: .05, rz: -1.1 });
+  put(sofa, G.torus(.1, .035, 14), hdD, { x: 1.0, y: .76, z: -.2, rx: Math.PI / 2 });
+}
+/** owner 'tyler': two game controllers, an open pizza box, an energy can on the coffee table. */
+function tylerTable(ct) {
+  const pad = toon(0x24222e), bt = [0xe2463b, 0x3c7be0, 0xffd23f, 0x2fae5a];
+  for (const [x, z, r] of [[-.18, .05, .4], [.12, -.16, -.6]]) { const c = group(ct, { x, y: .45, z, ry: r }); put(c, G.rbox(.16, .035, .08, .015), pad, {}); for (const s of [-1, 1]) put(c, G.rbox(.05, .03, .06, .015), pad, { x: s * .07, z: .03 });
+    bt.forEach((col, i) => put(c, G.sph(.008, 8, 6), toon(col), { x: .04 + (i % 2) * .016 - .008, y: .02, z: (i < 2 ? -.01 : .01), noInk: true })); }
+  put(ct, G.box(.34, .02, .34), toon(0xc89a5e), { x: .15, y: .435, z: .12, ry: .2 }); put(ct, G.box(.34, .02, .34), toon(0xc89a5e), { x: .19, y: .5, z: -.12, ry: .2, rx: -1.15 });   // kraft box, the lid flopped open behind
+  put(ct, G.cyl(.15, .15, .012, 20, 1, false, 0, 4.2), toon(0xe8a53a), { x: .15, y: .452, z: .12 }); for (let i = 0; i < 5; i++) put(ct, G.cyl(.018, .018, .006, 10), toon(0xc7362c), { x: .1 + (i % 3) * .05, y: .46, z: .07 + Math.floor(i / 3) * .08, noInk: true });
+  put(ct, G.cyl(.032, .032, .12, 14), toon(0x2fd0ff), { x: -.25, y: .48, z: -.15 });
+}
+function framedArt(g, x, y, z, w, h, draw, key) {
+  put(g, G.box(w + .08, h + .08, .04), toon(0x2a2233), { x, y, z });
+  put(g, G.plane(w, h), glow(0xffffff, { map: ctex(256, Math.round(256 * h / w), draw, { key }) }), { x, y, z: z + .022, noInk: true, shadow: false });
+}
+
+/** sofa: 'bean' (FL-03, 2026-11-16): the same sofa at bean scale (the flat cast's legs are short: a .6 m cushion leaves their feet
+ *  dangling). Cushion top .24 m, front edge .44 m from the backrest, back against the wall as before, arms and back lowered, the same
+ *  colours, cushions and throw pillows. Seats sofaL / sofaR at the new height and depth. */
+function beanSofa(g, sofa, sm, smD, TY, ZB) {
+  put(sofa, G.rbox(2.2, .12, .5, .06), sm, { y: .09, z: -.03 }); put(sofa, G.rbox(2.2, .5, .2, .08), smD, { y: .3, z: -.37 });
+  for (const s of [-1, 1]) put(sofa, G.rbox(.22, .3, .52, .08), smD, { x: s * 1.1, y: .19, z: -.03 });
+  for (const s of [-1, 1]) put(sofa, G.rbox(.92, .06, .42, .04), sm, { x: s * .47, y: .2, z: -.015 });
+  // the throw pillows sit in the corners against the arms (the bean sitters lean back on the backrest; a pillow behind one would pass through him)
+  for (const [x, c, r] of (TY ? [[-.86, 0xe2463b, .25], [.86, 0xf2dcc0, -.1]] : [[-.86, 0xe0a82e, .25], [.86, 0xf4ead2, -.2]])) put(sofa, G.rbox(.26, .24, .09, .05), toon(c), { x, y: .4, z: -.2, rz: r, rx: -.2 });
+  for (const s of [-1, 1]) put(sofa, G.cyl(.025, .018, .06, 8), toon(0x2a2233), { x: s * 1.0, y: .03, z: .17 });
+  const fz = ZB + .55 + .22;   // the cushions' front edge (world z)
+  g.userData.seats = { sofaL: { at: [-2.87, .242, fz], depth: .44, width: .9 }, sofaR: { at: [-1.93, .242, fz], depth: .44, width: .9 } };
+}
+
