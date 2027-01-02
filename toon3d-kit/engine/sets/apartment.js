@@ -117,3 +117,28 @@ register('apartment-hack', {
     }
     const lamp = raw('floor-lamp', { h: 1.7 }); lamp.position.set(-3.95, 0, ZB + .45); g.add(lamp);
     if (TY) tylerWall(g, ZB, sofa);
+    else framedArt(g, -2.4, 1.85, ZB + .02, 1.3, .8, (x, w, h) => { x.fillStyle = '#f4ead2'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2a2233'; x.lineWidth = 3; x.beginPath(); x.moveTo(20, h - 20); x.lineTo(w - 14, h - 20); x.moveTo(20, h - 20); x.lineTo(20, 14); x.stroke();
+      x.strokeStyle = '#e2463b'; x.lineWidth = 7; x.beginPath(); x.moveTo(26, h - 36); [[70, 120], [110, 100], [150, 112], [196, 50], [236, 26]].forEach(([a, b]) => x.lineTo(a, b)); x.stroke();
+      x.fillStyle = '#e0a82e'; for (let i = 0; i < 5; i++) x.fillRect(40 + i * 40, h - 20 - (14 + i * 12), 22, 14 + i * 12); }, 'aptchart');
+    if (TY && sofaOpt === 'bean') for (const m of sofa.children.slice(-3)) { m.position.y *= .55; m.position.z *= .6; }   // the hoodie over the lower arm
+    if (!TY) framedArt(g, -3.85, 2.05, ZB + .02, .42, .52, (x, w, h) => { x.fillStyle = '#2f8f86'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(w / 2, h * .42, 60, 0, 7); x.fill(); x.fillStyle = '#e2463b'; x.fillRect(0, h * .72, w, h * .28); }, 'aptsun');
+    put(g, G.cyl(1.25, 1.25, .012, 40), toon(0xffffff, { map: rugTex() }), { x: -2.3, y: .006, z: -1.55, noInk: true });
+    const ct = group(g, { x: -2.3, z: -1.55 }); put(ct, G.cyl(.42, .42, .05, 32), toon(0xc9945a), { y: .4 }); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; put(ct, G.cyl(.02, .025, .4, 8), toon(0x2a2233), { x: Math.cos(a) * .3, y: .2, z: Math.sin(a) * .3 }); }
+    if (TY) tylerTable(ct);
+    else { put(ct, G.rbox(.34, .02, .24, .01), toon(0x8d93a6), { x: -.08, y: .435, ry: .3 }); put(ct, G.rbox(.34, .22, .015, .01), toon(0x8d93a6), { x: -.12, y: .54, z: -.1, ry: .3, rx: -.25 });
+    put(ct, G.plane(.3, .18), glow(0x9fd8ff), { x: -.115, y: .545, z: -.088, ry: .3, rx: -.25, noInk: true });
+    put(ct, G.cyl(.04, .035, .09, 14), toon(0xe2463b), { x: .2, y: .47, z: .1 }); }
+    const bs = group(g, { x: -4.75, z: -1.2, ry: Math.PI / 2 }); put(bs, G.box(1.2, 1.9, .34), toon(0x5a3424), { y: .95 });
+    const BC = [0xe2463b, 0x3c7be0, 0xe0a82e, 0x2f8f86, 0xf4ead2, 0x8a6ad8], r = rng(9);
+    for (let s = 0; s < 4; s++) { put(bs, G.box(1.12, .03, .3), toon(0x7a4a2a), { y: .25 + s * .45, z: .02 }); for (let i = 0; i < 9; i++) put(bs, G.box(.08 + r() * .04, .28 + r() * .08, .22), toon(BC[Math.floor(r() * 6)]), { x: -.48 + i * .12, y: .42 + s * .45, z: .02, rz: i === 8 ? .3 : 0 }); }
+    const pl = raw('plant', { size: 1.1, seed: 4 }); pl.position.set(-4.3, 0, 1.2); g.add(pl);
+    // ---- window (middle)
+    const wx = .35, wy = 1.6; put(g, G.plane(1.6, 1.4), glow(0xffffff, { map: cityTex() }), { x: wx, y: wy, z: ZB + .01, noInk: true, shadow: false });
+    for (const [w, h, x, y] of [[1.8, .1, 0, .75], [1.8, .1, 0, -.75], [.1, 1.6, -.85, 0], [.1, 1.6, .85, 0], [.06, 1.4, 0, 0], [1.6, .06, 0, 0]]) put(g, G.box(w, h, .1), toon(0xf2e2c0), { x: wx + x, y: wy + y, z: ZB + .05 });
+    put(g, G.box(1.9, .06, .22), toon(0xf2e2c0), { x: wx, y: wy - .8, z: ZB + .1 });
+    const pp = raw('plant', { size: .4, seed: 7 }); pp.position.set(wx + .55, wy - .77, ZB + .12); g.add(pp);
+    // string of lights over the window
+    for (let i = 0; i < 18; i++) { const t = i / 17, x = wx - 1.3 + t * 2.6, y = 2.55 - Math.sin(t * Math.PI) * .18; put(g, G.sph(.035, 8, 6), glow([0xffe9a8, 0xff9ec0, 0x9fe8ff][i % 3]), { x, y, z: ZB + .06, noInk: true, shadow: false }); }
+    // ---- his wall: cork board
+    const cb = group(g, { x: 2.0, y: 1.55, z: ZB + .02 });
+    if (TY) { put(cb, G.box(1.5, .88, .06), toon(0x16141e), {}); put(cb, G.plane(1.4, .78), glow(0xffffff, { map: gameTex() }), { z: .035, noInk: true, shadow: false }).userData.practical = true; }
