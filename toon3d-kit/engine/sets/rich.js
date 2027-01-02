@@ -323,3 +323,18 @@ register('madison-door', {
     for (const [x0, c, ry] of [[2.3, 0xf08aa0, .3], [2.6, 0xffd36a, -.2]]) { const b = group(g, { x: x0, z: -2.6, ry }); put(b, G.box(.32, .36, .14), toon(c), { y: .18 }); put(b, G.torus(.08, .01, 10, Math.PI), toon(0x241726), { y: .36 }); }
     [[-1.0, -.6, 0xffffff], [-.75, -.75, 0xd5322c], [-1.15, -.9, 0x2a2c38]].forEach(([x0, z0, c], i) => put(g, G.rbox(.12, .08, .27, .03), toon(c), { x: x0, y: .04, z: z0, ry: i * .7 }));
     const rack = group(g, { x: -1.4, z: -.4 }); put(rack, G.cyl(.02, .02, 1.7, 8), toon(0xc9a24a), { y: .85 }); put(rack, G.sph(.2, 12, 8), toon(0xd8794a), { y: 1.45, z: .1, s: [1, 1.4, .6] });
+    // lights: two warm sconces in the hall, the floor lamp warm, the TV cool on the couch
+    const lights = [(sc) => pointLight(sc, 1.75, 1.9, .5, 0xffb060, 4.5, 4.5), (sc) => pointLight(sc, -2.6, 1.9, .5, 0xffb060, 3.5, 4.5), (sc) => pointLight(sc, -.4, 1.9, 1.9, 0xffc070, 2.5, 3.5),
+      (sc) => pointLight(sc, 2.3, 1.5, -3.6, 0xffb070, 3.5, 3.5), (sc) => tv && pointLight(sc, -2.2, 1.2, -2.8, 0x6fb4ff, 6, 4.8), (sc) => pointLight(sc, .8, 2.3, -2.2, 0xb8a0ff, 1.6, 4)];
+    const LIGHT = { base: 'restaurant', hemi: [0xffe0c0, 0x5a3a6a, 1.25], sun: [0xffd8b0, .9, [2, 8, 6]], fill: [0xc8b0ff, .45], sky: [[0, '#3a2a5a'], [1, '#7a4a6a']] };
+    return { root: g, light: LIGHT, shadowSize: 7, lights,
+      cameras: {
+        main: { pos: [1.8, 1.6, 2.05], look: [-.2, 1.3, -.6], fov: 50 },
+        hook: { pos: [.12, 1.42, -.75], look: [.12, 1.38, .9], fov: 42 },              // from just inside her door: Ethan waist-up facing the lens, the hall behind him, the door frame edging the shot
+        door: { pos: [.5, 1.68, 2.15], look: [-.02, 1.25, -1.8], fov: 46 },             // over Ethan's right shoulder (spot ethanDoor) into the room: Tyler in the doorway on the left, Madison on the couch clear to his right
+        wide: { pos: [3.6, 1.75, 1.85], look: [-.2, 1.1, .1], fov: 52 },                // down the hallway: her door, the mat, both of them
+        couch: { pos: [.25, 1.3, -1.2], look: [.45, .95, -3.4], fov: 42 },             // Madison on the couch, from the door
+      },
+      spots: { ethan: [.12, 0, .95], ethanDoor: [-.12, 0, .85], tyler: [-.28, 0, -.28], couch: [.42, -.1, -3.42], bag: [0, 1.0, .35], hall: [2.2, 0, 1.1] } };
+  },
+});
