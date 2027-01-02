@@ -273,3 +273,28 @@ register('madison-door', {
     put(g, G.box(HW * 2, CH, .1), paper, { y: CH / 2, z: HZ + .05, noInk: true }); put(g, G.box(HW * 2, .95, .03), dado, { y: .475, z: HZ - .015, noInk: true }); put(g, G.box(HW * 2, .06, .05), rail, { y: .97, z: HZ - .02 });
     const across = group(g, { z: HZ, ry: Math.PI });
     const d2 = group(across, { x: 1.6 }); put(d2, G.box(1.2, 2.3, .06), trim, { y: 1.15 }); put(d2, G.box(1.0, 2.14, .06), toon(0x8a2a3a), { y: 1.07, z: .03 }); put(d2, G.sph(.04, 10, 8), toon(0xe6c25a), { x: .38, y: 1.02, z: .07 });
+    const p2 = ctex(256, 160, (x, w, h) => { x.fillStyle = '#e6c25a'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.fillStyle = '#2a1a10'; x.font = '900 110px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('4C', w / 2, h / 2 + 6); }, { key: 'plate4C' });
+    put(d2, G.box(.26, .16, .02), toon(0xffffff, { map: p2 }), { y: 1.75, z: .07 });
+    const nb = group(across, { x: -.4, y: 1.5, z: .02 }); put(nb, G.box(1.1, .8, .04), toon(0xb98552)); put(nb, G.box(1.0, .7, .02), toon(0xc8a070), { z: .02, noInk: true });
+    const fl = [[['LOST', 50], ['CAT', 64], ['"BISCUIT"', 36], ['555-0142', 34]], [['YOGA', 54], ['ON THE', 34], ['ROOF', 54], ['SAT 9AM', 34]], [['QUIET', 46], ['HOURS', 46], ['10PM', 56], ['PLEASE', 34]]];
+    fl.forEach((f, i) => put(nb, G.plane(.28, .36), toon(0xffffff, { map: flyerTex(f, ['#ffffff', '#bfe8ff', '#ffd0dc'][i], 'nb' + i) }), { x: -.33 + i * .33, y: (i % 2) * .05 - .02, z: .035, rz: (i - 1) * .06, noInk: true }));
+    const ex = group(across, { x: -1.9, y: 1.3, z: .02 }); put(ex, G.box(.36, .6, .14), toon(0xd5322c)); put(ex, G.plane(.26, .4), glow(0xffffff, { map: ctex(128, 200, (x, w, h) => { x.fillStyle = '#ffeee8'; x.fillRect(0, 0, w, h); x.fillStyle = '#d5322c'; x.beginPath(); x.roundRect(w / 2 - 22, 40, 44, 130, 18); x.fill(); x.fillStyle = '#241726'; x.font = 'bold 20px Helvetica'; x.textAlign = 'center'; x.fillText('FIRE', w / 2, 24); }, { key: 'fireex' }) }), { z: .075, noInk: true });
+    const rad = group(across, { x: -3.2, y: .35, z: .08 }); for (let i = 0; i < 9; i++) put(rad, G.box(.06, .55, .1), toon(0xe8e0d0), { x: (i - 4) * .09 });
+    sconce(-.4, HZ - .03, Math.PI); sconce(3.4, HZ - .03, Math.PI);
+    put(g, G.box(HW * 2, .05, HZ + .2), toon(0xf4ecde), { y: CH, z: HZ / 2, noInk: true, shadow: false });   // hallway ceiling
+    for (const s of [-1, 1]) put(g, G.box(.1, CH, HZ + .2), paper, { x: s * HW, y: CH / 2, z: HZ / 2, noInk: true });
+    // ---------- the living room ----------
+    const wall2 = toon(0xffffff, { map: wallpaper('#b8a0e0', '#c8b4ec', '#f0a0c0', 'wp-room') }); wall2.map.repeat.set(4, 1.4);
+    put(g, G.box(RX * 2, .1, -RZ), toon(0xc8946a, { map: tileTex('#c8946a', '#a87650', 1, 10) }), { y: -.05, z: RZ / 2, noInk: true }).receiveShadow = true;
+    put(g, G.box(RX * 2, CH, .1), wall2, { y: CH / 2, z: RZ - .05, noInk: true });
+    for (const s of [-1, 1]) put(g, G.box(.1, CH, -RZ), wall2, { x: s * RX, y: CH / 2, z: RZ / 2, noInk: true });
+    put(g, G.box(RX * 2, .05, -RZ), toon(0xf4ecf4), { y: CH, z: RZ / 2, noInk: true, shadow: false });
+    // rug
+    const rug = ctex(512, 340, (x, w, h) => { x.fillStyle = '#f08aa0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffffff'; x.lineWidth = 14; x.strokeRect(20, 20, w - 40, h - 40); x.fillStyle = '#ffd36a'; for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(70 + i * 75, 70 + j * 68, 14, 0, 7); x.fill(); } }, { key: 'rug-m' });
+    put(g, G.box(2.6, .02, 1.7), toon(0xffffff, { map: rug }), { x: .6, y: .01, z: -2.55, noInk: true });
+    // the couch: coral, facing the door, two throw pillows and a throw blanket
+    const cc = group(g, { x: .6, z: -3.45 }), cm = toon(0xf06a6a), cm2 = toon(0xff8a7a);
+    put(cc, G.rbox(2.1, .42, .9, .1), cm, { y: .26 }); put(cc, G.rbox(2.1, .62, .25, .1), cm, { y: .7, z: -.35 });
+    for (const s of [-1, 1]) put(cc, G.rbox(.26, .62, .9, .1), cm, { x: s * 1.05, y: .38 });
+    put(cc, G.rbox(.92, .14, .66, .06), cm2, { x: -.47, y: .52, z: .06 }); put(cc, G.rbox(.92, .14, .66, .06), cm2, { x: .47, y: .52, z: .06 });
+    put(cc, G.rbox(.36, .34, .14, .06), toon(0xffd36a), { x: -.75, y: .78, z: -.18, rz: .25 }); put(cc, G.rbox(.34, .32, .14, .06), toon(0x5ab0d8), { x: .78, y: .76, z: -.18, rz: -.2 });
