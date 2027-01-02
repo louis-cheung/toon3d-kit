@@ -85,9 +85,30 @@ def cut_problems(ep):
 
 def parse(text, areas, flag):
     s = {k: int(v) for k, v in re.findall(r'([a-z]+)\s+(\d+)', text.lower())}
-    missing = [k for k in AREAS if k not in s]
-    if missing: raise SystemExit(f'--scores is missing: {", ".join(missing)}')
-    return {k: s[k] for k in AREAS}
+    missing = [k for k in areas if k not in s]
+    if missing: raise SystemExit(f'{flag} is missing: {", ".join(missing)}')
+    return {k: s[k] for k in areas}
+
+def blockers(ep, A, stage):
+    """(blocking count, first-time trial blockers) for this round. Trials go through the two-rounds-in-a-row history."""
+    if A.blocked_shots is None:
+        if is_trial(ep): raise SystemExit('This is a trial (META trial: true): record blockers with --blocked-shots 0a,3b ("" for none).')
+        return A.blocking, []
+    if not is_trial(ep): raise SystemExit('--blocked-shots is for trials only (META trial: true). Real episodes use --blocking.')
+    now = sorted({x.strip() for x in A.blocked_shots.split(',') if x.strip()})
+    hp = hist_path(ep); hist = json.loads(hp.read_text()) if hp.exists() else []
+    same = [h for h in hist if h.get('stage', 'still') == stage]; prev = set(same[-1]['blocked']) if same else None
+    twice = [x for x in now if prev is not None and x in prev]; pending = [x for x in now if prev is None]
+    hist.append({'round': len(same) + 1, 'stage': stage, 'blocked': now, 'at': time.strftime('%Y-%m-%d %H:%M')}); hp.write_text(json.dumps(hist, indent=1))
+    print(f"trial {stage} round {len(same) + 1}: blocked now {now or 'none'}; blocked two rounds in a row: {twice or 'none'}")
+    return len(twice), pending
+
+def report(sets, areas):
+    med = {k: statistics.median_low([x[k] for x in sets]) for k in areas}
+    print('scores: ' + ' | '.join(f'{k} {med[k]}' for k in areas))
+    low = [f'{k} {med[k]}' for k in areas if med[k] < MIN]
+    if low: print(f"note: under {MIN} ({', '.join(low)}); recorded, not blocking. Only BLOCKING fixes shut a gate.")
+    return med
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(description='The render and delivery gate (RULES 20).')
