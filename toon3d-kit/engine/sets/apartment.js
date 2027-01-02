@@ -142,3 +142,28 @@ register('apartment-hack', {
     // ---- his wall: cork board
     const cb = group(g, { x: 2.0, y: 1.55, z: ZB + .02 });
     if (TY) { put(cb, G.box(1.5, .88, .06), toon(0x16141e), {}); put(cb, G.plane(1.4, .78), glow(0xffffff, { map: gameTex() }), { z: .035, noInk: true, shadow: false }).userData.practical = true; }
+    else { put(cb, G.box(1.28, .98, .05), toon(0x5a3424), {}); put(cb, G.plane(1.2, .9), toon(0xffffff, { map: corkTex() }), { z: .03, noInk: true }); }
+    if (coaster && !TY) { const t = raw('ticket', { kind: 'coaster', pin: true, tilt: -.08 }); t.position.set(.3, .2, .05); cb.add(t); }
+    // ---- bed nook (right)
+    const bed = group(g, { x: 3.75, z: ZB + 1.05 }), BL = 2.0;
+    put(bed, G.box(1.5, .28, BL), toon(0x7a4a2a), { y: .2, z: 0 }); put(bed, G.box(1.56, 1.0, .1), toon(0x5a3424), { y: .5, z: -BL / 2 });
+    put(bed, G.rbox(1.42, .16, BL - .08, .05), toon(0xf4f1ea), { y: .42 });
+    put(bed, G.rbox(1.48, .14, BL * .66, .06), toon(0xffffff, { map: duvetTex() }), { y: .53, z: BL * .17 });
+    for (const s of [-1, 1]) put(bed, G.rbox(.6, .16, .36, .08), toon(0xf8f6f2), { x: s * .34, y: .58, z: -BL / 2 + .3, rx: -.2 });
+    if (messy) { const ts = raw('tissues', { n: 7, area: [.55, .5], box: false, seed: 11 }); ts.position.set(0, .6, .2); bed.add(ts); }
+    const ns = group(g, { x: 2.65, z: ZB + .35 }); put(ns, G.box(.5, .55, .42), toon(0x5a3424), { y: .275 }); put(ns, G.box(.44, .02, .02), toon(0xc9a24a), { y: .38, z: .22 });
+    put(ns, G.cyl(.06, .08, .22, 14), toon(0x2f8f86), { y: .66 }); const bshade = put(ns, new THREE.CylinderGeometry(.1, .15, .16, 20, 1, true), (bedLamp ? glow : toon)(0xf6d9a8, { side: THREE.DoubleSide }), { y: .85 }); bshade.userData.practical = true;
+    if (messy) { const ts = raw('tissues', { n: 4, area: [.12, .1], seed: 3 }); ts.position.set(-.05, .55, .05); ns.add(ts); }
+    // ---- door frame on the right wall, the warm hallway behind it (the door leaf is the apt-door prop at spots.hinge)
+    const dz = -.4, df = group(g, { x: W / 2 - .02, z: dz, ry: -Math.PI / 2 });
+    for (const [w, h, x, y] of [[1.16, .1, 0, 2.15], [.08, 2.15, -.54, 1.075], [.08, 2.15, .54, 1.075]]) put(df, G.box(w, h, .16), toon(0xf2e2c0), { x, y });
+    put(df, G.plane(1.0, 2.1), glow(0xffd9a0), { y: 1.05, z: -.05, noInk: true, shadow: false }).userData.practical = true;
+    put(df, G.plane(1.0, .5), glow(0xb87a50), { y: .25, z: -.04, noInk: true, shadow: false });
+    put(g, G.box(.12, .12, .01), toon(0xf2e2c0), { x: W / 2 - .02, y: 1.25, z: dz - .75 });   // light switch
+    const lights = [...(TY ? [(s) => pointLight(s, -2.3, 1.1, -.4, 0x7fb4ff, 3.2, 4.5), (s) => pointLight(s, -2.9, 2.2, -2.4, 0xffc080, 2.6, 4)] : []), (s) => pointLight(s, -3.95, 1.55, ZB + .55, 0xffb35a, 5.5, 5.5), (s) => bedLamp && pointLight(s, 2.65, .95, ZB + .45, 0xffc070, 2.4, 3.2),
+      (s) => pointLight(s, W / 2 - .6, 1.9, dz, 0xffcf90, 2.2, 3.5), (s) => pointLight(s, 0, 2.5, 0, 0x7f8cff, 2.2, 8)];
+    const keys = { lamp: { kind: 'lamp', at: [-3.95, 1.55, ZB + .5] }, bedLamp: { kind: 'lamp', at: [2.65, .95, ZB + .45], power: 1.4 }, window: { kind: 'window', at: [wx, 1.6, ZB + .4] }, hall: { kind: 'lamp', at: [W / 2 - .5, 1.9, dz], color: 0xffc888, power: 1.6 } };
+    keys.default = keys.lamp;
+    return { root: g, light: { base: 'night', hemi: [0xc8d4ff, 0x4a3a6a, 1.05], sun: [0xb8c8ff, 1.5, [1.5, 6, -9]], fill: [0xa8b4ff, .55], sky: [[0, '#141c55'], [1, '#2a3a8c']] }, shadowSize: 8, lights, keys, mood: { shadow: 'navy' },
+      cameras: { main: { pos: [0, 1.6, 4.2], look: [0, 1.1, -3], fov: 50 }, sofa: { pos: [-1.2, 1.35, 1.4], look: [-2.5, .95, -3], fov: 46 }, sofaClose: { pos: [-1.3, 1.25, -1.0], look: [-1.85, 1.05, -3.0], fov: 38 },
+        bed: { pos: [1.6, 1.4, -.4], look: [3.75, .8, -2.4], fov: 46 }, bedWide: { pos: [-.6, 1.55, 2.2], look: [3.6, .9, -1.6], fov: 52 }, wall: { pos: [1.4, 1.55, -1.3], look: [2.0, 1.5, -3.5], fov: 44 }, door: { pos: [1.2, 1.5, 1.2], look: [4.8, 1.1, -.4], fov: 46 } },
